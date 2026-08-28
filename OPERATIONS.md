@@ -321,7 +321,11 @@ sudo -u deploy -H /opt/mpstar/deploy.sh
 ```
 
 `deploy.sh` enchaîne : contrôles préalables, sauvegarde, `git merge --ff-only`,
-construction **puis** bascule, attente de l'API, contrôle d'état. Il refuse avant
+construction **puis** bascule, attente de l'API, contrôle d'état.
+
+Les images sont construites **une par une** (`api, jobs, dashboard, mpstar`) :
+le dashboard et `mpstar` réclament chacun un tas de 8 Go, 5,16 Go de pic mesuré,
+et deux en parallèle sur 11 Gio finissent en OOM. Il refuse avant
 de toucher à quoi que ce soit si l'utilisateur est le mauvais, si l'arbre est
 sale, si Docker est injoignable, ou si l'avance n'est pas un fast-forward.
 
