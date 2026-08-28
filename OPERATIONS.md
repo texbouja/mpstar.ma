@@ -1,7 +1,6 @@
 # Exploitation du VPS — état et suite
 
-> Pour la session Claude Code qui travaille **sur le VPS**. Remplace `VPS.md`,
-> écrit avant l'installation et devenu partiellement faux.
+> Pour la session Claude Code qui travaille **sur le VPS**.
 >
 > État vérifié au 28 août 2026, 12h. **Tu peux agir sur place** : ce document
 > donne l'état, les contraintes et ce qui reste, pas une suite de commandes à
