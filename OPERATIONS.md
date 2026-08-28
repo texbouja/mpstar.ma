@@ -1,17 +1,17 @@
 # Exploitation du VPS — état et suite
 
-> Pour la session Claude Code qui travaille **sur le VPS**.
+> Pour la session Claude Code qui travaille **sur le VPS**. Remplace `VPS.md`,
+> écrit avant l'installation et devenu partiellement faux.
+>
+> État vérifié au 28 août 2026, 12h. **Tu peux agir sur place** : ce document
+> donne l'état, les contraintes et ce qui reste, pas une suite de commandes à
+> exécuter à l'aveugle.
 >
 > **Lance-toi sous `ubuntu`, pas sous root.** Root se justifiait pour
 > l'installation — comptes, `sshd`, Docker — et cette phase est finie. `ubuntu`
 > a `sudo` NOPASSWD : il obtient root quand il en a besoin, chaque élévation est
 > horodatée, et les fichiers qu'il crée par inadvertance n'appartiennent pas à
 > root. C'est précisément l'accident que §1 demande d'éviter dans `/opt/mpstar`.
-> Remplace `VPS.md`, écrit avant l'installation et devenu partiellement faux.
->
-> État vérifié au 28 août 2026, 12h. **Tu peux agir sur place** : ce document
-> donne l'état, les contraintes et ce qui reste, pas une suite de commandes à
-> exécuter à l'aveugle.
 
 ---
 
