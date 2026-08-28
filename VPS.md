@@ -1,5 +1,11 @@
 # VPS — cadre de travail
 
+> **⚠ Périmé — voir [`OPERATIONS.md`](OPERATIONS.md).**
+> Ce document décrivait une machine vierge. L'installation a eu lieu le 28 août :
+> comptes, SSH durci, Docker, pile construite et démarrée, ports fermés. Plusieurs
+> sections ci-dessous ne correspondent plus à l'état réel. Conservé pour les
+> décisions et leurs motifs.
+
 > Document destiné à la session Claude Code qui travaille **sur le VPS**.
 > Il décrit ce que la machine doit devenir, ce qui est décidé, et ce qui manque.
 > Versionné : il arrive par `git pull`.
