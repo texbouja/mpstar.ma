@@ -131,7 +131,18 @@ say "Building images"
 # Built first, as a separate step. `up --build` interleaves building and
 # restarting, so a compile error can leave part of the stack already stopped.
 # Building first means a failure changes nothing that is running.
-compose build || fail "build failed. Nothing was restarted; the running stack is untouched."
+#
+# One service at a time, on purpose. `compose build` with no service builds
+# them concurrently, and both the dashboard and mpstar bundle the editor with
+# an 8 GB heap ceiling — 5.16 GB measured at peak, each. Two of those at once
+# on an 11 GiB machine is an OOM, and the kernel picks the victim.
+#
+# Order matters only for feedback: api and jobs are quick, so a broken shared
+# package surfaces in a minute instead of after a ten-minute bundle.
+for service in api jobs dashboard mpstar; do
+  echo "  building ${service}"
+  compose build "${service}" || fail "build of ${service} failed. Nothing was restarted; the running stack is untouched."
+done
 
 say "Restarting changed services"
 
