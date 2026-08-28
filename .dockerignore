@@ -10,9 +10,6 @@ Dockerfile*
 
 # Documentation
 README.md
-CHANGELOG.md
-CONTRIBUTING.md
-CODE_OF_CONDUCT.md
 LICENSE
 *.md
 
