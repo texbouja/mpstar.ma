@@ -46,8 +46,12 @@ services:
     container_name: cio-minio
     command: server /data --console-address ":9001"
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      # Loopback only. Published on 0.0.0.0 these expose the S3 API *and* the
+      # MinIO admin console to the internet — verified reachable before this was
+      # fixed. A firewall is not the remedy: Docker writes its own iptables
+      # rules and packets to a published port never traverse ufw's INPUT chain.
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
@@ -86,7 +90,7 @@ services:
       dockerfile: docker/Dockerfile.api
     container_name: cio-api
     ports:
-      - '3081:3081'
+      - '127.0.0.1:3081:3081'
     depends_on:
       postgres:
         condition: service_healthy
@@ -151,7 +155,7 @@ services:
         PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
     container_name: cio-dashboard
     ports:
-      - '3082:3082'
+      - '127.0.0.1:3082:3082'
     depends_on:
       api:
         condition: service_healthy
