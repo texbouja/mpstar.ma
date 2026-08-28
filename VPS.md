@@ -154,23 +154,44 @@ premier `pnpm install` sous `deploy` sera long.
 #### Mise en place
 
 ```bash
-adduser --disabled-password --gecos "" admin
+# --- admin : compte humain, sudo ---
+adduser --gecos "" admin          # demande un mot de passe : en poser un (voir ci-dessous)
 usermod -aG sudo admin
 install -d -m 700 -o admin -g admin /home/admin/.ssh
 # y déposer la clé publique du poste, puis :
 chmod 600 /home/admin/.ssh/authorized_keys
 chown admin:admin /home/admin/.ssh/authorized_keys
 
+# --- deploy : build et déploiement (APRÈS l'installation de Docker) ---
 adduser --disabled-password --gecos "" deploy
+getent group docker >/dev/null || { echo "groupe docker absent — installer Docker d'abord"; }
 usermod -aG docker deploy
 
+# --- backup : lecture seule des sauvegardes, shell réel (cf. encadré plus haut) ---
 adduser --disabled-password --gecos "" backup
 # authorized_keys de backup : la ligne restrict/rrsync ci-dessus
 ```
 
+> **`admin` doit avoir un mot de passe.** `adduser --disabled-password` place `*`
+> dans `/etc/shadow` : PAM ne peut alors authentifier personne, et **`sudo` devient
+> inutilisable** — l'étape 1 ci-dessous échouerait, sans que le message le dise
+> clairement. C'est pourquoi `admin` est créé *sans* ce drapeau.
+>
+> Ce mot de passe n'est pas un affaiblissement : la connexion reste par clé
+> (`PasswordAuthentication no`), et le mot de passe ne sert qu'au second passage de
+> `sudo`. C'est précisément la « deuxième porte » qui manque quand on travaille en
+> `root` — et elle vaut d'autant plus qu'un agent opère sur cette machine.
+>
+> `deploy` et `backup`, eux, n'ont pas de `sudo` et se connectent uniquement par
+> clé : `--disabled-password` y est correct.
+
+> **Ordre :** `usermod -aG docker deploy` échoue tant que Docker n'est pas
+> installé — le groupe n'existe pas encore. Créer `deploy` après §3 « Docker »,
+> ou revenir poser l'appartenance ensuite.
+
 #### Ordre, et comment ne pas se verrouiller dehors
 
-1. Créer `admin`, y déposer la clé, vérifier `sudo -v`
+1. Créer `admin` **avec un mot de passe**, y déposer la clé, vérifier `sudo -v`
 2. **Depuis une seconde session**, se connecter en `admin` et confirmer que
    `sudo` répond — **en gardant la session `root` ouverte**
 3. Seulement alors : `PermitRootLogin no`, puis `systemctl reload sshd`
