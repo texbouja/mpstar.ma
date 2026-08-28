@@ -1,0 +1,43 @@
+FROM node:20.19.3-slim
+
+WORKDIR /app
+
+ENV CI=true
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+
+RUN corepack enable && corepack prepare pnpm@10.19.0 --activate
+
+# Fetch deps from the lockfile first (cached unless pnpm-lock.yaml changes); the
+# store is baked into this layer and reused by the offline install below.
+COPY pnpm-lock.yaml ./
+RUN pnpm fetch --store-dir /pnpm/store
+
+COPY . .
+
+RUN pnpm install --offline --frozen-lockfile --ignore-scripts \
+    --store-dir /pnpm/store --filter @cio/mpstar...
+RUN find . -name 'tsconfig.tsbuildinfo' -delete
+
+# No build arguments, unlike Dockerfile.dashboard.
+#
+# apps/mpstar reads its configuration through `$env/dynamic/*` only, so every
+# URL is resolved per request rather than baked into the bundle. The image is
+# therefore identical whatever the deployment, and changing PRIVATE_SERVER_URL
+# needs a restart, not a rebuild.
+#
+# The heap ceiling is raised for the same reason as the dashboard: the editor
+# pulls TipTap and ProseMirror through the shared UI package, and the default
+# ~4 GB heap is not enough to bundle them.
+RUN NODE_OPTIONS="--max-old-space-size=8072" \
+    pnpm -r --filter @cio/mpstar... build
+
+RUN test -f apps/mpstar/build/index.js || (echo "ERROR: mpstar build output not found at apps/mpstar/build/index.js" && exit 1)
+
+EXPOSE 3083
+
+ENV NODE_ENV=production \
+    PORT=3083
+
+WORKDIR /app/apps/mpstar
+CMD ["node", "build/index.js"]

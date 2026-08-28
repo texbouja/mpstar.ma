@@ -24,6 +24,7 @@ services:
       timeout: 5s
       retries: 15
       start_period: 10s
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -40,6 +41,7 @@ services:
       timeout: 3s
       retries: 10
       start_period: 5s
+    restart: unless-stopped
 
   minio:
     image: minio/minio:latest
@@ -60,6 +62,7 @@ services:
       - minio-data:/data
     profiles:
       - minio
+    restart: unless-stopped
 
   minio-init:
     image: minio/mc:latest
@@ -166,6 +169,10 @@ services:
       PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       PRIVATE_SERVER_URL: ${PRIVATE_SERVER_URL:-http://api:3081}
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
+      # Read at runtime by lib/utils/csp.ts, which appends it to connect-src.
+      # Browser calls go same-origin through /proxy, so this is not what makes
+      # the app work — it keeps the served CSP honest about the API origin.
+      PUBLIC_SERVER_URL: ${PUBLIC_SERVER_URL:-}
       PRIVATE_APP_HOST: ${PRIVATE_APP_HOST:-localhost}
       PRIVATE_APP_SUBDOMAINS: ${PRIVATE_APP_SUBDOMAINS:-app}
       ALLOWED_EXTERNAL_DOMAINS: ${ALLOWED_EXTERNAL_DOMAINS:-}
@@ -183,6 +190,33 @@ services:
       UPLOAD_MAX_AGENT_DOCUMENT_MB: ${UPLOAD_MAX_AGENT_DOCUMENT_MB:-}
       UPLOAD_MAX_LANDING_IMAGE_MB: ${UPLOAD_MAX_LANDING_IMAGE_MB:-}
       UPLOAD_MAX_THUMBNAIL_MB: ${UPLOAD_MAX_THUMBNAIL_MB:-}
+    restart: unless-stopped
+
+  # The centre's own site: public exam-paper library, and the class area behind
+  # login (classes, courses, lessons, exercises, submissions, marks).
+  #
+  # Every page is rendered server-side and the browser never talks to the API,
+  # so this service needs the private API URL and nothing public. It reads its
+  # configuration through $env/dynamic/*, so a URL change is a restart, not a
+  # rebuild.
+  mpstar:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.mpstar
+    container_name: cio-mpstar
+    ports:
+      - '127.0.0.1:3083:3083'
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3083
+      # adapter-node checks the Origin header of form posts against this. Wrong
+      # value and every form action answers 403 while pages still render.
+      ORIGIN: ${MPSTAR_ORIGIN:-http://localhost:3083}
+      PRIVATE_SERVER_URL: ${PRIVATE_SERVER_URL:-http://api:3081}
+      PUBLIC_SERVER_URL: ${PUBLIC_SERVER_URL:-}
     restart: unless-stopped
 
   # Background worker (BullMQ). Drains the Redis queue: video processing, transcription,

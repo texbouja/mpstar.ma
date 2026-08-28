@@ -121,24 +121,29 @@ L'entrypoint de l'API applique les migrations au démarrage.
 
 ## 4. Ce qui reste, par ordre
 
-### a. Le site n'existe pas encore — `apps/mpstar` n'est pas conteneurisé
+### a. Le service `mpstar` — conteneurisé, jamais démarré ici
 
-**C'est le manque principal.** Ce qui tourne aujourd'hui est le dashboard
-ClassroomIO (administration). L'application du centre — classes, cours, leçons,
-exercices, copies, notes, sujets publics — vit dans `apps/mpstar` et **n'a ni
-Dockerfile ni service compose**.
+`docker/Dockerfile.mpstar` et le service `mpstar` existent désormais (port
+**3083**, sur la boucle locale). C'est le site du centre : bibliothèque publique
+de sujets, et l'espace de classe derrière authentification.
 
-`docker/Dockerfile.dashboard` est le modèle : même base `node:20.19.3-slim`,
-`pnpm fetch` puis `--offline`, `adapter-node` donc `CMD ["node", "build/index.js"]`.
-Adapter les filtres pnpm et le port (3083 libre).
+Il n'a **jamais tourné sur cette machine**. Au premier `deploy.sh` il sera
+construit et démarré comme les autres.
 
-Deux dépendances de build à connaître, elles ont déjà coûté du temps :
+Deux points le distinguent du dashboard :
 
-- L'éditeur importe ses sources via l'alias `$src/*`, que le paquet attend de son
-  hôte. Sans lui : `Rollup failed to resolve import "$src/tools"`.
-- Le build du dashboard exige `NODE_OPTIONS=--max-old-space-size=8072` (déjà dans
-  son Dockerfile). Pic mesuré 5,16 Go ; au tas par défaut il meurt en OOM. Sur
-  11 Gio cela passe **si les builds sont sérialisés** — ne les parallélise pas.
+- **Aucun argument de build.** `apps/mpstar` ne lit sa configuration que par
+  `$env/dynamic/*`, donc rien n'est figé dans le paquet : changer une URL demande
+  un redémarrage, pas une reconstruction.
+- **`MPSTAR_ORIGIN` doit être posé dans `.env`** (`https://mpstar.ma`).
+  `adapter-node` compare l'en-tête `Origin` des envois de formulaire à cette
+  valeur ; si elle est fausse, **les pages s'affichent et chaque formulaire
+  répond 403** — connexion comprise. C'est un mode d'échec silencieux, à
+  vérifier en premier si un formulaire ne passe pas.
+
+Le build réclame `NODE_OPTIONS=--max-old-space-size=8072`, déjà dans le
+Dockerfile : l'éditeur tire TipTap et ProseMirror par le paquet UI partagé. Sur
+11 Gio cela passe **si les builds restent sérialisés** — ne les parallélise pas.
 
 ### b. Proxy — TLS et routage
 
@@ -149,7 +154,7 @@ d'attente. Garder nginx suppose quatre vhosts et certbot. À proposer à
 l'exploitant, pas à décider seul.
 
 ```
-mpstar.ma, www.mpstar.ma  → apps/mpstar        (pas encore disponible : 4a)
+mpstar.ma, www.mpstar.ma  → 127.0.0.1:3083     site du centre
 app.mpstar.ma             → 127.0.0.1:3082     dashboard
 api.mpstar.ma             → 127.0.0.1:3081     API
 media.mpstar.ma           → 127.0.0.1:9000     MinIO, URL présignées
