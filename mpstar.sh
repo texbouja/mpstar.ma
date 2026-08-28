@@ -57,7 +57,9 @@ Commands:
   restart     Restart all containers.
   upgrade     Back up first, then pull newer images and restart.
   logs [svc]  Follow logs (all services, or one: api, dashboard, jobs, postgres, ...).
-  backup      Dump Postgres and archive the MinIO volume into ./backups/.
+  backup      Dump Postgres and mirror the MinIO volume into ./backups/.
+  restore     Replace the database from a dump. DESTRUCTIVE — takes a snapshot
+              first and asks for confirmation. Usage: restore <dump.sql.gz>
 
 Run without a command to get an interactive menu.
 
@@ -497,6 +499,11 @@ cmd_logs() {
   compose logs -f --tail=100 "$@"
 }
 
+# Keep this many timestamped Postgres dumps on the server. The off-machine copy
+# keeps more: the puller must never run with --delete, so its retention is its
+# own. A server that fills its disk stops taking backups without saying so.
+BACKUP_KEEP="${BACKUP_KEEP:-14}"
+
 cmd_backup() {
   local ts backup_dir db_user db_name
   ts="$(date +%Y%m%d-%H%M%S)"
@@ -510,42 +517,231 @@ cmd_backup() {
 
   echo "Backing up Postgres database '${db_name}'..."
   local db_file="${backup_dir}/mpstar-db-${ts}.sql.gz"
-  # pg_dump failure must fail the backup (and abort an upgrade) — don't let gzip's
-  # exit code mask it.
-  if ! compose exec -T postgres pg_dump -U "${db_user}" "${db_name}" | gzip > "${db_file}"; then
-    rm -f "${db_file}"
+
+  # Written under .tmp and renamed on success, for two reasons:
+  #
+  #  - The off-machine puller runs on its own schedule. Without the rename it can
+  #    copy a half-written dump *under its final name*, and nothing afterwards
+  #    distinguishes it from a good backup.
+  #  - A failed pg_dump leaves no file at all rather than a truncated one.
+  #
+  # rename(2) is atomic within a filesystem, so a reader sees either nothing or
+  # the complete file.
+  #
+  # --rsyncable resets the deflate state periodically. Plain gzip rewrites the
+  # whole stream when one row changes, so every nightly dump transfers in full;
+  # with it, ~93% of blocks are reused. It only pays off if the puller also
+  # passes --fuzzy (timestamped names give rsync no basis file otherwise) —
+  # measured 164 KB transferred vs 12 KB on a real pair of dumps.
+  #
+  # PIPESTATUS is checked because a pg_dump failure would otherwise be masked by
+  # gzip's successful exit.
+  set -o pipefail
+  if ! compose exec -T postgres pg_dump -U "${db_user}" "${db_name}" | gzip --rsyncable > "${db_file}.tmp"; then
+    set +o pipefail
+    rm -f "${db_file}.tmp"
     echo "Error: Postgres backup failed. Is the stack running? (./mpstar.sh start)"
     return 1
   fi
+  set +o pipefail
+
+  if [[ ! -s "${db_file}.tmp" ]]; then
+    rm -f "${db_file}.tmp"
+    echo "Error: Postgres backup produced an empty file."
+    return 1
+  fi
+
+  mv "${db_file}.tmp" "${db_file}"
   echo "  -> ${db_file}"
 
   # MinIO volume name is derived from the compose project name — same variable the
   # -p flag uses, so a project rename can't silently desync the backup target.
   local minio_volume="${PROJECT_NAME}_minio-data"
   if docker volume inspect "${minio_volume}" >/dev/null 2>&1; then
-    echo "Backing up MinIO volume '${minio_volume}'..."
-    local minio_file="mpstar-minio-${ts}.tar.gz"
-    # Git Bash (MSYS) rewrites container paths like /data into Windows paths; disable
-    # conversion for this one command and pre-convert the host dir with cygpath.
-    # On Linux/macOS cygpath doesn't exist and the fallback keeps the path as-is.
-    local backup_dir_host
-    backup_dir_host="$(cygpath -w "${backup_dir}" 2>/dev/null || printf '%s' "${backup_dir}")"
+    echo "Mirroring MinIO volume '${minio_volume}'..."
+
+    # A mirrored tree, not a nightly tar.gz.
+    #
+    # MinIO stores each object in its own directory and never rewrites it. A tar
+    # is a brand-new archive every night, so the off-machine copy re-transfers
+    # the whole store forever — 5 GB of course PDFs means 5 GB every night. A
+    # tree transfers each object once, the day it is uploaded.
+    #
+    # Objects deleted in MinIO are not removed here. That is deliberate for a
+    # backup: it must not propagate a deletion you may be trying to undo.
+    #
+    # Read as root inside the container, write as the invoking user outside.
+    #
+    # `cp -a` cannot do this: preserving the ownership of root-owned files needs
+    # root, so running the container --user fails, and running it as root leaves
+    # a root-owned tree inside a directory the backup user must be able to prune.
+    # A tar pipe sidesteps both — the extract side runs unprivileged and drops
+    # ownership, while still restoring timestamps, which is what lets the
+    # off-machine pull skip objects it already has.
+    mkdir -p "${backup_dir}/minio"
+    set -o pipefail
     if ! MSYS_NO_PATHCONV=1 docker run --rm \
       -v "${minio_volume}:/data:ro" \
-      -v "${backup_dir_host}:/backup" \
-      alpine tar czf "/backup/${minio_file}" -C /data .; then
-      echo "Error: MinIO volume backup failed."
+      alpine tar -C /data -cf - . | tar -C "${backup_dir}/minio" -xf -; then
+      set +o pipefail
+      echo "Error: MinIO volume mirror failed."
       return 1
     fi
-    echo "  -> ${backup_dir}/${minio_file}"
+    set +o pipefail
+
+    echo "  -> ${backup_dir}/minio/"
   else
     # Not an error: --no-minio installs use external storage and have no local volume.
     echo "MinIO volume '${minio_volume}' not found — skipping object-storage backup."
     echo "  (Using external S3/R2? Back that up with your provider's tools.)"
   fi
 
+  prune_old_backups "${backup_dir}"
+
+  # Read by the off-machine puller to tell a live chain from a stalled one. A
+  # backup that has been failing for six weeks looks exactly like one that works
+  # until someone needs it.
+  date -u +"%Y-%m-%dT%H:%M:%SZ" > "${backup_dir}/LAST-BACKUP.txt"
+
   echo "Backup complete: ${backup_dir}"
   echo "Copy backups off this machine — a server failure takes local backups with it."
+}
+
+prune_old_backups() {
+  local backup_dir="$1"
+  local count
+  count="$(find "${backup_dir}" -maxdepth 1 -name 'mpstar-db-*.sql.gz' -type f | wc -l)"
+
+  if (( count <= BACKUP_KEEP )); then
+    return 0
+  fi
+
+  echo "Pruning old dumps (keeping ${BACKUP_KEEP} of ${count})..."
+  # Sorted by name: the timestamp format is lexicographically ordered, so this
+  # does not depend on mtime, which a copy or a restore can perturb.
+  find "${backup_dir}" -maxdepth 1 -name 'mpstar-db-*.sql.gz' -type f -print \
+    | sort \
+    | head -n "-${BACKUP_KEEP}" \
+    | while IFS= read -r old; do
+        rm -f "${old}"
+        echo "  removed $(basename "${old}")"
+      done
+}
+
+cmd_restore() {
+  local backup_dir db_user db_name dump
+  backup_dir="${ROOT_DIR}/backups"
+  dump="${1:-}"
+
+  if [[ -z "${dump}" ]]; then
+    echo "Usage: ./mpstar.sh restore <dump.sql.gz>"
+    echo
+    if compgen -G "${backup_dir}/mpstar-db-*.sql.gz" >/dev/null; then
+      echo "Available dumps in ${backup_dir}:"
+      find "${backup_dir}" -maxdepth 1 -name 'mpstar-db-*.sql.gz' -type f -print | sort | tail -10 | sed 's/^/  /'
+    else
+      echo "No dumps found in ${backup_dir}."
+    fi
+    return 1
+  fi
+
+  # Accept a bare filename from the backups directory or any path.
+  if [[ ! -f "${dump}" && -f "${backup_dir}/${dump}" ]]; then
+    dump="${backup_dir}/${dump}"
+  fi
+
+  if [[ ! -f "${dump}" ]]; then
+    echo "Error: no such file: ${dump}"
+    return 1
+  fi
+
+  # Refuse a truncated archive before touching the database. gzip -t reads the
+  # whole stream and checks its CRC, which is the only cheap way to tell a
+  # complete dump from one whose write was interrupted.
+  if ! gzip -t "${dump}" 2>/dev/null; then
+    echo "Error: ${dump} is not a valid gzip archive (truncated or corrupt)."
+    return 1
+  fi
+
+  db_user="$(get_env_value POSTGRES_USER)"
+  db_user="${db_user:-postgres}"
+  db_name="$(get_env_value POSTGRES_DB)"
+  db_name="${db_name:-mpstar}"
+
+  echo "About to REPLACE the contents of database '${db_name}' with:"
+  echo "  ${dump}"
+  echo
+  echo "Every row currently in '${db_name}' will be lost. This cannot be undone."
+  echo
+  read -r -p "Type the database name to confirm: " confirm
+
+  if [[ "${confirm}" != "${db_name}" ]]; then
+    echo "Aborted."
+    return 1
+  fi
+
+  # A safety dump first. Restoring the wrong file is a normal mistake, and it is
+  # only recoverable if the state it replaced was captured.
+  echo
+  echo "Step 1/3: capturing the current state before overwriting it..."
+  if ! cmd_backup; then
+    echo "Error: pre-restore backup failed — refusing to continue."
+    return 1
+  fi
+
+  echo
+  echo "Step 2/3: stopping the services that hold connections..."
+  # api and jobs must let go: pg_dump output starts by dropping and recreating
+  # the schema, which blocks while another session holds objects open.
+  compose stop api jobs dashboard >/dev/null 2>&1 || true
+
+  echo
+  echo "Step 3/3: restoring..."
+  # Drop every non-system schema, not just `public`.
+  #
+  # Drizzle keeps its migration journal in a schema of its own, and the dump
+  # recreates it — so leaving it behind fails the restore on `schema "drizzle"
+  # already exists`, partway through, with the database already emptied. Found
+  # by running this command for real rather than reasoning about it.
+  #
+  # DROP SCHEMA rather than dropping the database: the container's postgres role
+  # is connected to it, and dropdb would need a second database to connect to.
+  if ! compose exec -T postgres psql -U "${db_user}" -d "${db_name}" -q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
+SET client_min_messages = warning;
+DO $$
+DECLARE target text;
+BEGIN
+  FOR target IN
+    SELECT nspname FROM pg_namespace
+    WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
+  LOOP
+    EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', target);
+  END LOOP;
+END $$;
+CREATE SCHEMA public;
+SQL
+  then
+    echo "Error: failed to reset the schema. The database is untouched."
+    compose start api jobs dashboard >/dev/null 2>&1 || true
+    return 1
+  fi
+
+  if ! gzip -dc "${dump}" | compose exec -T postgres psql -U "${db_user}" -d "${db_name}" -v ON_ERROR_STOP=1 >/dev/null; then
+    echo
+    echo "Error: restore failed partway. The database is in an INCOMPLETE state."
+    echo "The pre-restore snapshot taken in step 1 is in ${backup_dir}."
+    compose start api jobs dashboard >/dev/null 2>&1 || true
+    return 1
+  fi
+
+  compose start api jobs dashboard >/dev/null
+
+  echo
+  echo "Restored '${db_name}' from ${dump}."
+  echo
+  echo "MinIO objects are NOT restored by this command — the mirror in"
+  echo "${backup_dir}/minio/ has to be copied back into the volume separately."
+  echo "Check that uploaded files still resolve before considering this done."
 }
 
 cmd_upgrade() {
@@ -600,7 +796,8 @@ show_menu() {
   echo "  4) Restart"
   echo "  5) Upgrade    (backs up first, then pulls new images)"
   echo "  6) View logs"
-  echo "  7) Backup     (Postgres dump + MinIO volume archive)"
+  echo "  7) Backup     (Postgres dump + MinIO mirror)"
+  echo "  8) Restore    (replace the database from a dump — destructive)"
   echo "  q) Quit"
   echo
   read -r -p "Pick an option: " choice
@@ -612,6 +809,7 @@ show_menu() {
     5) cmd_upgrade ;;
     6) cmd_logs ;;
     7) cmd_backup ;;
+    8) cmd_restore ;;
     q|Q) exit 0 ;;
     *)
       echo "Unknown option: ${choice}"
@@ -651,7 +849,7 @@ while [[ $# -gt 0 ]]; do
       print_usage
       exit 0
       ;;
-    install|start|stop|restart|upgrade|logs|backup)
+    install|start|stop|restart|upgrade|logs|backup|restore)
       if [[ -n "${COMMAND}" ]]; then
         echo "Unexpected extra command: $1 (already running '${COMMAND}')"
         print_usage
@@ -661,7 +859,10 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     *)
-      if [[ "${COMMAND}" == "logs" ]]; then
+      # `logs` takes a service name, `restore` takes a dump path. Anything else
+      # with a trailing argument is a typo, and silently ignoring it would let
+      # `restore` fall through to its usage text as if no file had been given.
+      if [[ "${COMMAND}" == "logs" || "${COMMAND}" == "restore" ]]; then
         COMMAND_ARGS+=("$1")
         shift
       else
@@ -684,4 +885,5 @@ case "${COMMAND}" in
   upgrade) cmd_upgrade ;;
   logs) cmd_logs "${COMMAND_ARGS[@]+"${COMMAND_ARGS[@]}"}" ;;
   backup) cmd_backup ;;
+  restore) cmd_restore "${COMMAND_ARGS[@]+"${COMMAND_ARGS[@]}"}" ;;
 esac
