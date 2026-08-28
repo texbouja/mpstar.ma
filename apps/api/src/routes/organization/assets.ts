@@ -1,3 +1,4 @@
+import { assertVideoUploadAllowed } from '@api/utils/video-upload';
 import {
   ZAssetAttach,
   ZAssetCreateUpload,
@@ -107,6 +108,8 @@ export const assetsRouter = new Hono()
    */
   .post('/hls/init', authMiddleware, orgMemberMiddleware, zValidator('json', ZInitHlsAsset), async (c) => {
     try {
+      assertVideoUploadAllowed();
+
       const orgId = c.req.header('cio-org-id')!;
       const user = c.get('user')!;
       const data = c.req.valid('json');

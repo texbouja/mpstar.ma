@@ -1,3 +1,4 @@
+import { assertVideoUploadAllowed } from '@api/utils/video-upload';
 import {
   ZCourseDocumentPresignUrlUpload,
   ZCourseDownloadPresignedUrl,
@@ -79,6 +80,8 @@ export const presignRouter = new Hono()
     }),
     validator('json', ZCoursePresignUrlUpload),
     async (c) => {
+      assertVideoUploadAllowed();
+
       const body = c.req.valid('json');
 
       const { fileName, fileType, fileSize } = body;

@@ -46,6 +46,16 @@ const envSchema = z.object({
   UNSPLASH_API_KEY: z.string().optional(),
   /** When 'true', instance runs in self-hosted mode: single org, auto-enroll as student, no org switching */
   PUBLIC_IS_SELFHOSTED: z.string().optional(),
+  /**
+   * Video upload is off unless this is explicitly "true".
+   *
+   * Uploading video is the one action a single user can take that costs the
+   * server disproportionately — storage that never shrinks, and ffmpeg probing,
+   * thumbnailing and audio extraction on a machine shared with the database.
+   * Embedding an external video (YouTube and the like) is unaffected: it creates
+   * an asset with `isExternal` and no storage key, so no media job is enqueued.
+   */
+  ALLOW_VIDEO_UPLOAD: z.string().optional(),
   /** License key for enterprise features (SSO, token-auth, no-tracking, etc.) */
   LICENSE_KEY: z.string().optional(),
   /**
