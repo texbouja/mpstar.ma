@@ -309,16 +309,29 @@ pnpm --filter @cio/dashboard build   # si le dashboard ou un paquet partagé cha
 pnpm --filter @cio/mpstar build      # si apps/mpstar change
 ```
 
-**VPS** :
+**VPS** — une seule commande :
 
 ```bash
-sudo -u deploy -H bash -c 'cd /opt/mpstar && ./mpstar.sh backup'   # avant toute mise à jour
-sudo -u deploy -H bash -c 'cd /opt/mpstar && git pull && ./mpstar.sh start'
+sudo -u deploy -H /opt/mpstar/deploy.sh
 ```
 
-`mpstar.sh start` construit depuis les sources et applique les migrations au
-démarrage de l'API. **Ne jamais passer `--images`** : cela installerait
-ClassroomIO amont à la place de MPStar.
+`deploy.sh` enchaîne : contrôles préalables, sauvegarde, `git merge --ff-only`,
+construction **puis** bascule, attente de l'API, contrôle d'état. Il refuse avant
+de toucher à quoi que ce soit si l'utilisateur est le mauvais, si l'arbre est
+sale, si Docker est injoignable, ou si l'avance n'est pas un fast-forward.
+
+**Aucun drapeau ne change ce qui est déployé** — c'est délibéré. `mpstar.sh start`
+en a un, et son défaut a un jour installé ClassroomIO amont sur la production.
+`mpstar.sh` reste pour `backup` et `restore`, que `deploy.sh` appelle.
+
+```bash
+./deploy.sh --check       # contrôles seuls, ne déploie rien
+./deploy.sh --no-backup   # saute l'instantané — à n'utiliser qu'en connaissance de cause
+```
+
+En cas d'échec, le script nomme le commit précédent et la marche à suivre. Une
+migration de schéma, elle, ne se défait pas par un retour en arrière du code :
+c'est `./mpstar.sh restore` qu'il faut alors.
 
 ### Quand l'exploitant veut faire intervenir cette session
 
