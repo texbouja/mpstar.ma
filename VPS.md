@@ -268,12 +268,14 @@ docker-compose.yaml
 
 ### Deux pièges dans `mpstar.sh`
 
-**`./mpstar.sh start` tire par défaut les images `classroomio/*` de l'amont.**
-Ce sont les images du projet d'origine : ni le renommage, ni le français par
-défaut, ni les classes, ni les sujets de concours, ni la chaîne MathJax.
+**Corrigé le 28 août : `mpstar.sh` construit désormais depuis les sources par
+défaut.** Auparavant il tirait `classroomio/*` de Docker Hub — c'est arrivé une
+fois sur le VPS réel : la pile a été remplacée par ClassroomIO amont (pas de
+français par défaut, pas de classes, pas de sujets) et les migrations de l'amont
+ont été rejouées sur la base de production.
 
-> **Il faut `--build`.** Aucune image `mpstar` n'est publiée nulle part, et il
-> n'est pas prévu d'en publier.
+`--build` reste accepté et sans effet. `--images` existe pour tirer
+délibérément l'amont, et prévient qu'il ne s'agit pas de MPStar.
 
 **`restore` n'existe pas.** `backup` oui (§7), `restore` non. Une sauvegarde
 qu'on n'a jamais su relire est une intention, pas une sauvegarde.

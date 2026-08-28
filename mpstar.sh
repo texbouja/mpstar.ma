@@ -29,9 +29,18 @@ BUILD_COMPOSE_FILE="${ROOT_DIR}/docker-compose.yaml"
 IMAGES_COMPOSE_FILE="${ROOT_DIR}/docker-compose.images.yaml"
 RAW_BASE_URL="https://raw.githubusercontent.com/classroomio/classroomio/main"
 
-# Default to PULLING pre-built images (fast). Pass --build to build from source.
-USE_IMAGES=true
-COMPOSE_FILE="${IMAGES_COMPOSE_FILE}"
+# Build from source by default.
+#
+# Upstream defaulted to pulling `classroomio/*` from Docker Hub. MPStar publishes
+# no images and does not intend to, so that default silently replaced this fork
+# with upstream ClassroomIO — no French default, no classes, no exam papers, no
+# MathJax ingest — and re-ran upstream migrations against the production
+# database. It happened once on the real VPS.
+#
+# --images is kept only to pull the *upstream* project deliberately; it is never
+# the right choice for this deployment.
+USE_IMAGES=false
+COMPOSE_FILE="${BUILD_COMPOSE_FILE}"
 # --profile flags live in ONE variable so every command (start, stop, logs, backup)
 # sees the same profile state. --no-minio empties it.
 PROFILE_ARGS="--profile minio"
@@ -53,9 +62,10 @@ Commands:
 Run without a command to get an interactive menu.
 
 Options:
-  --build     Use docker-compose.yaml and build images from source instead of pulling.
-              Requires a local repo checkout (git clone) — not available in a
-              standalone directory set up via 'install'.
+  --build     Build images from source (default — kept for compatibility).
+  --images    Pull pre-built classroomio/* images from Docker Hub instead of
+              building. This runs UPSTREAM ClassroomIO, not MPStar: no French
+              default, no classes, no exam papers. Almost never what you want.
   --no-minio  Exclude the bundled MinIO (requires external S3-compatible storage).
   -h, --help  Show this help message.
 USAGE
@@ -624,6 +634,13 @@ while [[ $# -gt 0 ]]; do
     --build)
       USE_IMAGES=false
       COMPOSE_FILE="${BUILD_COMPOSE_FILE}"
+      shift
+      ;;
+    --images)
+      # Deliberately runs upstream ClassroomIO, not MPStar. See USE_IMAGES above.
+      USE_IMAGES=true
+      COMPOSE_FILE="${IMAGES_COMPOSE_FILE}"
+      echo "WARNING: --images pulls upstream classroomio/* — this is NOT MPStar."
       shift
       ;;
     --no-minio)
