@@ -1,6 +1,12 @@
 # Exploitation du VPS — état et suite
 
-> Pour la session Claude Code qui travaille **sur le VPS**, avec root.
+> Pour la session Claude Code qui travaille **sur le VPS**.
+>
+> **Lance-toi sous `ubuntu`, pas sous root.** Root se justifiait pour
+> l'installation — comptes, `sshd`, Docker — et cette phase est finie. `ubuntu`
+> a `sudo` NOPASSWD : il obtient root quand il en a besoin, chaque élévation est
+> horodatée, et les fichiers qu'il crée par inadvertance n'appartiennent pas à
+> root. C'est précisément l'accident que §1 demande d'éviter dans `/opt/mpstar`.
 > Remplace `VPS.md`, écrit avant l'installation et devenu partiellement faux.
 >
 > État vérifié au 28 août 2026, 12h. **Tu peux agir sur place** : ce document
@@ -22,6 +28,17 @@ d'élèves, leurs copies et leurs notes. Il n'y a **aucune sauvegarde hors machi
 - **Ne crée rien en root dans `/opt/mpstar`.** L'arborescence appartient à
   `deploy` ; un fichier root dedans fait échouer ses builds en `EACCES` plus
   tard, et le message ne dit jamais pourquoi. Utilise `sudo -u deploy -H`.
+
+Répartition des droits pour ce qui reste :
+
+| Tâche | Compte |
+| --- | --- |
+| `git pull`, build, `mpstar.sh`, `docker compose` | `sudo -u deploy -H` |
+| Caddy, compte `backup`, `cron`, redémarrage noyau | `ubuntu` + `sudo` |
+| Rien | root en session ouverte |
+
+`ubuntu` n'est pas dans le groupe `docker` — c'est voulu : les commandes Docker
+passent par `deploy`, qui possède l'arborescence.
 
 ---
 
