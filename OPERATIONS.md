@@ -76,7 +76,18 @@ GitHub : deploy key **lecture seule**, clé dans `/home/deploy/.ssh/`.
 **Tous les ports sont liés à `127.0.0.1`** — vérifié injoignable depuis
 l'extérieur sur 3081, 3082, 9000, 9001, 5432, 6379.
 
-Caddy 2.11.4 installé, **non configuré**, ports 80/443 libres.
+**`nginx/1.24.0` occupe 80 et 443**, avec un certificat Let's Encrypt du 26 août
+et une page d'attente — posé délibérément par l'exploitant avant tout hébergement.
+
+Caddy 2.11.4 est installé mais **ne peut pas prendre ces ports tant que nginx les
+tient**. Deux voies (§4b) : garder nginx et y ajouter les vhosts, ou l'arrêter au
+profit de Caddy. Vérifier d'abord ce qui tourne :
+
+```bash
+sudo ss -tlnp | grep -E ':(80|443)\b'
+systemctl status caddy nginx --no-pager | head -20
+ls /etc/nginx/sites-enabled/ /etc/letsencrypt/live/ 2>/dev/null
+```
 
 ### DNS
 
@@ -129,7 +140,13 @@ Deux dépendances de build à connaître, elles ont déjà coûté du temps :
   son Dockerfile). Pic mesuré 5,16 Go ; au tas par défaut il meurt en OOM. Sur
   11 Gio cela passe **si les builds sont sérialisés** — ne les parallélise pas.
 
-### b. Caddy — TLS et routage
+### b. Proxy — TLS et routage
+
+**Trancher d'abord :** nginx sert déjà l'apex avec un certificat valide. Caddy
+demande beaucoup moins de configuration pour quatre noms (TLS automatique, pas de
+certbot à cadencer), mais l'adopter suppose d'arrêter nginx et de refaire la page
+d'attente. Garder nginx suppose quatre vhosts et certbot. À proposer à
+l'exploitant, pas à décider seul.
 
 ```
 mpstar.ma, www.mpstar.ma  → apps/mpstar        (pas encore disponible : 4a)
@@ -172,14 +189,30 @@ Conception arrêtée : `cron` sur le VPS, et **le poste local tire** par
 `rsync over ssh`. Le VPS n'a ainsi besoin d'aucun accès sortant ni d'aucune
 identité ailleurs.
 
-Quatre corrections à porter dans `mpstar.sh`, chacune mesurée :
+**Corrigé et éprouvé le 28 août** (`c7c7633`), sur une pile réelle :
 
-| | Pourquoi |
+| | État |
 | --- | --- |
-| `gzip --rsyncable` | `gzip` ordinaire change tout le flux à la moindre modification : 164 Ko transférés au lieu de 12 Ko. **Sans effet si `--fuzzy` manque côté tirage** — les deux ou rien |
-| écriture en `.tmp` puis `mv` | un tirage pendant l'écriture copie un vidage tronqué **sous son nom définitif**, indiscernable ensuite d'une sauvegarde valide |
-| `rsync` de l'arborescence MinIO, pas `tar czf` | chaque objet MinIO est un dossier immuable ; l'archive est neuve chaque nuit, donc 5 Go retransférés indéfiniment au lieu des seuls objets nouveaux |
-| jamais `--delete` au tirage | la rétention est dissociée — VPS peu, poste beaucoup. `--delete` propage l'élagage et détruit l'archive longue |
+| `gzip --rsyncable` | ✅ |
+| écriture en `.tmp` puis `mv` atomique | ✅ |
+| MinIO miroité en arborescence, plus de `tar.gz` nocturne | ✅ |
+| rétention `BACKUP_KEEP` (14 par défaut) | ✅ |
+| `LAST-BACKUP.txt` horodaté | ✅ |
+| **`restore`** — vérifie l'archive, exige le nom de la base, sauvegarde avant | ✅ |
+
+Reste à faire **ici** : le `cron`, le compte `backup`, et la clé `rrsync`.
+
+> **`--fuzzy` est obligatoire côté tirage.** `--rsyncable` seul ne sert à rien :
+> avec des noms horodatés, `rsync` n'a aucun fichier de référence et retransfère
+> tout. Mesuré : 164 Ko sans, 12 Ko avec les deux.
+>
+> **Jamais `--delete` au tirage.** La rétention est dissociée — le VPS garde 14
+> vidages, le poste en garde davantage. `--delete` propagerait l'élagage et
+> détruirait l'archive longue.
+
+`restore` ne restaure **pas** MinIO : le miroir dans `backups/minio/` doit être
+recopié dans le volume séparément. La commande le dit à la fin plutôt que de le
+laisser croire.
 
 Compte `backup` à créer : pas de `docker`, **un shell réel**, clé contrainte —
 
@@ -236,6 +269,69 @@ envoyer du trafic résout la moitié du problème ; d'où l'intérêt de `/healt
 - **Redémarrage pour le noyau** — à planifier avec l'exploitant, après §4c.
 - **Chiffrement des sauvegardes (`age`)** — déduplication contre résistance à une
   compromission du VPS. On ne peut pas avoir les deux.
+
+---
+
+## 8 bis. La procédure courante
+
+### Avant de lancer une session ici
+
+Sous `ubuntu` :
+
+```bash
+sudo -u deploy -H git -C /opt/mpstar pull
+cd /opt/mpstar
+```
+
+Le `pull` en premier : sans lui la session lit une version périmée de ce
+document et des scripts, ce qui a déjà coûté un incident.
+
+### Le cycle complet
+
+```
+      POSTE LOCAL                              VPS
+ ┌──────────────────────┐            ┌──────────────────────────┐
+ │ 1. éditer            │            │                          │
+ │ 2. build + tests     │            │                          │
+ │ 3. format:check      │            │                          │
+ │ 4. commit + push     │──GitHub──▶ │ 5. git pull   (deploy)   │
+ └──────────────────────┘            │ 6. ./mpstar.sh start     │
+                                     │ 7. vérifier              │
+                                     └──────────────────────────┘
+```
+
+**Poste local** — rien n'est poussé sans ces trois vérifications :
+
+```bash
+pnpm format:check
+pnpm --filter @cio/api build && pnpm --filter @cio/api exec vitest run
+pnpm --filter @cio/dashboard build   # si le dashboard ou un paquet partagé change
+pnpm --filter @cio/mpstar build      # si apps/mpstar change
+```
+
+**VPS** :
+
+```bash
+sudo -u deploy -H bash -c 'cd /opt/mpstar && ./mpstar.sh backup'   # avant toute mise à jour
+sudo -u deploy -H bash -c 'cd /opt/mpstar && git pull && ./mpstar.sh start'
+```
+
+`mpstar.sh start` construit depuis les sources et applique les migrations au
+démarrage de l'API. **Ne jamais passer `--images`** : cela installerait
+ClassroomIO amont à la place de MPStar.
+
+### Quand l'exploitant veut faire intervenir cette session
+
+Elle est autonome pour tout ce qui vit **sur la machine** : proxy, certificats,
+comptes système, `cron`, `systemd`, diagnostic, journaux, sauvegarde et
+restauration, redémarrage de la pile.
+
+Elle ne l'est pas pour le **code** (§9). Dans ce cas, produire une description
+précise — fichier, comportement attendu, raison — que l'exploitant portera côté
+local.
+
+Avant toute intervention, dire ce qui va être fait et attendre l'accord dès que
+cela touche : la base, les ports, `sshd`, le proxy, ou l'arrêt d'un service.
 
 ---
 
