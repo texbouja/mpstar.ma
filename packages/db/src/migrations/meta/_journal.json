@@ -64,6 +64,13 @@
       "when": 1787755300036,
       "tag": "0008_exam_paper",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1787915317506,
+      "tag": "0009_lesson_resource",
+      "breakpoints": true
     }
   ]
 }
