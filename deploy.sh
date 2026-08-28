@@ -164,11 +164,21 @@ echo "  API responding"
 say "Status"
 compose ps
 
-unhealthy="$(compose ps --format '{{.Name}} {{.Status}}' | grep -i 'unhealthy' || true)"
-if [[ -n "${unhealthy}" ]]; then
+# Not just "unhealthy": a container stuck in a crash loop reports "Restarting",
+# and one that died reports "Exited" — neither contains the word, so checking
+# for it alone would call a broken deploy a good one.
+#
+# minio-init is excluded because it is a one-shot: it creates the buckets and
+# exits, and its Exited status is the expected outcome.
+statuses="$(compose ps --format '{{.Name}} {{.Status}}')" || fail "could not read service status."
+problems="$(printf '%s\n' "${statuses}" | grep -v 'minio-init' | grep -iE 'unhealthy|restarting|exited' || true)"
+
+if [[ -n "${problems}" ]]; then
   echo
-  echo "${unhealthy}"
-  fail "one or more services are unhealthy at ${AFTER}."
+  printf '%s\n' "${problems}"
+  echo
+  compose logs --tail 30 || true
+  fail "one or more services are not running at ${AFTER}."
 fi
 
 say "Deployed ${BEFORE} → ${AFTER}"
