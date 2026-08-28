@@ -25,6 +25,10 @@ Trois conséquences, à tenir pour acquises :
   si `PRIVATE_SERVER_KEY` désynchronise, l'authentification entière.
 - **Ce dépôt est en lecture seule depuis le VPS** (deploy key). Le développement
   se fait sur le poste local ; ici on déploie, on observe, on restaure.
+- **Cette session tourne en `root`**, provisoirement, pour la mise en place des
+  comptes et l'administration système. Elle basculera ensuite sous un compte
+  ordinaire — d'où la règle de §3 : tant qu'on est `root`, ne rien créer dans
+  l'arborescence de travail.
 
 Si une action te paraît nécessaire mais franchit une de ces lignes : la proposer,
 ne pas la faire.
@@ -46,9 +50,147 @@ ne pas la faire.
 
 ## 3. Ce que la machine doit avoir
 
-### SSH — à faire avant tout le reste
+### Comptes
+
+**État de départ :** seuls `root` et `ubuntu` existent. La connexion SSH de
+l'exploitant se fait en `root`, et **cette session Claude tourne également en
+`root`** — provisoirement, le temps de la mise en place. Elle basculera ensuite
+sous un compte ordinaire.
+
+#### Le point qui change le raisonnement
+
+**Appartenir au groupe `docker` équivaut à être `root`.** Un membre de ce groupe
+lance `docker run -v /:/hôte` et lit ou écrit tout le système de fichiers avec
+les droits `root`, sans `sudo` et sans trace.
+
+Conséquence directe : un compte « non privilégié » créé pour construire et
+déployer, mais membre du groupe `docker`, **n'est pas non privilégié**. Ne pas lui
+accorder une confiance qu'il ne mérite pas.
+
+#### Les trois comptes, et ce que chacun achète réellement
+
+| Compte | Groupes | Ce que cela apporte |
+| --- | --- | --- |
+| `admin` *(ou `ubuntu`)* | `sudo` | Connexion humaine. **Gain réel** |
+| `deploy` | `docker` | Séparation des identifiants et des accidents. **Pas une barrière** |
+| `backup` | *aucun* | Lecture seule des sauvegardes. **Isolation réelle** |
+
+**`admin` — à faire.** L'argument habituel (« `root` est un nom connu, donc forcé
+en brute ») ne vaut que contre l'authentification par mot de passe ; avec une clé
+seule, il tombe. Le vrai motif est plus prosaïque : **la panne que l'on rencontre
+réellement est une faute de frappe, pas un attaquant.** Un `rm -rf` mal placé en
+`root` est irrémédiable ; sous un compte ordinaire, il échoue. Et `sudo` horodate
+ce qui a été lancé — ce qui compte d'autant plus qu'un agent opère sur la machine.
+
+*Vérifier d'abord si `ubuntu` ne suffit pas :* les images Contabo le livrent
+souvent déjà dans `sudo`. `id ubuntu` et `cat ~ubuntu/.ssh/authorized_keys`
+répondent en deux secondes, et évitent peut-être de créer quoi que ce soit.
+
+**`backup` — à faire.** Le seul des trois qui constitue une frontière véritable,
+précisément parce qu'il n'a **pas** besoin de Docker. Il ne possède rien, et sa
+clé est contrainte à une commande unique :
+
+```
+restrict,command="rrsync -ro /opt/mpstar/backups" ssh-ed25519 AAAA…
+```
+
+Une clé sans phrase de passe — inévitable pour un `cron` sur le poste distant —
+qui malgré tout ne vaut pas un accès à la machine.
+
+> **Lui laisser un shell réel.** La tentation est de poser
+> `--shell /usr/sbin/nologin` pour verrouiller le compte. **Cela casse le
+> dispositif :** `sshd` exécute la commande forcée *à travers le shell de
+> l'utilisateur*. Avec `nologin`, le shell affiche son message et sort — `rrsync`
+> ne démarre jamais, et la connexion échoue sans expliquer pourquoi.
+> La restriction vient de `restrict,command=`, pas du shell.
+
+**`deploy` — optionnel, pour de bonnes raisons.** Pas la sécurité (groupe
+`docker`), mais deux choses honnêtes : la deploy key GitHub vit dans *son*
+`~/.ssh` plutôt que dans celui de `root`, et une commande maladroite pendant un
+build n'atteint pas `/etc`. De l'hygiène, pas une barrière.
+
+*(Ce qui en ferait une vraie barrière serait Docker en mode rootless — au prix du
+réseau, des ports sous 1024 et du pilote de stockage. Disproportionné ici.)*
+
+#### Le piège de la bascule : les fichiers appartenant à `root`
+
+C'est le problème que cette configuration produit à coup sûr si on n'y prend pas
+garde, et il ne se manifeste qu'**après** le passage sous un compte ordinaire.
+
+Si `root` clone le dépôt et lance `pnpm install`, alors `node_modules/`, les
+`dist/`, `.svelte-kit/` et les caches appartiennent à `root`. Le jour où `deploy`
+reprend la main, ses builds échouent en `EACCES` sur des chemins qu'il ne peut ni
+écrire ni supprimer — et le message ne dit jamais « mauvais propriétaire ».
+
+**La règle, tant que cette session tourne en `root` :**
+
+> Faire l'administration système (paquets, comptes, `sshd`, pare-feu, Docker),
+> **et rien qui crée des fichiers dans l'arborescence de travail.**
+
+Le clone se fait directement sous le compte cible, jamais en `root` puis
+transféré. *(`/opt/mpstar` est une proposition, pas une décision — mais une fois
+choisi, le chemin apparaît dans la clé `rrsync`, les unités `systemd` et le
+`cron` : le changer plus tard coûte plus qu'il n'y paraît.)*
+
+```bash
+install -d -o deploy -g deploy /opt/mpstar
+sudo -u deploy git clone git@github.com:texbouja/mpstar.ma.git /opt/mpstar
+```
+
+Si un build a déjà eu lieu en `root`, le rattrapage est simple mais doit être
+complet — y compris les caches invisibles :
+
+```bash
+chown -R deploy:deploy /opt/mpstar
+# `**` ne descend pas récursivement sans `shopt -s globstar` : passer par find.
+find /opt/mpstar -name node_modules -maxdepth 4 -type d -prune -exec rm -rf {} +
+sudo -u deploy pnpm install --frozen-lockfile
+```
+
+Attention aussi au magasin pnpm : `root` l'écrit dans `/root/.local/share/pnpm`,
+que `deploy` ne verra pas. Il reconstruira le sien, c'est sans gravité — mais le
+premier `pnpm install` sous `deploy` sera long.
+
+#### Mise en place
+
+```bash
+adduser --disabled-password --gecos "" admin
+usermod -aG sudo admin
+install -d -m 700 -o admin -g admin /home/admin/.ssh
+# y déposer la clé publique du poste, puis :
+chmod 600 /home/admin/.ssh/authorized_keys
+chown admin:admin /home/admin/.ssh/authorized_keys
+
+adduser --disabled-password --gecos "" deploy
+usermod -aG docker deploy
+
+adduser --disabled-password --gecos "" backup
+# authorized_keys de backup : la ligne restrict/rrsync ci-dessus
+```
+
+#### Ordre, et comment ne pas se verrouiller dehors
+
+1. Créer `admin`, y déposer la clé, vérifier `sudo -v`
+2. **Depuis une seconde session**, se connecter en `admin` et confirmer que
+   `sudo` répond — **en gardant la session `root` ouverte**
+3. Seulement alors : `PermitRootLogin no`, puis `systemctl reload sshd`
+4. Reconfirmer depuis une troisième connexion avant de fermer `root`
+
+L'étape 2 est celle qu'on saute quand on est pressé. Sur un VPS, s'en remettre
+ensuite à la console de secours de Contabo coûte bien plus de temps qu'elle n'en
+fait gagner.
+
+*(Fermer `PermitRootLogin` n'empêche pas cette session-ci de continuer : elle est
+déjà ouverte. Elle ne pourra simplement plus se rouvrir en `root` — ce qui est le
+but.)*
+
+### SSH — durcissement
+
+*(Après les comptes : `PermitRootLogin no` sans compte `admin` fonctionnel ferme
+la porte de l'intérieur.)*
 
 Un VPS Contabo est balayé dans les minutes qui suivent sa mise en service.
+C'est donc à faire **le jour même**, en suivant l'ordre en quatre temps ci-dessus.
 
 ```
 PasswordAuthentication no
@@ -56,8 +198,9 @@ PermitRootLogin no
 KbdInteractiveAuthentication no
 ```
 
-Garder une session ouverte pendant le `systemctl reload sshd` et vérifier la
-reconnexion depuis une **seconde** session avant de fermer la première.
+`PasswordAuthentication no` est la ligne qui compte : tant qu'elle est absente,
+la seule chose qui protège la machine est la robustesse d'une chaîne de
+caractères, face à un adversaire qui essaie sans se lasser.
 
 Trois clés distinctes, à ne pas confondre :
 
