@@ -33,7 +33,7 @@ the existing set) before generating — don't silently reuse the previous layout
 1. **Deterministic fonts.** Geist is embedded as base64 `@font-face`. A Google Fonts `<link>`
    does NOT load before the headless screenshot — the headline silently falls back to system
    sans and looks off-brand. This is the single biggest failure mode. `render.py` handles it.
-2. **Real assets, recolored.** MPStar logo = the actual `apps/website/static/logo-512.png`,
+2. **Real assets, recolored.** MPStar logo = the actual `apps/dashboard/static/logo-512.png`,
    recolored white via `filter: brightness(0) invert(1)`. Never redraw it.
 3. **Official third-party logos.** For a partner/tool, fetch the OFFICIAL svg (e.g. Dokploy:
    `https://dokploy.com/icon.svg`). Prefer an svg whose paths are `fill="white"` (or force white)
