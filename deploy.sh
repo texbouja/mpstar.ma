@@ -12,7 +12,12 @@
 # against the live database. Here, building from source is the only path.
 #
 # Backup and restore stay in `mpstar.sh`; this script calls it rather than
-# reimplementing them.
+# reimplementing them. The snapshot is taken but does not block — see the note
+# at the snapshot step.
+#
+# Commits are authored on this machine (OPERATIONS.md § 8 bis), so the fetch
+# step is normally a no-op and the tree is expected to be at or ahead of the
+# remote.
 
 set -euo pipefail
 
@@ -39,6 +44,7 @@ done
 
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+warn() { printf '\n\033[33mWARNING: %s\033[0m\n' "$*" >&2; }
 
 compose() {
   docker compose --env-file "${ENV_FILE}" -p "${PROJECT_NAME}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" "$@"
@@ -67,11 +73,12 @@ fi
 
 docker info >/dev/null 2>&1 || fail "cannot talk to Docker. Is ${EXPECTED_USER} in the docker group, and is dockerd running?"
 
-# A dirty tree means someone edited files on the server. The pull would either
-# refuse or silently merge; both are worse than stopping to ask.
+# A dirty tree still stops the deploy, but for a different reason than it used
+# to: this machine now authors commits, so uncommitted work here is work that
+# would be deployed without ever existing in the history. Commit it or drop it.
 if [[ -n "$(git status --porcelain)" ]]; then
   git status --short
-  fail "the working tree has local changes. Commit them on the dev machine, or discard them here."
+  fail "the working tree has local changes. Commit them here, or discard them, then deploy."
 fi
 
 git rev-parse --abbrev-ref @{upstream} >/dev/null 2>&1 || fail "the current branch tracks no remote."
@@ -96,7 +103,12 @@ if [[ "${DO_BACKUP}" == "true" ]]; then
   say "Snapshot before deploying"
   # The API applies migrations on boot, and a migration is the one step of a
   # deploy that a rebuild cannot undo.
-  ./mpstar.sh backup || fail "backup failed — refusing to deploy without one. Use --no-backup to override deliberately."
+  #
+  # The snapshot no longer *blocks*. The site is under construction: the
+  # database holds logic and fixtures, not real user data, so a failed snapshot
+  # must not be what stops a deploy. Revisit the day real data lands — this one
+  # line is the whole of the decision.
+  ./mpstar.sh backup || warn "backup failed — deploying anyway (no real data yet; see the note above)."
 else
   say "Skipping snapshot (--no-backup)"
 fi
@@ -108,10 +120,19 @@ fi
 say "Fetching ${BRANCH}"
 
 git fetch --quiet origin "${BRANCH}"
-# --ff-only: the server never authors commits, so anything that is not a
-# fast-forward means the history was rewritten upstream. Merging that silently
-# would leave the deployed tree in a state matching no known commit.
-git merge --ff-only "origin/${BRANCH}" --quiet || fail "not a fast-forward. The remote history changed; resolve on the dev machine."
+# --ff-only: this machine is where commits are authored, so the usual case is
+# that it is already at or ahead of the remote and this merge is a no-op. A
+# refusal means the histories diverged — someone else pushed — and merging that
+# silently would leave the deployed tree matching no known commit.
+git merge --ff-only "origin/${BRANCH}" --quiet || fail "not a fast-forward: origin/${BRANCH} diverged from this tree. Reconcile it here before deploying."
+
+# Deploying a commit GitHub does not have is not an error, but it is worth
+# saying out loud: until it is pushed, the deployed code lives on this disk
+# alone, and a lost machine loses it.
+UNPUSHED="$(git rev-list --count "origin/${BRANCH}..HEAD")"
+if [[ "${UNPUSHED}" != "0" ]]; then
+  warn "${UNPUSHED} commit(s) not pushed to origin/${BRANCH} — deploying code GitHub does not have. Push when done:  git push origin ${BRANCH}"
+fi
 
 AFTER="$(git rev-parse --short HEAD)"
 
