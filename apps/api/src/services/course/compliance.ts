@@ -3,19 +3,22 @@ import {
   createCourseCertificateIssue,
   createCourseCompletionNotificationEvent,
   createCourseCompletionRecord,
+  getCourseById,
   getCourseComplianceHistoryRows,
   getCourseCurrentComplianceRows,
+  getExerciseTitleAndMaxPoints,
   getLatestComplianceRecordsByProfiles,
   getOrgComplianceLearnerRows,
+  getProfileByGroupMemberId,
   getStudentCourseMembersForCompliance,
+  getStudentSubmissionsForExercise,
   listComplianceRecordsReadyForExpiry,
   listLatestComplianceRecordsForReminderScan,
+  type OrgComplianceLearnerRow,
   updateCourseCertificateIssueStatusByRecordId,
-  updateCourseCompletionRecord,
-  type OrgComplianceLearnerRow
-} from '@cio/db/queries/course/compliance';
+  updateCourseCompletionRecord
+} from '@cio/db/queries/course';
 import { db } from '@cio/db/drizzle';
-import { getCourseById } from '@cio/db/queries/course';
 
 import { ROLE } from '@cio/utils/constants';
 import type {
@@ -24,12 +27,7 @@ import type {
   TCourseComplianceWaive
 } from '@cio/utils/validation/course/compliance';
 import type { TCourseCompletionRecord } from '@cio/db/types';
-import {
-  getExerciseTitleAndMaxPoints,
-  getStudentSubmissionsForExercise
-} from '@cio/db/queries/course/certification-exercise';
-import { getProfileByGroupMemberId } from '@cio/db/queries/course/people';
-import { getUserCourseRole } from '@cio/db/queries/group/group';
+import { getUserCourseRole } from '@cio/db/queries/group';
 import { evaluateCourseCertification } from './completion';
 
 type ComplianceStatus =

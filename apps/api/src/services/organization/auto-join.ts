@@ -1,14 +1,12 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
   createOrganizationMember,
-  getOrganizationById,
-  getOrganizationMemberIdByOrgAndProfile
-} from '@cio/db/queries/organization';
-import {
   getActivePendingOrgInviteForEmail,
+  getOrganizationById,
+  getOrganizationMemberIdByOrgAndProfile,
   selectOrganizationMemberByOrgAndNormalizedEmail,
   updateOrganizationMemberById
-} from '@cio/db/queries/organization/invite';
+} from '@cio/db/queries/organization';
 
 import { ROLE } from '@cio/utils/constants';
 import { getProfileById } from '@cio/db/queries/auth';

@@ -1,14 +1,17 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { sanitizeHtml, sanitizeOptionalHtml, sanitizeUnknownStrings } from '../../utils/sanitize-html';
 import {
-  createCourseNewsfeed,
   createCourse as createCourseQuery,
+  createCourseNewsfeed,
   createCourseSections,
   deleteCourse as deleteCourseQuery,
+  exerciseBelongsToCourse,
   getCourseById,
+  getCourseGroupId,
   getCourseProgress as getCourseProgressQuery,
   getCourseWithRelations,
   getOrgIdByCourseId,
+  getStudentCourseProgressImpactCounts,
   updateCourse as updateCourseQuery,
   updateLessonsSectionId
 } from '@cio/db/queries/course';
@@ -24,9 +27,7 @@ import {
   getLessonsWithCompletion,
   getProfileCourseProgress,
   getUserExercisesStats
-} from '@cio/db/queries/analytics/analytics';
-import { getStudentCourseProgressImpactCounts } from '@cio/db/queries/course/reset-progress';
-import { getCourseGroupId } from '@cio/db/queries/course/people';
+} from '@cio/db/queries/analytics';
 
 import { ContentType, ROLE } from '@cio/utils/constants';
 import { isPublishedComplianceMissingDeadline, resolveCourseCertificateDeadline } from '@cio/utils/functions';
@@ -35,8 +36,7 @@ import type { TCourseCreate } from '@cio/utils/validation/course';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { and, eq } from 'drizzle-orm';
-import { exerciseBelongsToCourse } from '@cio/db/queries/course/certification-exercise';
-import { updateExercise, updateExercisesSectionId } from '@cio/db/queries/exercise/exercise';
+import { updateExercise, updateExercisesSectionId } from '@cio/db/queries/exercise';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
   countActiveStudents,

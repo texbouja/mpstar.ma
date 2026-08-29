@@ -1,7 +1,6 @@
 import { ContentType } from '@cio/utils/constants';
 import { assertStudentCanAccessContent } from '@cio/core/services/course/progression';
-import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
-import { getCourseContentItems } from '@cio/db/queries/course/content';
+import { getCourseById, getCourseContentItems, getCourseProgress } from '@cio/db/queries/course';
 
 const DEFAULT_CONTENT_GROUPING = true;
 

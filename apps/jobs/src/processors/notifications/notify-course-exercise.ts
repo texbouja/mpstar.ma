@@ -1,4 +1,4 @@
-import { getCourseMembers } from '@cio/db/queries/course/people';
+import { getCourseMembers } from '@cio/db/queries/course';
 import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
 import { ZNotifyCourseExercisePayload, enqueueEmailSend } from '@cio/jobs';
 import { ROLE } from '@cio/utils/constants';

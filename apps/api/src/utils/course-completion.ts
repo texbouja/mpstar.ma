@@ -1,9 +1,10 @@
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import {
   getCourseProgress as getCourseProgressQuery,
+  setMemberCertificateEarned,
+  setMemberCertificationEmailSent,
   type TCourseCertificationRow
-} from '@cio/db/queries/course/course';
-import { setMemberCertificateEarned, setMemberCertificationEmailSent } from '@cio/db/queries/course/people';
+} from '@cio/db/queries/course';
 import { getProfileById } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';

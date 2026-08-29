@@ -15,7 +15,7 @@ import {
   updateProfile
 } from '@cio/db/queries/auth';
 
-import type { OrganizationWithMemberAndPlans } from '@cio/db/queries/organization/types';
+import type { OrganizationWithMemberAndPlans } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import type { TProfile } from '@cio/db/types';
 import type { TUpdateProfile } from '@cio/utils/validation/account';

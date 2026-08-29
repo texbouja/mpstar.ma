@@ -1,5 +1,4 @@
-import { getCourseById } from '@cio/db/queries/course';
-import { getCourseContentItems, type CourseContentItemRow } from '@cio/db/queries/course/content';
+import { getCourseById, getCourseContentItems, type CourseContentItemRow } from '@cio/db/queries/course';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { getOrganizationById } from '@cio/db/queries/organization';
 import type { TCourse, TOrganization } from '@cio/db/types';

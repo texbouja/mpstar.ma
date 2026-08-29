@@ -451,9 +451,17 @@ charge `nvm` en shell non interactif :
 ```bash
 sudo -u deploy -H bash -lc 'pnpm format:check'
 sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/api build && pnpm --filter @cio/api exec vitest run'
-sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/dashboard build'   # si le dashboard ou un paquet partagé change
-sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/mpstar build'      # si apps/mpstar change
+# si le dashboard ou un paquet partagé change
+sudo -u deploy -H bash -lc 'cd /opt/mpstar && PUBLIC_IS_SELFHOSTED=true NODE_OPTIONS=--max-old-space-size=8072 pnpm --filter @cio/dashboard build'
+# si apps/mpstar change
+sudo -u deploy -H bash -lc 'cd /opt/mpstar && NODE_OPTIONS=--max-old-space-size=8072 pnpm --filter @cio/mpstar build'
 ```
+
+> **Les deux variables ne sont pas décoratives.** Le Dockerfile les pose,
+> l'hôte non : sans `PUBLIC_IS_SELFHOSTED`, `$env/static/public` n'exporte pas
+> le drapeau et la construction s'arrête sur `org.ts` ; sans le tas de 8 Go,
+> elle meurt en `Aborted (core dumped)` après trois minutes. Les deux
+> rencontrées le 29 août.
 
 `postinstall` a posé le crochet `pre-commit` de `lefthook` : il tourne à chaque
 commit ici, comme sur le poste local.

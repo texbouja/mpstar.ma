@@ -1,5 +1,4 @@
-import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
-import { getCourseMembers } from '@cio/db/queries/course/people';
+import { getCourseById, getCourseMembers, getCourseWithOrgData } from '@cio/db/queries/course';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
 import { ROLE } from '@cio/utils/constants';

@@ -1,7 +1,6 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
-import { getCourseTeachers } from '@cio/db/queries/course/people';
-import { getCourseWithOrgData } from '@cio/db/queries/course';
+import { getCourseTeachers, getCourseWithOrgData } from '@cio/db/queries/course';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/analytics';

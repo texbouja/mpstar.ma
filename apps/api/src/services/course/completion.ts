@@ -5,17 +5,15 @@ import {
   scheduleCertificationCompletionWork
 } from '@api/utils/course-completion';
 import {
+  claimMemberCertificateEarned,
   exerciseBelongsToCourse,
-  getExerciseTitleAndMaxPoints,
-  getStudentSubmissionsForExercise
-} from '@cio/db/queries/course/certification-exercise';
-import {
   getCourseById,
   getCourseCertificationRow,
   getCourseProgress as getCourseProgressQuery,
+  getExerciseTitleAndMaxPoints,
+  getStudentSubmissionsForExercise,
   type TCourseCertificationRow
-} from '@cio/db/queries/course/course';
-import { claimMemberCertificateEarned } from '@cio/db/queries/course/people';
+} from '@cio/db/queries/course';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { PLAN } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';

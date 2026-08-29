@@ -1,7 +1,6 @@
 import { ContentType, ROLE } from '@cio/utils/constants';
 import { getMarksByCourseId, type Mark } from '@cio/db/queries/mark';
-import { getCourseMembers } from '@cio/db/queries/course/people';
-import { getCourseWithRelations } from '@cio/db/queries/course';
+import { getCourseMembers, getCourseWithRelations } from '@cio/db/queries/course';
 import { buildCourseContent, type CourseContentItem } from '@api/services/course/utils';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 

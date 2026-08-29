@@ -11,7 +11,6 @@ import {
   getActiveOrganizationPlan,
   getFirstOrganizationWithPlans,
   getLatestOrgInvitesByEmails,
-  getOrgIdBySiteName,
   getOrganizationAudience,
   getOrganizationAudienceMember,
   getOrganizationById,
@@ -19,8 +18,9 @@ import {
   getOrganizationMemberByIdAndOrg,
   getOrganizationMemberIdByOrgAndProfile,
   getOrganizationPlanBySubscriptionId,
-  getOrganizationTeam,
   getOrganizations,
+  getOrganizationTeam,
+  getOrgIdBySiteName,
   revokeActiveOrganizationInvitesByEmails,
   updateOrganization,
   updateOrganizationPlan
@@ -40,13 +40,13 @@ import { getCourseIdsByTagSlugs, getCourseTagsByCourseIdsForOrganization } from 
 import { getAccountPrimary } from '@cio/db/queries/account';
 import { getLastLogin, getProfileCourseProgress, getUserExercisesStats } from '@cio/db/queries/analytics';
 
-import type { OrganizationWithPlans } from '@cio/db/queries/organization/types';
+import type { OrganizationWithPlans } from '@cio/db/queries/organization';
 import { canUseBasicAuthSettings, PLAN } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { ROLE } from '@cio/utils/constants';
 import { createOrganizationWithOwner } from '@api/services/onboarding';
 import { deriveAudienceMemberStatus } from '@api/utils/audience-member-status';
-import { getProfileById, getProfileByEmail } from '@cio/db/queries/auth';
+import { getProfileByEmail, getProfileById } from '@cio/db/queries/auth';
 import { inviteTeamMembers as inviteTeamMembersSecure } from './organization/invite';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
 

@@ -3,7 +3,7 @@ import {
   getOrganizationAuthPolicy,
   getOrganizationSsoConfig,
   getOrganizationSsoConfigByDomain
-} from '@cio/db/queries/organization/sso';
+} from '@cio/db/queries/organization';
 
 // Extract domain from email
 function getDomainFromEmail(email: string): string {

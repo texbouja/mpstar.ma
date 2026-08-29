@@ -6,15 +6,16 @@ import {
   getCourseMember,
   getCourseMembers,
   getCourseTeachers,
+  getCourseWithOrgData,
+  getOrgIdByCourseId,
+  resetStudentCourseProgress,
   updateCourseMember
-} from '@cio/db/queries/course/people';
-import { resetStudentCourseProgress } from '@cio/db/queries/course/reset-progress';
+} from '@cio/db/queries/course';
 
 import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
 import type { TGroupmember } from '@cio/db/types';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
-import { getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getProfileById } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';

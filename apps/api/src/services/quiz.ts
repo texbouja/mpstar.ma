@@ -6,7 +6,7 @@ import {
   getQuizById,
   getQuizzesByOrganizationId,
   updateQuiz
-} from '@cio/db/queries/organization/quiz';
+} from '@cio/db/queries/organization';
 
 /**
  * Gets all quizzes for an organization

@@ -9,14 +9,14 @@ import {
   createOrganizationSsoConfig,
   deleteOrganizationSsoConfig,
   getOrganizationAuthPolicy,
+  getOrganizationPlanStatus,
   getOrganizationSsoConfig,
   updateOrganizationAuthPolicy,
   updateOrganizationSsoConfig
-} from '@cio/db/queries/organization/sso';
+} from '@cio/db/queries/organization';
 
 import { ROLE } from '@cio/utils/constants';
 import { db } from '@cio/db/drizzle';
-import { getOrganizationPlanStatus } from '@cio/db/queries/organization/organization';
 
 // Check if organization has Enterprise plan
 async function assertEnterprisePlan(orgId: string): Promise<void> {

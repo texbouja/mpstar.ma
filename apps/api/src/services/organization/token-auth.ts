@@ -2,10 +2,10 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
   createTokenAuth,
   deleteTokenAuth,
+  getOrganizationPlanStatus,
   getTokenAuthByOrgId,
   updateTokenAuth
-} from '@cio/db/queries/organization/token-auth';
-import { getOrganizationPlanStatus } from '@cio/db/queries/organization/organization';
+} from '@cio/db/queries/organization';
 import type { TOrganizationTokenAuth } from '@db/types';
 import { randomBytes } from 'crypto';
 

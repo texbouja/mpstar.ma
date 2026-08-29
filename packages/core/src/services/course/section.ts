@@ -14,7 +14,7 @@ import type {
   TCourseSectionReorder,
   TCourseSectionUpdate
 } from '@cio/utils/validation/course/section';
-import { updateUngroupedExercisesSectionId } from '@cio/db/queries/exercise/exercise';
+import { updateUngroupedExercisesSectionId } from '@cio/db/queries/exercise';
 import { db } from '@cio/db/drizzle';
 
 /**

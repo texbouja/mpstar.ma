@@ -2,13 +2,19 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { ContentType } from '@cio/utils/constants';
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import { db } from '@cio/db/drizzle';
-import { applyCourseContentBulkUpdates, applyCourseSectionOrderUpdates } from '@cio/db/queries/course/content-batch';
-import { deleteCourseSection, getCourseSectionById, getCourseSectionsByCourseId } from '@cio/db/queries/course';
+import {
+  applyCourseContentBulkUpdates,
+  applyCourseSectionOrderUpdates,
+  deleteCourseSection,
+  getCourseContentItems,
+  getCourseSectionById,
+  getCourseSectionsByCourseId,
+  type CourseContentItemRow
+} from '@cio/db/queries/course';
 import { OperationalQueryError } from '@cio/db/queries/query-errors';
-import { getCourseContentItems, type CourseContentItemRow } from '@cio/db/queries/course/content';
 import { deleteLesson } from '@cio/db/queries/lesson';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
-import { deleteExercise } from '@cio/db/queries/exercise/exercise';
+import { deleteExercise } from '@cio/db/queries/exercise';
 import type { TCourseContentDelete, TCourseContentReorder, TCourseContentUpdate } from '@cio/utils/validation/course';
 
 type CourseContentReorderResult = {

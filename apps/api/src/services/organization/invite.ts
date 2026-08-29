@@ -2,11 +2,11 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
   checkEmailsExistInOrg,
   claimPendingOrganizationInvite,
+  createLinkInvite,
   createOrganizationInvite,
   createOrganizationInviteAudit,
   createOrganizationMember,
   createOrganizationMembers,
-  createLinkInvite,
   getActivePendingOrgInviteForEmail,
   getOrganizationById,
   getOrganizationInviteByTokenHash,
@@ -32,7 +32,7 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { assertStudentCapacityOrThrow } from './student-limit';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { parseCourseIdsFromInviteMetadata, parseCohortIdsFromInviteMetadata } from '@api/utils/org';
-import { getProfileById, markUserAndProfileEmailVerified } from '@cio/db/queries/auth/profile';
+import { getProfileById, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';

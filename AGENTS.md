@@ -609,6 +609,33 @@ Links embedded in transactional emails must use the correct dashboard host. Temp
 
 ## Common Patterns
 
+### Package `exports`: one `*` per key, one meaning per subpath
+
+**A pattern key in `exports` may contain at most one `*`** (Node spec). A second
+one does not make the key more precise — it makes it invalid. Node quietly
+ignores such a key and falls back to the valid one; Vite matches it, substitutes
+only the first star, builds a path that does not exist, and **gives up instead of
+falling back**. The symptom is a `Failed to load url … Does the file exist?` for a
+file that does exist, and — because it happens at collection time — a test file
+that silently contributes `(0 test)` instead of failing.
+
+That is exactly how five agent/course test files sat unrun while the suite
+reported green: 101 tests passing, 154 once the keys were fixed.
+
+Each package therefore exposes one meaning per subpath:
+
+| Package | Subpath | Resolves to |
+| --- | --- | --- |
+| `@cio/db` | `queries/<domain>` | the domain **barrel** (`dist/queries/<domain>/index.js`) |
+| `@cio/core` | `services/<dir>/<file>` | the **file** (`dist/services/<dir>/<file>.js`) |
+
+- **Import a db query domain by its barrel** — `from '@cio/db/queries/course'`,
+  never `from '@cio/db/queries/course/people'`. The deep form is not exported.
+  Every domain's `index.ts` must re-export every file beside it.
+- A consequence in tests: **one `vi.mock` per domain**, listing every symbol the
+  code under test uses from it. Two `vi.mock` calls on the same specifier do not
+  merge — the second silently replaces the first.
+
 ### Query error logging (`packages/db/src/queries`)
 In every `catch` block, log the original error with the function name so logs are traceable:
 ```typescript
@@ -686,7 +713,7 @@ Do not use `pnpm dev` (it trips turbo's concurrency cap). Build shared package `
 ### Known caveats
 - **Vite SSR circular dependency (layerchart):** authenticated/chart pages occasionally render "Something unexpected occurred" on a cold load. Reload the page (or restart `dashboard:dev`) and it renders — it is intermittent, not a setup failure.
 - **MinIO is optional and not started by default.** Without it, image/media thumbnails show "Failed to load"; that is expected. Start it with `docker compose -f docker-compose.yaml --profile minio up -d minio minio-init` and add the `OBJECT_STORAGE_*` vars from `README.md` to `apps/api/.env`.
-- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; api `vitest run` passes 61 tests but 5 files fail to load `@cio/core/services/*/*` subpaths (Vite nested-wildcard exports quirk; Node resolves them fine); `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
+- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
 - The optional `@cio/storybook` build fails on an unresolved `@lucide/svelte/icons/bot` import; it does not affect api/dashboard.
 
 ### Deployment mode: self-hosted vs cloud (affects which features you can test)

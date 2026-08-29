@@ -18,7 +18,7 @@ import {
   updateAgentRun,
   upsertAgentRunStep
 } from '@cio/db/queries/agent';
-import { getCourseContentItems } from '@cio/db/queries/course/content';
+import { getCourseContentItems } from '@cio/db/queries/course';
 import { getExerciseSectionsByExerciseId } from '@cio/db/queries/exercise';
 import type { TCourseLandingPageUpdate } from '@cio/utils/validation/course';
 import { listCourseSections, createCourseSection, updateCourseSectionService } from '../course/section';

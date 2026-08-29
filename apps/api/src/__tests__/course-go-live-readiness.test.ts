@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentType } from '@cio/utils/constants';
-import { getCourseById } from '@cio/db/queries/course';
-import { getCourseContentItems, type CourseContentItemRow } from '@cio/db/queries/course/content';
+import { getCourseById, getCourseContentItems, type CourseContentItemRow } from '@cio/db/queries/course';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { getOrganizationById } from '@cio/db/queries/organization';
 import { updateCourse } from '@cio/core/services/course/course';
@@ -13,10 +12,7 @@ import {
 } from '@cio/core/services/course/go-live-readiness';
 
 vi.mock('@cio/db/queries/course', () => ({
-  getCourseById: vi.fn()
-}));
-
-vi.mock('@cio/db/queries/course/content', () => ({
+  getCourseById: vi.fn(),
   getCourseContentItems: vi.fn()
 }));
 

@@ -4,23 +4,21 @@ vi.mock('@api/services/course/compliance', () => ({
   ensureComplianceEnrollmentRecordsForProfiles: vi.fn()
 }));
 
-vi.mock('@cio/db/queries/course/people', () => ({
-  getCourseMember: vi.fn(),
-  getCourseMembers: vi.fn(),
+vi.mock('@cio/db/queries/course', () => ({
   addCourseMember: vi.fn(),
   deleteCourseMember: vi.fn(),
-  updateCourseMember: vi.fn(),
-  getCourseTeachers: vi.fn()
-}));
-
-vi.mock('@cio/db/queries/course/reset-progress', () => ({
-  resetStudentCourseProgress: vi.fn()
+  getCourseMember: vi.fn(),
+  getCourseMembers: vi.fn(),
+  getCourseTeachers: vi.fn(),
+  getCourseWithOrgData: vi.fn(),
+  getOrgIdByCourseId: vi.fn(),
+  resetStudentCourseProgress: vi.fn(),
+  updateCourseMember: vi.fn()
 }));
 
 import { AppError } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
-import { getCourseMember } from '@cio/db/queries/course/people';
-import { resetStudentCourseProgress } from '@cio/db/queries/course/reset-progress';
+import { getCourseMember, resetStudentCourseProgress } from '@cio/db/queries/course';
 import { resetMemberCourseProgress } from '@api/services/course/people';
 
 describe('resetMemberCourseProgress', () => {

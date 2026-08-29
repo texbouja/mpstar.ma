@@ -3,13 +3,13 @@ import { sanitizeOptionalHtml } from '../utils/sanitize-html';
 import type { TLessonLanguage, TLocale, TNewLessonLanguage } from '@cio/db/types';
 import {
   deleteLessonLanguage,
+  getLessonById,
   getLessonLanguageByLessonIdAndLocale,
   getLessonLanguagesByLessonId,
   updateLessonLanguage,
   upsertLessonLanguage
-} from '@cio/db/queries/lesson/language';
+} from '@cio/db/queries/lesson';
 
-import { getLessonById } from '@cio/db/queries/lesson/lesson';
 import { touchCourseUpdatedAt } from '@cio/db/queries/course';
 
 /**

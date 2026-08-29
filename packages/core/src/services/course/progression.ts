@@ -5,7 +5,7 @@ import {
   flattenNavigableItems,
   type ProgressionLockReason
 } from '@cio/utils/functions/course-progression';
-import type { CourseContentItemRow } from '@cio/db/queries/course/content';
+import type { CourseContentItemRow } from '@cio/db/queries/course';
 import {
   getCompletedExerciseIdsForMember,
   getCompletedLessonIdsForProfile,
@@ -13,7 +13,7 @@ import {
   getLessonProgressionPolicies,
   type ExerciseProgressionPolicy,
   type LessonProgressionPolicy
-} from '@cio/db/queries/course/progression';
+} from '@cio/db/queries/course';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 
 import { buildCourseContent, type CourseContent, type CourseContentItem } from './utils';

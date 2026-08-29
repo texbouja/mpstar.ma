@@ -34,8 +34,13 @@ import {
   getQuestionTypeByTypename,
   requiresManualGrading
 } from '@cio/question-types';
-import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
-import { getCourseTeachers, getProfileByGroupMemberId } from '@cio/db/queries/course/people';
+import {
+  getCourseById,
+  getCourseTeachers,
+  getCourseWithOrgData,
+  getProfileByGroupMemberId,
+  isExerciseCompletedForMember
+} from '@cio/db/queries/course';
 import { getExerciseById, getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getGroupMemberIdByCourseAndProfile, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 
@@ -45,7 +50,6 @@ import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
 import { evaluateCourseCertification } from '@api/services/course/completion';
-import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression';
 
 type SubmissionGradingState = 'queued' | 'processing' | 'awaiting_manual' | 'completed' | 'failed';
 type SubmissionOverallStatus = 'auto_graded' | 'manual_required' | 'hybrid';

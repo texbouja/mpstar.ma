@@ -2,24 +2,23 @@ import {
   countInviteDistinctPreviewIps,
   createCourseInvite,
   createCourseInviteAudit,
+  getCourseById,
   getCourseInviteById,
   getCourseInviteByTokenHash,
+  getCourseTeachers,
+  getCourseWithOrgData,
+  getCourseWithRelations,
+  isCourseSlugTaken,
   listCourseInviteAudit,
   listCourseInviteAuditStats,
   listCourseInvites,
   optimisticIncrementCourseInviteUsedCount,
   revokeCourseInvite,
-  selectCourseInviteAcceptBundleByTokenHash
-} from '@cio/db/queries/course/invite';
-import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
-import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
-import {
-  getCourseById,
-  getCourseWithOrgData,
-  getCourseWithRelations,
-  isCourseSlugTaken,
+  selectCourseInviteAcceptBundleByTokenHash,
   updateCourseSlug
 } from '@cio/db/queries/course';
+import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { isSelfEnrollmentAllowed } from '@cio/utils/functions';
@@ -29,11 +28,9 @@ import type { TNewCourseInviteAudit } from '@db/types';
 import crypto from 'node:crypto';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
-import { getCourseTeachers } from '@cio/db/queries/course/people';
-import { getProfileById } from '@cio/db/queries/auth';
+import { getProfileByEmail, getProfileById, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { buildEmailFromName, buildEmailBranding, type EmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { generateSlug } from '@cio/utils/functions';
 import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { assertStudentCapacityOrThrow } from '../organization/student-limit';

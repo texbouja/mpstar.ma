@@ -15,8 +15,7 @@ import {
   type PublicCourseItemContent,
   type PublicCourseTree
 } from '@cio/db/queries/course';
-import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
-import { getExerciseSectionsByExerciseId } from '@cio/db/queries/exercise/exercise-section';
+import { getExerciseSectionsByExerciseId, getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 
 /**
  * Anonymous-safe: fetch the full tree for a published public course by slug.

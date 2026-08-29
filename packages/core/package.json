@@ -16,10 +16,6 @@
       "types": "./dist/services/*.d.ts",
       "default": "./dist/services/*.js"
     },
-    "./services/*/*": {
-      "types": "./dist/services/*/*.d.ts",
-      "default": "./dist/services/*/*.js"
-    },
     "./utils/*": {
       "types": "./dist/utils/*.d.ts",
       "default": "./dist/utils/*.js"
