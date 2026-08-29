@@ -479,8 +479,7 @@ sudo -u deploy -H /opt/mpstar/deploy.sh
 
 `deploy.sh` enchaîne : contrôles préalables, instantané (qui n'arrête plus rien
 en cas d'échec — §5), `git merge --ff-only`, construction **une image à la
-fois** (`api, jobs, dashboard, mpstar`), bascule, attente de l'API, contrôle
-d'état. Il refuse avant de toucher à quoi que ce soit si l'utilisateur est le
+fois**, bascule, attente de l'API, contrôle d'état. Il refuse avant de toucher à quoi que ce soit si l'utilisateur est le
 mauvais, si l'arbre est sale, si Docker est injoignable, ou si l'avance n'est
 pas un fast-forward.
 
@@ -491,7 +490,49 @@ en a un, et son défaut a un jour installé ClassroomIO amont sur la production.
 ```bash
 ./deploy.sh --check       # contrôles seuls, ne déploie rien
 ./deploy.sh --no-backup   # saute l'instantané
+./deploy.sh --all         # reconstruit les quatre images, sans se demander lesquelles
 ```
+
+### Il ne reconstruit que les images concernées
+
+Depuis le 29 août, `deploy.sh` demande à `pnpm --filter '...[<commit précédent>]'`
+quels paquets la mise à jour touche — dépendants compris — et saute les images
+qu'aucun changement n'atteint.
+
+**Ce n'est pas un gain systématique, et il ne faut pas s'attendre à l'inverse.**
+Un changement dans `@cio/db`, `@cio/core` ou `@cio/utils` concerne réellement
+les quatre applications, qui les consomment toutes : les quatre images se
+reconstruisent, à raison. Le gain porte sur les cas où le changement reste
+confiné, mesuré à l'implantation :
+
+| Portée du changement | Images reconstruites |
+| --- | --- |
+| `apps/dashboard` seul | `dashboard` |
+| `apps/mpstar` seul | `mpstar` |
+| `@cio/db`, `@cio/core`, `@cio/utils` | les quatre |
+| aucune application déployée | **aucune** |
+
+La comparaison ne porte **pas** sur ce que `git` vient de faire. Depuis que les
+commits naissent sur cette machine, le `merge --ff-only` est un non-événement et
+l'arbre ne bouge plus pendant un déploiement : comparer avant et après donnerait
+toujours un intervalle vide. Le point de repère est
+`~deploy/.mpstar-last-deployed`, écrit **après** chaque vérification réussie —
+donc jamais par un déploiement interrompu en chemin. Il vit hors du dépôt, pour
+qu'un déploiement ne salisse jamais l'arbre.
+
+Trois situations forcent la reconstruction complète, et c'est voulu : aucun
+repère exploitable (premier déploiement, machine neuve, commit disparu du clone),
+`pnpm-lock.yaml` / `package.json` / `docker/` / `docker-compose.yaml` ont changé
+(le verrou alimente le `pnpm fetch` de chaque image), ou la détection échoue
+pour une raison quelconque. **En cas de doute, tout est reconstruit** — une
+détection qui se trompe doit coûter du temps, jamais une image périmée en
+production.
+
+> Le fond du problème reste entier : chaque `Dockerfile` fait `COPY . .` avec
+> tout le dépôt en contexte, donc toute modification suivie invalide cette
+> couche dans les quatre images. `turbo prune --scope=… --docker` donnerait à
+> chaque image un contexte réduit et supprimerait ce couplage — chantier à part,
+> à ne pas lancer avant que le sort d'`apps/mpstar` soit tranché.
 
 En cas d'échec, le script nomme le commit précédent et la marche à suivre. Une
 migration de schéma, elle, ne se défait pas par un retour en arrière du code :

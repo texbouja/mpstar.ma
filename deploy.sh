@@ -5,6 +5,7 @@
 #   ./deploy.sh              deploy the latest commit on the current branch
 #   ./deploy.sh --no-backup  skip the pre-deploy snapshot (not advised)
 #   ./deploy.sh --check      run the pre-flight checks and stop
+#   ./deploy.sh --all        rebuild every image, even those nothing changed
 #
 # There is deliberately no flag that changes *what* is deployed. `mpstar.sh`
 # takes one — and its default pulled upstream `classroomio/*` images, which once
@@ -30,13 +31,25 @@ ENV_FILE="${ROOT_DIR}/.env"
 PROFILE_ARGS=(--profile minio)
 EXPECTED_USER="deploy"
 
+# The commit the running images were built from.
+#
+# It cannot be inferred from git: since this machine authors commits, the tree
+# no longer moves during a deploy — `git merge --ff-only` is a no-op and the
+# before/after pair is always identical. Only a record written by the previous
+# successful deploy says what is actually running.
+#
+# Kept outside the repository so a deploy never dirties the tree.
+STATE_FILE="${HOME}/.mpstar-last-deployed"
+
 DO_BACKUP=true
 CHECK_ONLY=false
+BUILD_ALL=false
 
 for arg in "$@"; do
   case "${arg}" in
     --no-backup) DO_BACKUP=false ;;
     --check) CHECK_ONLY=true ;;
+    --all) BUILD_ALL=true ;;
     -h|--help) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: ${arg}"; exit 1 ;;
   esac
@@ -147,7 +160,98 @@ fi
 # Build, then swap
 # ──────────────────────────────────────────────
 
-say "Building images"
+# Which images actually need rebuilding.
+#
+# Every Dockerfile does `COPY . .` with the whole repository as context, so any
+# tracked change invalidates that layer — in all four images at once. Rebuilding
+# all four is right when a shared package changed, because all four consume it.
+# It is pure waste when the change reached no deployed app at all: removing the
+# marketing site rebuilt four images for a tree none of them contains.
+#
+# `pnpm --filter '...[<ref>]'` answers exactly this: the packages a range
+# touched, dependents included. Whatever it cannot answer, we rebuild.
+resolve_services_to_build() {
+  SERVICES_TO_BUILD=(api jobs dashboard mpstar)
+
+  if [[ "${BUILD_ALL}" == "true" ]]; then
+    echo "  --all: rebuilding every image"
+    return
+  fi
+
+  local deployed=""
+  if [[ -f "${STATE_FILE}" ]]; then
+    deployed="$(tr -d '[:space:]' < "${STATE_FILE}")"
+  fi
+
+  # No record, or a record naming a commit this clone no longer has (a reset, a
+  # fresh machine): nothing trustworthy to diff against.
+  if [[ -z "${deployed}" ]] || ! git cat-file -e "${deployed}^{commit}" 2>/dev/null; then
+    echo "  no record of what is running — rebuilding every image"
+    return
+  fi
+
+  if [[ "$(git rev-parse "${deployed}")" == "$(git rev-parse HEAD)" ]]; then
+    echo "  ${deployed} is already what runs — rebuilding every image (the image may be older than the tree)"
+    return
+  fi
+
+  echo "  comparing against ${deployed}, the commit now running"
+
+  local changed_files
+  changed_files="$(git diff --name-only "${deployed}" HEAD 2>/dev/null)" || {
+    warn "could not list changed files — rebuilding every image"
+    return
+  }
+
+  # These reach every image regardless of which package they sit in: the
+  # lockfile feeds `pnpm fetch`, and the rest is the build recipe itself.
+  if printf '%s\n' "${changed_files}" | grep -qE '^(pnpm-lock\.yaml|pnpm-workspace\.yaml|package\.json|docker-compose\.yaml|\.dockerignore|docker/)'; then
+    echo "  lockfile or build recipe changed — rebuilding every image"
+    return
+  fi
+
+  local touched_packages
+  touched_packages="$(pnpm --filter "...[${deployed}]" ls --depth -1 2>/dev/null)" || {
+    warn "pnpm could not resolve the changed packages — rebuilding every image"
+    return
+  }
+
+  if [[ -z "${touched_packages}" ]]; then
+    warn "pnpm returned nothing — rebuilding every image"
+    return
+  fi
+
+  local selected=()
+  local service package
+  for service in api jobs dashboard mpstar; do
+    case "${service}" in
+      api) package='@cio/api' ;;
+      jobs) package='@cio/jobs-worker' ;;
+      dashboard) package='@cio/dashboard' ;;
+      mpstar) package='@cio/mpstar' ;;
+    esac
+
+    if printf '%s\n' "${touched_packages}" | grep -qF "${package}@"; then
+      selected+=("${service}")
+    fi
+  done
+
+  SERVICES_TO_BUILD=("${selected[@]}")
+
+  if [[ ${#SERVICES_TO_BUILD[@]} -eq 0 ]]; then
+    echo "  no deployed app is affected by ${deployed}..${AFTER} — skipping every build"
+  else
+    echo "  affected: ${SERVICES_TO_BUILD[*]}"
+  fi
+}
+
+resolve_services_to_build
+
+if [[ ${#SERVICES_TO_BUILD[@]} -eq 0 ]]; then
+  say "Nothing to build"
+else
+  say "Building images"
+fi
 
 # Built first, as a separate step. `up --build` interleaves building and
 # restarting, so a compile error can leave part of the stack already stopped.
@@ -160,7 +264,7 @@ say "Building images"
 #
 # Order matters only for feedback: api and jobs are quick, so a broken shared
 # package surfaces in a minute instead of after a ten-minute bundle.
-for service in api jobs dashboard mpstar; do
+for service in "${SERVICES_TO_BUILD[@]}"; do
   echo "  building ${service}"
   compose build "${service}" || fail "build of ${service} failed. Nothing was restarted; the running stack is untouched."
 done
@@ -212,6 +316,10 @@ if [[ -n "${problems}" ]]; then
   compose logs --tail 30 || true
   fail "one or more services are not running at ${AFTER}."
 fi
+
+# Written only here, after the stack has been verified: a deploy that failed
+# halfway must not claim its commit is running.
+printf '%s\n' "$(git rev-parse HEAD)" > "${STATE_FILE}"
 
 say "Deployed ${BEFORE} → ${AFTER}"
 
