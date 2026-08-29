@@ -21,6 +21,7 @@ import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
 import { dashAnalyticsRouter } from '@api/routes/dash';
 import { domainRouter } from '@api/routes/domain/domain';
+import { healthRouter } from '@api/routes/health';
 import { internalRouter } from '@api/routes/internal';
 import { inviteRouter } from '@api/routes/invite';
 import { jobsRouter } from '@api/routes/jobs';
@@ -232,6 +233,7 @@ export const app = new Hono()
       user
     });
   })
+  .route('/health', healthRouter)
   .route('/onboarding', onboardingRouter)
   .route('/account', accountRouter)
   .route('/course', courseRouter)

@@ -101,12 +101,18 @@ services:
         condition: service_healthy
     healthcheck:
       # node:slim has no curl/wget; use Node's global fetch (Node 20+).
+      #
+      # `/health` rather than `/`: `/` only proves the process answers, which
+      # stays true while Postgres is unreachable and the API cannot serve a
+      # single real request. `/health` answers 503 in that case, and 200 when
+      # only Redis is missing — a degradation the API is built to survive, and
+      # not a reason to take the container out of rotation.
       test:
         [
           'CMD',
           'node',
           '-e',
-          "fetch('http://localhost:3081/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+          "fetch('http://localhost:3081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
         ]
       interval: 10s
       timeout: 5s

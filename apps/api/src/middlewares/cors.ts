@@ -33,10 +33,12 @@ export const sessionCors = cors({
  *
  * - `/public-api/`: Bearer-token REST API (automation keys).
  * - `/widgets/`: Anonymous payload endpoint hit by the course-widget embed script on customer sites.
+ * - `/health`: Liveness probe for the proxy, Docker and external monitors. None of them
+ *   carries a cookie, and it is polled continuously — the session lookup would be pure waste.
  *
  * Requests under these prefixes use `publicApiCors` and skip the Better Auth session lookup.
  */
-export const PUBLIC_CORS_PATH_PREFIXES = ['/public-api/', '/widgets/'] as const;
+export const PUBLIC_CORS_PATH_PREFIXES = ['/public-api/', '/widgets/', '/health'] as const;
 
 export function isPublicCorsPath(path: string): boolean {
   return PUBLIC_CORS_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
