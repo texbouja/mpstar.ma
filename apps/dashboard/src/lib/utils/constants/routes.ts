@@ -6,6 +6,7 @@ export const ROUTE = {
   COURSES: '/courses',
   PAGES: '/pages',
   COURSE: '/course',
+  EXAM_PAPERS: '/sujets',
   LOGIN: '/login',
   SIGN_UP: '/signup',
   INVITE: '/invite',
@@ -32,6 +33,10 @@ export const PUBLIC_ROUTES = [
   `^${ROUTE.COURSE}/[^/]+(/enroll)?/?$`,
   `^${ROUTE.COURSE}/[^/]+/lesson/.*`,
   `^${ROUTE.COURSES}/?$`,
+  // The exam-paper library is the public face of the site: a visitor reads a
+  // statement without an account, and the list is what search engines index.
+  `^${ROUTE.EXAM_PAPERS}/?$`,
+  `^${ROUTE.EXAM_PAPERS}/[^/]+/?$`,
   '/404',
   `^${ROUTE.VERIFY_EMAIL_ERROR}$`,
   ROUTE.AUTH_FAILED,
