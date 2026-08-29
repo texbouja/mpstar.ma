@@ -10,13 +10,13 @@ export type TLessonLanguageGetParam = z.infer<typeof ZLessonLanguageGetParam>;
 export const ZLessonLanguageGetByLocaleParam = z.object({
   courseId: z.uuid(),
   lessonId: z.uuid(),
-  locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da'])
+  locale: z.enum(['fr', 'en'])
 });
 
 export type TLessonLanguageGetByLocaleParam = z.infer<typeof ZLessonLanguageGetByLocaleParam>;
 
 export const ZLessonLanguageCreate = z.object({
-  locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da']),
+  locale: z.enum(['fr', 'en']),
   content: z.string().optional()
 });
 

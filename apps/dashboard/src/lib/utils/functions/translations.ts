@@ -6,8 +6,9 @@ import { writable } from 'svelte/store';
 
 /**
  * Locale the UI falls back to whenever the visitor has no saved preference,
- * no profile locale, and no supported browser language. MPStar ships French
- * first; every other locale in `config.loaders` stays selectable.
+ * no profile locale, and no supported browser language. MPStar teaches the
+ * sciences in French; English is the only other interface language, offered
+ * because English is a subject taught here.
  *
  * Re-exported from `@cio/utils` so the dashboard, the API, and the `locale`
  * column defaults in `packages/db/src/schema.ts` all agree.
@@ -26,46 +27,6 @@ export const config = {
       locale: 'en',
       key: '',
       loader: async () => (await import('../translations/en.json')).default
-    },
-    {
-      locale: 'hi',
-      key: '',
-      loader: async () => (await import('../translations/hi.json')).default
-    },
-    {
-      locale: 'pl',
-      key: '',
-      loader: async () => (await import('../translations/pl.json')).default
-    },
-    {
-      locale: 'pt',
-      key: '',
-      loader: async () => (await import('../translations/pt.json')).default
-    },
-    {
-      locale: 'de',
-      key: '',
-      loader: async () => (await import('../translations/de.json')).default
-    },
-    {
-      locale: 'vi',
-      key: '',
-      loader: async () => (await import('../translations/vi.json')).default
-    },
-    {
-      locale: 'ru',
-      key: '',
-      loader: async () => (await import('../translations/ru.json')).default
-    },
-    {
-      locale: 'es',
-      key: '',
-      loader: async () => (await import('../translations/es.json')).default
-    },
-    {
-      locale: 'da',
-      key: '',
-      loader: async () => (await import('../translations/da.json')).default
     }
   ]
 };

@@ -21,16 +21,12 @@ const requestedLanguages = process.argv
   .filter((language) => language && language !== '--');
 
 // Define file paths for each language
+// English is the source of truth, so it is not a target. MPStar teaches the
+// sciences in French and offers English as an interface language because
+// English is a subject taught here; no other locale is selectable, and none is
+// storable — see the LOCALE enum in packages/db/src/schema.ts.
 const languageFiles = {
-  de: path.resolve(__dirname, '../src/lib/utils/translations/de.json'),
-  es: path.resolve(__dirname, '../src/lib/utils/translations/es.json'),
-  fr: path.resolve(__dirname, '../src/lib/utils/translations/fr.json'),
-  hi: path.resolve(__dirname, '../src/lib/utils/translations/hi.json'),
-  pl: path.resolve(__dirname, '../src/lib/utils/translations/pl.json'),
-  pt: path.resolve(__dirname, '../src/lib/utils/translations/pt.json'),
-  ru: path.resolve(__dirname, '../src/lib/utils/translations/ru.json'),
-  vi: path.resolve(__dirname, '../src/lib/utils/translations/vi.json'),
-  da: path.resolve(__dirname, '../src/lib/utils/translations/da.json')
+  fr: path.resolve(__dirname, '../src/lib/utils/translations/fr.json')
 };
 
 const selectedLanguageFiles = requestedLanguages.length
@@ -85,7 +81,48 @@ const getMissingTranslations = async (toLanguage, outputFilePath) => {
   return missingKeysWithDetails;
 };
 
+/**
+ * Remove keys the English file no longer has.
+ *
+ * Without this the target file only ever grows: every removed feature leaves
+ * its copy behind, and a locale drifts above English key for key. Ten such
+ * orphans had accumulated by August 2026 — credits, transcription, video —
+ * naming features that no longer existed.
+ */
+const pruneRemovedKeys = (target, source, prefix = '') => {
+  const removed = [];
+
+  for (const key of Object.keys(target)) {
+    const keyPath = prefix ? `${prefix}.${key}` : key;
+
+    if (!(key in source)) {
+      delete target[key];
+      removed.push(keyPath);
+      continue;
+    }
+
+    const isBranch = target[key] && typeof target[key] === 'object' && source[key] && typeof source[key] === 'object';
+
+    if (isBranch) {
+      removed.push(...pruneRemovedKeys(target[key], source[key], keyPath));
+
+      if (!Object.keys(target[key]).length) {
+        delete target[key];
+      }
+    }
+  }
+
+  return removed;
+};
+
 const translateLanguage = async (fromLanguage, toLanguage, outputFilePath) => {
+  const removedKeys = pruneRemovedKeys(require(outputFilePath), englishTranslations);
+
+  if (removedKeys.length) {
+    await writeFormattedTranslationFile(outputFilePath, require(outputFilePath));
+    console.log(`${toLanguage.toUpperCase()}: removed ${removedKeys.length} key(s) no longer in English:`, removedKeys);
+  }
+
   // Check if there are missing translations
   const missingTranslations = await getMissingTranslations(toLanguage, outputFilePath);
   console.log('Missing translations', missingTranslations);

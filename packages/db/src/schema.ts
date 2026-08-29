@@ -25,7 +25,10 @@ import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import { sql } from 'drizzle-orm';
 
 export const courseType = pgEnum('COURSE_TYPE', [...COURSE_TYPE_VALUES]);
-export const locale = pgEnum('LOCALE', ['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da']);
+// MPStar teaches the sciences in French; English is a subject, and its teachers
+// and students may switch the interface to it. No other locale is offered, so
+// none is storable — see `DEFAULT_LOCALE` in `@cio/utils/constants/locale`.
+export const locale = pgEnum('LOCALE', ['fr', 'en']);
 
 /**
  * Must stay in sync with `DEFAULT_LOCALE` in `@cio/utils/constants/locale`.

@@ -200,7 +200,6 @@
       "lesson_update_failed": "Échec de la mise à jour de la leçon",
       "section_created": "Section de cours créée avec succès",
       "section_create_failed": "Échec de la création de la section de cours",
-      "section_updated": "Section du cours mise à jour avec succès",
       "section_update_failed": "Échec de la mise à jour de la section du cours",
       "sections_reordered": "Sections de cours réorganisées avec succès",
       "sections_reorder_failed": "Échec de la réorganisation des sections de cours",
@@ -370,7 +369,6 @@
       "transcript_saved": "Transcription mise à jour",
       "transcript_save_failed": "Impossible d'enregistrer la transcription",
       "transcription_already_running": "Un travail de transcription est déjà en cours pour cette vidéo",
-      "video_added_to_lesson": "Vidéo ajoutée à la leçon",
       "delete_success": "Vidéo supprimée",
       "delete_in_use": "Cette vidéo est toujours jointe à une leçon. Retirez-le d'abord.",
       "delete_failed": "Échec de la suppression de la vidéo",
@@ -406,10 +404,6 @@
       "url_copied": "URL du cours copiée",
       "url_copy_failed": "Impossible de copier l’URL"
     },
-    "transcription_started": "Transcription started",
-    "transcription_start_failed": "Could not start transcription",
-    "transcription_completed": "Transcription finished",
-    "transcript_fetch_failed": "Could not load transcript",
     "account": {
       "workspaceCreated": "Espace de travail créé",
       "workspaceDeleted": "Espace de travail supprimé",
@@ -3123,10 +3117,7 @@
       "provider": "Nous utilisons Polar pour vous aider à gérer votre facturation",
       "open_billing": "Facturation ouverte",
       "error": "Une erreur s'est produite lors de l'ouverture de la facturation",
-      "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de MPStar.",
-      "ai_credits": "AI credits",
-      "ai_tokens_used": "AI credits utilisés ce mois-ci",
-      "ai_bonus_credits": "AI credits bonus disponibles"
+      "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de MPStar."
     },
     "integrations": {
       "heading": "Telegram",
@@ -3802,7 +3793,6 @@
     "tic_tac": "Tic-tac",
     "see_more": "Voir plus",
     "whats_new": "Quoi de neuf",
-    "launch_week": "Semaine de lancement",
     "feedback": "Commentaires",
     "documentation": "Documentation",
     "need_help": "Besoin d'aide ?"

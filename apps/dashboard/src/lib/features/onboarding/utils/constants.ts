@@ -1,20 +1,15 @@
+import { LANGUAGES } from '$lib/utils/constants/translation';
+
 export const ONBOARDING_STEPS = {
   ORG_SETUP: 1,
   USER_METADATA: 2
 } as const;
 
-export const DROPDOWN_ITEMS = [
-  { id: 'de', text: 'German' },
-  { id: 'en', text: 'English' },
-  { id: 'es', text: 'Spanish' },
-  { id: 'fr', text: 'French' },
-  { id: 'hi', text: 'Hindi' },
-  { id: 'pl', text: 'Polish' },
-  { id: 'pt', text: 'Portuguese' },
-  { id: 'ru', text: 'Russian' },
-  { id: 'vi', text: 'Vietnamese' },
-  { id: 'da', text: 'Danish' }
-];
+/**
+ * The onboarding language list is the interface language list — it used to be a
+ * second copy of it, and the two drifted apart. Import, never restate.
+ */
+export const DROPDOWN_ITEMS = LANGUAGES;
 
 export const GOALS = [
   {
