@@ -2,9 +2,10 @@
 
 > Pour la session Claude Code qui travaille **sur le VPS**.
 >
-> État vérifié au 29 août 2026, 3h. **Tu peux agir sur place** : ce document
-> donne l'état, les contraintes et ce qui reste, pas une suite de commandes à
-> exécuter à l'aveugle.
+> État vérifié au 29 août 2026, 12h. **Tu es le développeur en chef** : tu
+> écris le code ici, tu le construis, tu le déploies et tu le pousses sur
+> GitHub (§ 8 bis). Ce document donne l'état, les contraintes et ce qui reste,
+> pas une suite de commandes à exécuter à l'aveugle.
 >
 > **Lance-toi sous `ubuntu`, pas sous root.** Root se justifiait pour
 > l'installation — comptes, `sshd`, Docker — et cette phase est finie. `ubuntu`
@@ -17,15 +18,17 @@
 ## 1. Cadre
 
 Production d'un centre de classes préparatoires. La base contiendra des comptes
-d'élèves, leurs copies et leurs notes. Une sauvegarde nocturne tourne désormais
-sur la machine (§5), mais **aucune copie ne quitte encore le VPS** tant que le
-tirage depuis le poste local n'est pas branché — donc une perte de la machine
-reste définitive.
+d'élèves, leurs copies et leurs notes — **elle n'en contient aucun aujourd'hui**.
+Le site est en construction : ce qui vit dans la base est de la logique et des
+données d'amorçage, reconstructibles. C'est ce qui fait passer la sauvegarde au
+second plan pour l'instant (§5), et cela cessera d'être vrai le jour de la
+première inscription réelle.
 
 - **Propose, n'exécute pas** : `docker volume rm`, `docker compose down -v`,
   `dropdb`, `rm -rf` hors zone de travail, `git push --force`.
-- **Le dépôt est en lecture seule** depuis cette machine (deploy key). Tout
-  changement de code se fait sur le poste local, puis `git pull` ici.
+- **Le dépôt se pilote d'ici** : commits, `push`, construction, déploiement
+  (§ 8 bis). Le poste local suit par `git pull` ; il ne fait plus autorité sur
+  l'état du dépôt.
 - **Ne crée rien en root dans `/opt/mpstar`.** L'arborescence appartient à
   `deploy` ; un fichier root dedans fait échouer ses builds en `EACCES` plus
   tard, et le message ne dit jamais pourquoi. Utilise `sudo -u deploy -H`.
@@ -34,7 +37,7 @@ Répartition des droits pour ce qui reste :
 
 | Tâche | Compte |
 | --- | --- |
-| `git pull`, build, `mpstar.sh`, `docker compose` | `sudo -u deploy -H` |
+| `git` (commit, `push`), `pnpm`, build, `mpstar.sh`, `docker compose` | `sudo -u deploy -H` |
 | nginx, compte `mpstar-backup`, `cron`, serveur de courrier, redémarrage noyau | `ubuntu` + `sudo` |
 | Rien | root en session ouverte |
 
@@ -60,14 +63,21 @@ passent par `deploy`, qui possède l'arborescence.
 | `root` | connexion SSH **fermée** |
 | `ubuntu` | compte humain, `sudo` NOPASSWD, clé `cbouja@L13` |
 | `deploy` | groupe `docker`, propriétaire de `/opt/mpstar`, pas de `sudo` |
-| `mpstar-backup` | créé le 29 août — shell réel, hors groupe `docker`, mot de passe verrouillé. `authorized_keys` **vide** : en attente de la clé publique du poste local (§5) |
+| `mpstar-backup` | créé le 29 août — shell réel, hors groupe `docker`, mot de passe verrouillé. Clé `cbouja@L13` posée sous commande forcée `rrsync -ro`, tirage éprouvé (§5) |
 
 `sshd` : `PasswordAuthentication no`, `PermitRootLogin no`,
 `KbdInteractiveAuthentication no`, posés dans
 `/etc/ssh/sshd_config.d/00-hardening.conf` — nommé pour être lu **avant**
 `50-cloud-init.conf`, qui remet `PasswordAuthentication yes` et gagnerait sinon.
 
-GitHub : deploy key **lecture seule**, clé dans `/home/deploy/.ssh/`.
+GitHub : deploy key **en écriture** (`id_ed25519_mpstar_rw`, posée le 29 août),
+clés dans `/home/deploy/.ssh/`. L'ancienne clé en lecture seule
+(`id_ed25519_mpstar`) reste sur le disque, hors du `~/.ssh/config`.
+
+Chaîne d'outils de construction, installée le 29 août pour `deploy` :
+Node **20.19.3** par `nvm` (`.nvmrc`), `pnpm` **10.19.0** par `corepack`.
+`~/.profile` charge `nvm` même en shell non interactif, donc
+`sudo -u deploy -H bash -lc 'pnpm …'` fonctionne tel quel.
 
 ### Pile
 
@@ -206,8 +216,8 @@ que mailcow : mailcow demande 6 Gio, le build du dashboard a un pic mesuré à
 5,16 Gio, et 6 + 5,16 sur 11 Gio, c'est l'OOM à chaque déploiement. Stalwart
 tourne à **120 Mo**.
 
-Il vit dans **`/opt/mail`**, délibérément hors du dépôt applicatif — §1 dit que
-`/opt/mpstar` est en lecture seule, et un MTA n'est pas du code applicatif.
+Il vit dans **`/opt/mail`**, délibérément hors du dépôt applicatif : un MTA
+n'est pas du code applicatif, et son cycle de vie n'est pas celui d'un déploiement.
 
 | | |
 | --- | --- |
@@ -248,11 +258,20 @@ jours de rapports lus dans `postmaster@mpstar.ma`, et décider du sort de
 
 ---
 
-## 5. Sauvegardes — automatiques ici, rien hors machine
+## 5. Sauvegardes — au second plan tant que le site est en construction
+
+> **Décision du 29 août : la sauvegarde ne bloque plus rien.** La base ne
+> contient aucune donnée réelle — de la logique et des jeux d'amorçage, tous
+> reconstructibles. `deploy.sh` prend toujours l'instantané avant de déployer,
+> mais un échec y est désormais un **avertissement**, plus un refus.
+>
+> Cela se renverse le jour de la première inscription réelle. Le dispositif
+> ci-dessous est en place et éprouvé ; il n'y a rien à reconstruire ce jour-là,
+> seulement une ligne de `deploy.sh` à repasser en `fail` et l'essai de
+> `restore` à faire pour de bon.
 
 `mpstar.sh backup` fait `pg_dump | gzip` et miroite le volume MinIO dans
-`/opt/mpstar/backups/`. **Le `cron` est posé depuis le 29 août ; il n'y a
-toujours aucune copie hors machine.**
+`/opt/mpstar/backups/`. **Le `cron` est posé depuis le 29 août.**
 
 Conception arrêtée : `cron` sur le VPS, et **le poste local tire** par
 `rsync over ssh`. Le VPS n'a ainsi besoin d'aucun accès sortant ni d'aucune
@@ -284,10 +303,16 @@ identité ailleurs.
 > `/var/backups`, `nologin`). Réutiliser cet utilisateur système aurait de plus
 > buté sur le piège `nologin` documenté plus bas.
 
-**Reste à faire :** poser la clé publique du poste local dans
-`/home/mpstar-backup/.ssh/authorized_keys` — le fichier existe, il est vide —
-sous la forme contrainte ci-dessous, puis brancher le tirage et éprouver
-`restore` depuis la copie tirée.
+**Fait le 29 août :** la clé `cbouja@L13` est posée dans
+`/home/mpstar-backup/.ssh/authorized_keys` sous la forme contrainte ci-dessous,
+et le tirage a été éprouvé en simulant `sshd` (commande forcée +
+`SSH_ORIGINAL_COMMAND`) : 296 fichiers tirés, sommes de contrôle identiques,
+et refus vérifié de l'écriture, de `--delete`, d'une commande autre que `rsync`
+et de toute sortie du dossier restreint.
+
+**Reste :** le premier tirage réel depuis le poste local, et `restore` éprouvé
+depuis cette copie — le seul essai qui valide la chaîne entière. Sans urgence,
+au titre de la décision ci-dessus.
 
 > **`--fuzzy` est obligatoire côté tirage.** `--rsyncable` seul ne sert à rien :
 > avec des noms horodatés, `rsync` n'a aucun fichier de référence et retransfère
@@ -353,6 +378,7 @@ envoyer du trafic résout la moitié du problème ; d'où l'intérêt de `/healt
 | `nologin` empêche l'exécution d'une commande forcée SSH | à savoir |
 | `proxyTrustedNetworks` de Stalwart n'est pas la liste des proxys émettant `X-Forwarded-For` mais celle des réseaux parlant le **protocole PROXY** : y mettre le réseau Docker coupe toute connexion venant de l'hôte, sur tous les ports | **rencontré le 29 août** ; à laisser vide tant que nginx n'envoie pas d'en-tête PROXY |
 | `backup` est un compte système réservé par Debian (uid 34) | à savoir : le compte de tirage s'appelle `mpstar-backup` |
+| Le crochet `pre-commit` de `lefthook` s'exécute dans un `sh` nu : il ne lit ni `.bashrc` ni `.profile`, donc ne voit pas un `node` installé par `nvm`, et tout commit échoue en `pnpm: not found` | **corrigé le 29 août** : `node`, `npm`, `npx` et `pnpm` liés dans `/usr/local/bin` |
 
 ---
 
@@ -362,7 +388,7 @@ envoyer du trafic résout la moitié du problème ; d'où l'intérêt de `/healt
   contrôle. Resserrer supprime la commodité — décision de l'exploitant.
 - **`ALLOW_VIDEO_UPLOAD`** refuse par défaut ; le téléversement de vidéo est
   interdit côté API. Le dashboard offre encore le bouton, qui répond 403 sans
-  explication. Finition d'interface, à faire côté poste local.
+  explication. Finition d'interface, à faire **ici** (§9).
 - **Redémarrage pour le noyau** — §4c est fait, donc la pile se relèvera seule.
   Reste à choisir l'heure avec l'exploitant ; la coupure touchera aussi le
   courrier quelques secondes.
@@ -373,55 +399,75 @@ envoyer du trafic résout la moitié du problème ; d'où l'intérêt de `/healt
 
 ## 8 bis. La procédure courante
 
-### Avant de lancer une session ici
+### Qui tient le dépôt
 
-Sous `ubuntu` :
+**Depuis le 29 août, cette machine est le poste de développement principal.**
+Elle écrit le code, le construit, le déploie et le pousse sur GitHub. Le poste
+local suit : il tire, il lit, il essaie — il **ne fait plus autorité sur l'état
+du dépôt**, et la règle inverse qui figurait ici est annulée.
+
+Trois conséquences, dans l'ordre où elles mordent :
+
+- **Le poste local tire avant tout travail.** C'est lui qui est en retard,
+  désormais, et non l'inverse.
+- **Rien n'est poussé depuis le poste local sans l'annoncer ici.** Deux auteurs
+  qui poussent sur `main` font diverger l'historique, et `deploy.sh` refuse alors
+  de déployer — `--ff-only`, à raison : un arbre déployé qui ne correspond à
+  aucun commit connu est le pire état possible.
+- `review.sh` — l'intégration par le poste local d'une branche proposée depuis
+  le VPS — n'a plus d'objet. Le fichier reste, sans emploi.
+
+### Le cycle
+
+```
+                      VPS  (/opt/mpstar, utilisateur deploy)
+ ┌────────────────────────────────────────────────────────────┐
+ │ 1. éditer                                                  │
+ │ 2. pnpm format:check + build + tests                       │
+ │ 3. git commit                                              │
+ │ 4. ./deploy.sh          construit les images, bascule      │
+ │ 5. git push origin main                                    │──GitHub──┐
+ └────────────────────────────────────────────────────────────┘          │
+                                                                         ▼
+                                              POSTE LOCAL : git pull (suit)
+```
+
+**Pousser après avoir déployé, pas avant.** L'ordre n'est pas indifférent : ce
+qui est poussé est ce qui tourne, jamais ce qui n'a pas encore été construit.
+`deploy.sh` avertit quand il déploie des commits que GitHub n'a pas.
+
+### Les contrôles, avant le commit
+
+`deploy` a maintenant Node 20.19.3 et `pnpm` 10.19.0 (§2), et `~/.profile`
+charge `nvm` en shell non interactif :
 
 ```bash
-sudo -u deploy -H git -C /opt/mpstar pull
-cd /opt/mpstar
+sudo -u deploy -H bash -lc 'pnpm format:check'
+sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/api build && pnpm --filter @cio/api exec vitest run'
+sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/dashboard build'   # si le dashboard ou un paquet partagé change
+sudo -u deploy -H bash -lc 'cd /opt/mpstar && pnpm --filter @cio/mpstar build'      # si apps/mpstar change
 ```
 
-Le `pull` en premier : sans lui la session lit une version périmée de ce
-document et des scripts, ce qui a déjà coûté un incident.
+`postinstall` a posé le crochet `pre-commit` de `lefthook` : il tourne à chaque
+commit ici, comme sur le poste local.
 
-### Le cycle complet
+**Ne lance jamais deux constructions à la fois.** Le dashboard et `mpstar`
+réclament chacun un tas de 8 Go — 5,16 Go de pic mesuré. Deux en parallèle sur
+11 Gio finissent en OOM, et le noyau choisit sa victime. `deploy.sh` les
+sérialise ; à la main, fais de même.
 
-```
-      POSTE LOCAL                              VPS
- ┌──────────────────────┐            ┌──────────────────────────┐
- │ 1. éditer            │            │                          │
- │ 2. build + tests     │            │                          │
- │ 3. format:check      │            │                          │
- │ 4. commit + push     │──GitHub──▶ │ 5. git pull   (deploy)   │
- └──────────────────────┘            │ 6. ./mpstar.sh start     │
-                                     │ 7. vérifier              │
-                                     └──────────────────────────┘
-```
-
-**Poste local** — rien n'est poussé sans ces trois vérifications :
-
-```bash
-pnpm format:check
-pnpm --filter @cio/api build && pnpm --filter @cio/api exec vitest run
-pnpm --filter @cio/dashboard build   # si le dashboard ou un paquet partagé change
-pnpm --filter @cio/mpstar build      # si apps/mpstar change
-```
-
-**VPS** — une seule commande :
+### Le déploiement
 
 ```bash
 sudo -u deploy -H /opt/mpstar/deploy.sh
 ```
 
-`deploy.sh` enchaîne : contrôles préalables, sauvegarde, `git merge --ff-only`,
-construction **puis** bascule, attente de l'API, contrôle d'état.
-
-Les images sont construites **une par une** (`api, jobs, dashboard, mpstar`) :
-le dashboard et `mpstar` réclament chacun un tas de 8 Go, 5,16 Go de pic mesuré,
-et deux en parallèle sur 11 Gio finissent en OOM. Il refuse avant
-de toucher à quoi que ce soit si l'utilisateur est le mauvais, si l'arbre est
-sale, si Docker est injoignable, ou si l'avance n'est pas un fast-forward.
+`deploy.sh` enchaîne : contrôles préalables, instantané (qui n'arrête plus rien
+en cas d'échec — §5), `git merge --ff-only`, construction **une image à la
+fois** (`api, jobs, dashboard, mpstar`), bascule, attente de l'API, contrôle
+d'état. Il refuse avant de toucher à quoi que ce soit si l'utilisateur est le
+mauvais, si l'arbre est sale, si Docker est injoignable, ou si l'avance n'est
+pas un fast-forward.
 
 **Aucun drapeau ne change ce qui est déployé** — c'est délibéré. `mpstar.sh start`
 en a un, et son défaut a un jour installé ClassroomIO amont sur la production.
@@ -429,46 +475,14 @@ en a un, et son défaut a un jour installé ClassroomIO amont sur la production.
 
 ```bash
 ./deploy.sh --check       # contrôles seuls, ne déploie rien
-./deploy.sh --no-backup   # saute l'instantané — à n'utiliser qu'en connaissance de cause
+./deploy.sh --no-backup   # saute l'instantané
 ```
 
 En cas d'échec, le script nomme le commit précédent et la marche à suivre. Une
 migration de schéma, elle, ne se défait pas par un retour en arrière du code :
 c'est `./mpstar.sh restore` qu'il faut alors.
 
-### Quand l'exploitant veut faire intervenir cette session
-
-Elle est autonome pour tout ce qui vit **sur la machine** : proxy, certificats,
-comptes système, `cron`, `systemd`, diagnostic, journaux, sauvegarde et
-restauration, redémarrage de la pile.
-
-Elle ne l'est pas pour le **code** (§9). Deux façons de le transmettre, selon
-l'ampleur :
-
-**Un diagnostic** — un fichier, un comportement attendu, une raison. C'est le
-plus fréquent, et c'est ce qui a le plus de valeur : les deux défauts trouvés
-d'ici (le CSP, la parallélisation du build) valaient par leur diagnostic, la
-correction prenant ensuite dix minutes.
-
-**Une proposition de code**, quand elle est petite et sûre :
-
-```bash
-git checkout -b fix/<sujet>
-# …commits…
-git checkout main          # ← indispensable
-```
-
-Puis signale la branche. Le poste local la récupère par `git fetch vps`, la
-relit, la teste et l'intègre avec `./review.sh fix/<sujet>`.
-
-> **Reviens sur `main` avant de terminer.** `deploy.sh` fait
-> `git merge --ff-only origin/<branche courante>` : sur `fix/…` il n'y a pas de
-> `origin/fix/…`, et le déploiement échoue. Un commit laissé sur `main` casse
-> le `--ff-only` de la même façon.
-
-**N'écris plus de fichiers `.patch`.** Une branche se relit avec un vrai diff, se
-teste, et son historique survit ; un patch dans `/home/ubuntu` n'a ni auteur, ni
-date, ni moyen d'être retrouvé plus tard.
+### Ce qui appartient encore à l'exploitant
 
 Avant toute intervention, dire ce qui va être fait et attendre l'accord dès que
 cela touche : la base, les ports, `sshd`, le proxy, ou l'arrêt d'un service.
@@ -477,21 +491,19 @@ cela touche : la base, les ports, `sshd`, le proxy, ou l'arrêt d'un service.
 
 ## 9. Ce que cette machine ne peut pas faire
 
-Le dépôt est en lecture seule ici. Tout ce qui suit se fait sur le poste local,
-puis arrive par `git pull` :
+La liste s'est vidée le 29 août : le code s'écrit ici. Ce qui reste hors
+d'atteinte n'est plus du code, mais ce qui vit ailleurs :
 
-- Dockerfile et service compose pour `apps/mpstar`
-- corrections de `mpstar.sh`
-- changements de schéma et migrations
-- interface du dashboard
+- **Les réglages GitHub** — clés de déploiement, protection de branche,
+  secrets d'actions : interface web, donc l'exploitant.
+- **Le DNS** chez `nameservers.ma` et le **PTR** chez Contabo.
+- **Les arbitrages du §8**, qui ne se tranchent pas seul.
+- **Un regard humain sur l'interface** : cette session lit le HTML rendu, elle
+  ne voit pas la page.
 
-Si une de ces choses est nécessaire, **décris précisément ce qu'il faut et
-pourquoi** — l'exploitant la fera porter côté local.
+### Travail en attente ici
 
-### Travail en attente côté poste local
-
-Deux chantiers, décrits ici parce qu'ils ont été constatés sur la machine mais ne
-peuvent pas y être faits.
+Deux chantiers constatés sur la machine, désormais réalisables sur place.
 
 **1. Route `/health` sur l'API** (§4d, préalable au §6)
 
