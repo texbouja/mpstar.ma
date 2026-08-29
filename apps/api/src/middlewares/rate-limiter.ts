@@ -9,7 +9,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
 import { userKeyGenerator } from '../utils/redis/key-generators';
 import { env } from '@cio/core/config/env';
-import { logRedisUnavailableOnce, redis } from '@cio/core/utils/redis/redis';
+import { logRedisUnavailableOnce, redis, withRedisDeadline } from '@cio/core/utils/redis/redis';
 
 /** Dashboard SSR and other internal callers authenticate with PRIVATE_SERVER_KEY. */
 export function isTrustedServerApiKeyRequest(c: Context): boolean {
@@ -81,7 +81,10 @@ export const createRateLimiter = (options: RateLimiterOptions = {}): MiddlewareH
       const limiter = new RedisRateLimiter(redis, opts.windowMs, maxRequests);
 
       const key = opts.keyGenerator(c);
-      const result = await limiter.isAllowed(key);
+      // Bounded: this middleware runs on `*`, so an unbounded wait here is the
+      // whole API waiting. Past the deadline the catch below lets the request
+      // through unlimited — the same choice already made for "Redis is down".
+      const result = await withRedisDeadline(limiter.isAllowed(key));
 
       if (opts.standardHeaders) {
         setRateLimitHeaders(c, maxRequests, result);
@@ -119,7 +122,7 @@ export const createAuthenticationFailureRateLimiter = (options: RateLimiterOptio
     let reservation: RateLimitResult;
 
     try {
-      reservation = await limiter.isAllowed(key);
+      reservation = await withRedisDeadline(limiter.isAllowed(key));
 
       if (!reservation.allowed) {
         if (opts.standardHeaders) {

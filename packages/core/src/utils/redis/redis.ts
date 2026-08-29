@@ -14,6 +14,20 @@ import { env } from '../../config/env';
  */
 const client: RedisClientType = createClient({
   url: env.REDIS_URL,
+  // Fail commands instead of queueing them while the socket is down.
+  //
+  // By default node-redis parks every command in an offline queue and replays
+  // it once the connection returns. On a background worker that is a feature.
+  // On a request path it is a trap: the promise neither resolves nor rejects,
+  // so the `try/catch` that each caller wrote to "degrade gracefully without
+  // Redis" never runs, and the request hangs for as long as Redis is away.
+  //
+  // Measured on this stack: stopping Redis made *every* API request hang —
+  // the rate limiter runs on `*`, so nothing got past it. With this option the
+  // command rejects at once, the existing catch blocks fire, and the API keeps
+  // serving without rate limiting, caching or the OAuth handoff, exactly as
+  // `connectRedis` already promises.
+  disableOfflineQueue: true,
   socket: {
     // Keep retrying through Redis Cloud maintenance windows; never return false.
     reconnectStrategy(retries) {
@@ -150,6 +164,33 @@ export async function connectRedis(): Promise<void> {
   } catch (error) {
     logRedisUnavailableOnce('Redis connection failed, API will run without Redis', error);
     // Don't throw - allow API to start; rate limiting and caching will degrade gracefully
+  }
+}
+
+/**
+ * Upper bound for a Redis command issued while a request is waiting.
+ *
+ * `disableOfflineQueue` above covers "Redis is gone". This covers the other
+ * half: a server that keeps the socket open but stops answering. Without a
+ * deadline the caller waits as long as the server feels like taking, and on a
+ * middleware that runs for every request that is the whole API stalling on a
+ * dependency it is supposed to be able to live without.
+ */
+export const REDIS_COMMAND_DEADLINE_MS = 500;
+
+export async function withRedisDeadline<T>(
+  work: Promise<T>,
+  deadlineMs: number = REDIS_COMMAND_DEADLINE_MS
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`Redis command exceeded ${deadlineMs}ms`)), deadlineMs);
+  });
+
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
