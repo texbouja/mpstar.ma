@@ -17,6 +17,7 @@ import {
 
 import type { AccountOrg } from '$features/app/types';
 import BotIcon from '@lucide/svelte/icons/bot';
+import FileTextIcon from '@lucide/svelte/icons/file-text';
 import type { Component } from 'svelte';
 import { isActive } from '$lib/utils/functions/app';
 import type { PlanLimitResource } from '@cio/utils/plans';
@@ -112,6 +113,16 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: SetupIcon,
     requiresAdmin: true,
     matchPattern: '^/org/[^/]+/setup(/.*)?$'
+  },
+  {
+    group: 'content',
+    titleKey: 'org_navigation.exam_papers',
+    path: '/sujets',
+    icon: FileTextIcon,
+    // The editor lives at /sujets/{examPaperId}; its crumb is the paper's title,
+    // which only the page load knows.
+    supportsDynamicSegment: true,
+    matchPattern: '^/org/[^/]+/sujets(/.*)?$'
   },
   {
     group: 'content',

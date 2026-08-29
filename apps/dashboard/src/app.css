@@ -210,6 +210,38 @@ html .dark {
   background-color: var(--muted);
 }
 
+/*
+ * Documents composed outside the app — exam papers, azprose lesson resources.
+ *
+ * Their HTML is rendered once at ingest, so the page ships no math library:
+ * every formula is already an inline SVG. What that markup still needs from the
+ * page is room — a wide display equation and a figure both overflow a narrow
+ * column, and MathJax sizes its SVGs in `ex` units that ignore the container.
+ * Pair with `.prose`, which handles the ordinary typography.
+ */
+.academic-content {
+  @apply overflow-x-auto;
+}
+
+.academic-content img {
+  @apply h-auto max-w-full;
+}
+
+.academic-content svg {
+  @apply max-w-full;
+}
+
+.academic-content .math-block {
+  @apply my-4 block overflow-x-auto text-center;
+}
+
+/* An expression MathJax refused is shown as source rather than dropped, and
+   marked so a teacher spots it on the page instead of in a log. */
+.academic-content .math-unrendered {
+  @apply rounded-sm px-1;
+  background-color: color-mix(in oklch, var(--destructive) 12%, transparent);
+}
+
 /* .dark .prose h1,
 .dark .prose h2,
 .dark .prose h3,

@@ -10,6 +10,7 @@ import {
 } from '@cio/ui/custom/moving-icons';
 
 import type { AccountOrg } from '$features/app/types';
+import FileTextIcon from '@lucide/svelte/icons/file-text';
 import type { Component } from 'svelte';
 import { isActive } from '$lib/utils/functions/app';
 import { isOrgOnFreePlan } from '@cio/utils/plans';
@@ -37,6 +38,8 @@ export interface NestedRouteConfig {
 export interface NavItemConfig {
   titleKey: string;
   path: string;
+  /** When set, `path` is a site-root URL rather than a path under `/lms`. */
+  isAbsolute?: boolean;
   icon?: Component;
   show?: (currentOrg: AccountOrg | null) => boolean;
   matchPattern?: string;
@@ -71,6 +74,20 @@ export const baseNavConfig: NavItemConfig[] = [
         isSelfHosted: PUBLIC_IS_SELFHOSTED === 'true',
         orgId: currentOrg?.id
       })
+  },
+  /**
+   * The public library, reached from inside the learner shell.
+   *
+   * `/sujets` is an `(org-site)` route, which the same host serves: self-hosted
+   * is single-domain, so a student never leaves the app to read a paper — and an
+   * anonymous visitor reaches the very same page without signing in.
+   */
+  {
+    titleKey: 'lms_navigation.exam_papers',
+    path: '/sujets',
+    isAbsolute: true,
+    icon: FileTextIcon,
+    matchPattern: '^/sujets(/.*)?$'
   },
   {
     titleKey: 'lms_navigation.explore',
@@ -138,6 +155,12 @@ export const baseNavConfig: NavItemConfig[] = [
   }
 ];
 
+function buildLmsUrl(config: Pick<NavItemConfig, 'path' | 'isAbsolute'>): string {
+  if (config.isAbsolute) return config.path;
+
+  return config.path === '' ? '/lms' : `/lms${config.path}`;
+}
+
 /**
  * Get LMS navigation items based on organization context
  */
@@ -154,8 +177,8 @@ export function getLmsNavigationItems(
       continue;
     }
 
-    const url = config.path === '' ? '/lms' : `/lms${config.path}`;
-    const fullPath = config.path === '' ? '/lms' : `/lms${config.path}`;
+    const url = buildLmsUrl(config);
+    const fullPath = url;
 
     const item: NavItem = {
       title: t(config.titleKey),

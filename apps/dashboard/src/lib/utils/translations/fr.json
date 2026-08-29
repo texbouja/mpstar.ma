@@ -451,6 +451,14 @@
         "post_created": "Message créé avec succès",
         "post_updated": "Message mis à jour avec succès"
       }
+    },
+    "exam_papers": {
+      "fetch_failed": "Échec du chargement des sujets",
+      "created": "Sujet créé",
+      "updated": "Sujet enregistré",
+      "deleted": "Sujet supprimé",
+      "save_failed": "Échec de l'enregistrement du sujet",
+      "import_failed": "Échec de l'import de l'archive"
     }
   },
   "explore": {
@@ -498,7 +506,8 @@
     "explore": "Explorer",
     "help": "Aide",
     "settings": "Paramètres",
-    "cohorts": "Cohortes"
+    "cohorts": "Cohortes",
+    "exam_papers": "Sujets"
   },
   "upgrade": {
     "certificate": "Mettez à niveau votre plan pour générer des certificats",
@@ -2962,7 +2971,8 @@
     "cohorts": "Cohortes",
     "upgrade_now": "Mettre à niveau maintenant",
     "upgrade_students": "{studentCount} sur {studentLimit} étudiants",
-    "upgrade_left": "Il reste {count}"
+    "upgrade_left": "Il reste {count}",
+    "exam_papers": "Sujets"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - MPStar",
@@ -5024,6 +5034,114 @@
         "save": "Enregistrer",
         "cancel": "Annuler"
       }
+    }
+  },
+  "exam_papers": {
+    "heading": "Sujets de concours",
+    "subtitle": "Énoncés et corrigés des concours passés, publiés dans votre bibliothèque publique.",
+    "actions": {
+      "create": "Nouveau sujet",
+      "import_archive": "Importer une archive",
+      "edit_metadata": "Modifier la fiche",
+      "edit_content": "Modifier le contenu",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
+      "preview": "Voir la page publique",
+      "delete": "Supprimer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "close": "Fermer"
+    },
+    "filters": {
+      "search": "Rechercher un sujet",
+      "all_matieres": "Toutes les matières",
+      "all_filieres": "Toutes les filières",
+      "all_annees": "Toutes les années"
+    },
+    "table": {
+      "title": "Titre",
+      "matiere": "Matière",
+      "taxonomy": "Filière, concours, année",
+      "status": "État",
+      "action": "Actions"
+    },
+    "status": {
+      "published": "Publié",
+      "draft": "Brouillon"
+    },
+    "fields": {
+      "title": "Titre",
+      "description": "Description",
+      "matiere": "Matière",
+      "filiere": "Filière",
+      "concours": "Concours",
+      "annee": "Année",
+      "epreuve": "Épreuve"
+    },
+    "modal": {
+      "create_title": "Nouveau sujet",
+      "edit_title": "Modifier le sujet",
+      "description": "Les cinq axes de classement composent l'adresse publique du sujet."
+    },
+    "archive": {
+      "title": "Importer une archive azprose",
+      "description": "Un .zip contenant le manifeste, le markdown et les figures auxquelles il renvoie.",
+      "shape": "bundle.zip → bundle.json, enonce.md, corrige.md, images/",
+      "created": "Sujet créé",
+      "updated": "Sujet mis à jour",
+      "figures_stored": "Figures enregistrées",
+      "math_errors": "formules que MathJax n'a pas pu composer"
+    },
+    "delete": {
+      "title": "Supprimer ce sujet ?",
+      "description": "« {title} », son énoncé et son corrigé seront supprimés. Cette action est irréversible."
+    },
+    "editor": {
+      "back": "Retour à la liste",
+      "missing": "Absent",
+      "math_tab": "Mathématiques",
+      "math_errors_heading": "Expressions que MathJax n'a pas pu composer",
+      "pdf_notice": "Enregistré au format PDF ({kinds}) : réimportez le sujet pour le remplacer.",
+      "markdown_label": "Source markdown",
+      "markdown_help": "Le markdown est composé sur le serveur à l'enregistrement ; la page publique ne charge aucune bibliothèque mathématique.",
+      "corrige_help": "Laissez vide pour retirer le corrigé publié.",
+      "packages_label": "Extensions TeX",
+      "packages_help": "Séparées par des virgules, par exemple : physics, mathtools.",
+      "preamble_label": "Préambule LaTeX",
+      "preamble_help": "Les définitions de macros de votre éditeur. Sans elles, les macros personnelles restent indéfinies."
+    },
+    "public": {
+      "heading": "Sujets de concours",
+      "subtitle": "Énoncés et corrigés, consultables sans compte.",
+      "back_to_list": "Tous les sujets",
+      "corrige_soon": "Le corrigé n'est pas encore publié.",
+      "open_pdf": "Ouvrir le PDF",
+      "pdf_unavailable": "Ce fichier n'est pas disponible.",
+      "empty": "Aucun sujet publié",
+      "empty_hint": "Les sujets apparaissent ici dès leur publication.",
+      "empty_filtered": "Aucun sujet ne correspond à ces filtres",
+      "empty_filtered_hint": "Élargissez la matière, la filière ou l’année."
+    },
+    "empty": {
+      "title": "Aucun sujet pour le moment",
+      "description": "Importez une archive azprose, ou créez un sujet et rédigez son énoncé ici.",
+      "filtered_title": "Aucun sujet ne correspond à ces filtres",
+      "filtered_description": "Élargissez la matière, la filière ou l’année."
+    },
+    "matieres": {
+      "mathematiques": "Mathématiques",
+      "physique": "Physique",
+      "chimie": "Chimie",
+      "informatique": "Informatique",
+      "sciences-industrielles": "Sciences industrielles",
+      "francais": "Français",
+      "philosophie": "Philosophie",
+      "anglais": "Anglais",
+      "economie": "Économie"
+    },
+    "resource_kinds": {
+      "enonce": "Énoncé",
+      "corrige": "Corrigé"
     }
   }
 }

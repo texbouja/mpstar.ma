@@ -1339,7 +1339,8 @@
     "upgrade_now": "Upgrade now",
     "upgrade_students": "{studentCount} of {studentLimit} students",
     "upgrade_left": "{count} left",
-    "cohorts": "Cohorts"
+    "cohorts": "Cohorts",
+    "exam_papers": "Exam papers"
   },
   "pricing": {
     "plan_names": {
@@ -4105,7 +4106,8 @@
     "explore": "Explore",
     "help": "Help",
     "settings": "Settings",
-    "cohorts": "Cohorts"
+    "cohorts": "Cohorts",
+    "exam_papers": "Exam papers"
   },
   "my_learning": {
     "heading": "My Learning",
@@ -4448,6 +4450,14 @@
           "cohort_newsfeed_comment_not_found": "That comment could not be found."
         }
       }
+    },
+    "exam_papers": {
+      "fetch_failed": "Could not load the exam papers",
+      "created": "Exam paper created",
+      "updated": "Exam paper saved",
+      "deleted": "Exam paper deleted",
+      "save_failed": "Could not save the exam paper",
+      "import_failed": "Could not import the archive"
     }
   },
   "specialization": {
@@ -5024,6 +5034,114 @@
         "overdue": "Overdue",
         "no_deadline": "No deadline"
       }
+    }
+  },
+  "exam_papers": {
+    "heading": "Exam papers",
+    "subtitle": "Past competitive-exam papers and their solutions, published to your public library.",
+    "actions": {
+      "create": "New paper",
+      "import_archive": "Import archive",
+      "edit_metadata": "Edit details",
+      "edit_content": "Edit content",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "preview": "View public page",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "filters": {
+      "search": "Search a paper",
+      "all_matieres": "All subjects",
+      "all_filieres": "All tracks",
+      "all_annees": "All years"
+    },
+    "table": {
+      "title": "Title",
+      "matiere": "Subject",
+      "taxonomy": "Track, exam, year",
+      "status": "Status",
+      "action": "Actions"
+    },
+    "status": {
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "fields": {
+      "title": "Title",
+      "description": "Description",
+      "matiere": "Subject",
+      "filiere": "Track",
+      "concours": "Competitive exam",
+      "annee": "Year",
+      "epreuve": "Paper"
+    },
+    "modal": {
+      "create_title": "New exam paper",
+      "edit_title": "Edit exam paper",
+      "description": "The five taxonomy axes build the public URL of the paper."
+    },
+    "archive": {
+      "title": "Import an azprose archive",
+      "description": "A .zip holding the manifest, the markdown, and the figures it references.",
+      "shape": "bundle.zip → bundle.json, enonce.md, corrige.md, images/",
+      "created": "Paper created",
+      "updated": "Paper updated",
+      "figures_stored": "Figures stored",
+      "math_errors": "formulas MathJax could not typeset"
+    },
+    "delete": {
+      "title": "Delete this paper?",
+      "description": "“{title}” and its statement and solution will be removed. This cannot be undone."
+    },
+    "editor": {
+      "back": "Back to the list",
+      "missing": "Missing",
+      "math_tab": "Mathematics",
+      "math_errors_heading": "Expressions MathJax could not typeset",
+      "pdf_notice": "Stored as a PDF ({kinds}): re-import the paper to replace it.",
+      "markdown_label": "Markdown source",
+      "markdown_help": "Saved markdown is typeset on the server; the public page loads no math library.",
+      "corrige_help": "Leave empty to remove the published solution.",
+      "packages_label": "TeX packages",
+      "packages_help": "Comma separated, e.g. physics, mathtools.",
+      "preamble_label": "LaTeX preamble",
+      "preamble_help": "Macro definitions from your editor. Without them, custom macros come back undefined."
+    },
+    "public": {
+      "heading": "Exam papers",
+      "subtitle": "Statements and solutions, browsable without an account.",
+      "back_to_list": "All papers",
+      "corrige_soon": "The solution is not published yet.",
+      "open_pdf": "Open the PDF",
+      "pdf_unavailable": "This file is unavailable.",
+      "empty": "No paper published yet",
+      "empty_hint": "Papers appear here as soon as they are published.",
+      "empty_filtered": "No paper matches these filters",
+      "empty_filtered_hint": "Try a broader subject, track, or year."
+    },
+    "empty": {
+      "title": "No exam paper yet",
+      "description": "Import an azprose archive, or create a paper and write its statement here.",
+      "filtered_title": "No paper matches these filters",
+      "filtered_description": "Try a broader subject, track, or year."
+    },
+    "matieres": {
+      "mathematiques": "Mathematics",
+      "physique": "Physics",
+      "chimie": "Chemistry",
+      "informatique": "Computer science",
+      "sciences-industrielles": "Engineering science",
+      "francais": "French",
+      "philosophie": "Philosophy",
+      "anglais": "English",
+      "economie": "Economics"
+    },
+    "resource_kinds": {
+      "enonce": "Statement",
+      "corrige": "Solution"
     }
   }
 }
