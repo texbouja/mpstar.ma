@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { AppError } from '@api/utils/errors';
-import { assertVideoUploadAllowed } from '@api/utils/video-upload';
+import { assertVideoUploadAllowed, isVideoUploadAllowed } from '@api/utils/video-upload';
 import { env } from '@cio/core/config/env';
 
 /**
@@ -44,6 +44,22 @@ describe('assertVideoUploadAllowed', () => {
   it('allows when explicitly enabled', () => {
     env.ALLOW_VIDEO_UPLOAD = 'true';
 
+    expect(() => assertVideoUploadAllowed()).not.toThrow();
+  });
+});
+
+describe('isVideoUploadAllowed', () => {
+  it('agrees with the guard, so the dashboard cannot offer what the API refuses', () => {
+    for (const value of [undefined, '', 'false', 'TRUE', '1', 'yes']) {
+      env.ALLOW_VIDEO_UPLOAD = value;
+
+      expect(isVideoUploadAllowed(), `value: ${value}`).toBe(false);
+      expect(() => assertVideoUploadAllowed(), `value: ${value}`).toThrow(AppError);
+    }
+
+    env.ALLOW_VIDEO_UPLOAD = 'true';
+
+    expect(isVideoUploadAllowed()).toBe(true);
     expect(() => assertVideoUploadAllowed()).not.toThrow();
   });
 });

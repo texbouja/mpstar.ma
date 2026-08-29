@@ -11,6 +11,7 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import { lessonVideoUpload } from '$features/course/components/lesson/store';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   interface Props {
     lessonId?: string;
     onClose?: () => void;
@@ -18,8 +19,16 @@
 
   let { lessonId = '', onClose = () => {} }: Props = $props();
 
-  const tabs = CONSTANTS.videoTabs;
-  let currentTab = $state(String(tabs[0].value));
+  // Uploading a video file is refused by the API unless the instance allows it
+  // (`ALLOW_VIDEO_UPLOAD`). Offering the tab anyway sent the teacher through a
+  // file picker to a 403 the dashboard never showed. External links —
+  // YouTube, embed, Drive — are unaffected and remain the intended path.
+  const tabs = $derived(
+    instanceCapabilities.allowVideoUpload
+      ? CONSTANTS.videoTabs
+      : CONSTANTS.videoTabs.filter((tab) => tab.value !== CONSTANTS.VIDEO_TAB.UPLOAD)
+  );
+  let currentTab = $state(String(CONSTANTS.VIDEO_TAB.YOUTUBE));
 </script>
 
 <Dialog.Root
@@ -53,7 +62,7 @@
             disabled={$lessonVideoUpload.isUploading && currentTab !== String(item.value)}
             class="ui:flex ui:items-center ui:gap-2"
           >
-            {#if $isFreePlan && item.value === 3}
+            {#if $isFreePlan && item.value === CONSTANTS.VIDEO_TAB.UPLOAD}
               <ZapIcon size={16} class="filled" />
             {:else}
               <item.icon />
@@ -68,9 +77,11 @@
       <UnderlineTabs.Content value="2" class="mt-3">
         <EmbedLink {lessonId} />
       </UnderlineTabs.Content>
-      <UnderlineTabs.Content value="3" class="mt-3">
-        <UploadVideo {lessonId} />
-      </UnderlineTabs.Content>
+      {#if instanceCapabilities.allowVideoUpload}
+        <UnderlineTabs.Content value="3" class="mt-3">
+          <UploadVideo {lessonId} />
+        </UnderlineTabs.Content>
+      {/if}
       <UnderlineTabs.Content value="4" class="mt-3">
         <LibraryVideo {lessonId} />
       </UnderlineTabs.Content>

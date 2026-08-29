@@ -23,6 +23,7 @@ import { identifyUserJotUser } from '$lib/utils/services/userjot';
 import { isOrgStudent, globalStore } from '$lib/utils/store/app';
 import { isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
 import { licenseApi } from '$features/license/api/license.svelte';
+import { instanceCapabilities } from '$features/app/capabilities.svelte';
 import { logout } from '$lib/utils/functions/logout';
 import { page } from '$app/state';
 import { resolve } from '$app/paths';
@@ -140,6 +141,7 @@ class AppInitApi extends BaseApi {
     this.data = accountData;
     this.setupStores(params);
     licenseApi.syncFromAccount(accountData.licenseFeatures, get(currentOrg));
+    instanceCapabilities.syncFromAccount(accountData.instance);
     setupAnalyticsBasedOnLicense(
       accountData.profile?.id
         ? { id: accountData.profile.id, email: accountData.profile.email, name: accountData.profile.fullname }
@@ -275,6 +277,7 @@ class AppInitApi extends BaseApi {
 
     this.setOrgStore(params);
     licenseApi.syncFromAccount(this.data.licenseFeatures, get(currentOrg));
+    instanceCapabilities.syncFromAccount(this.data.instance);
   }
 
   /*
@@ -509,6 +512,7 @@ class AppInitApi extends BaseApi {
     this.pendingOrgInvite = null;
     this.showPendingInviteModal = false;
     licenseApi.reset();
+    instanceCapabilities.reset();
 
     user.set(defaultUserState);
     profile.set(defaultProfileState);

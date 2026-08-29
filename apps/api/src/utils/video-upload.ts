@@ -13,8 +13,17 @@ import { env } from '@cio/core/config/env';
  * and no storage key, so they never enqueue a media job (see
  * `createAssetService` in `@cio/core/services/assets`).
  */
+/**
+ * The single reading of the flag. The guard below and the capability reported
+ * to the dashboard both go through it, so the button a teacher sees and the
+ * answer the presign route gives can never disagree.
+ */
+export function isVideoUploadAllowed(): boolean {
+  return env.ALLOW_VIDEO_UPLOAD === 'true';
+}
+
 export function assertVideoUploadAllowed(): void {
-  if (env.ALLOW_VIDEO_UPLOAD === 'true') return;
+  if (isVideoUploadAllowed()) return;
 
   throw new AppError(
     'Video upload is disabled on this instance. Embed an external video instead.',
