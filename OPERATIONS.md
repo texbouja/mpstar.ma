@@ -70,9 +70,16 @@ passent par `deploy`, qui possède l'arborescence.
 `/etc/ssh/sshd_config.d/00-hardening.conf` — nommé pour être lu **avant**
 `50-cloud-init.conf`, qui remet `PasswordAuthentication yes` et gagnerait sinon.
 
-GitHub : deploy key **en écriture** (`id_ed25519_mpstar_rw`, posée le 29 août),
-clés dans `/home/deploy/.ssh/`. L'ancienne clé en lecture seule
-(`id_ed25519_mpstar`) reste sur le disque, hors du `~/.ssh/config`.
+GitHub : deploy key **en écriture** (`id_ed25519_mpstar_rw`), enregistrée sur le
+dépôt le 29 août et éprouvée par un `push`. C'est la clé par défaut pour
+`github.com` dans `/home/deploy/.ssh/config` ; l'ancienne, en lecture seule,
+reste accessible sous l'alias `github-ro` — de quoi revenir en arrière si la
+clé en écriture était retirée du dépôt.
+
+> Le jeton `gh` de `ubuntu` n'a que `metadata=read` : il liste les clés de
+> déploiement, il ne peut ni en poser une (`403` sur `POST /keys`) ni lire le
+> contenu du dépôt. Les opérations `git` passent par SSH sous `deploy`, jamais
+> par le jeton.
 
 Chaîne d'outils de construction, installée le 29 août pour `deploy` :
 Node **20.19.3** par `nvm` (`.nvmrc`), `pnpm` **10.19.0** par `corepack`.
