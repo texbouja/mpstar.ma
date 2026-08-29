@@ -1,0 +1,2 @@
+ALTER TABLE "exam_paper_resource" ADD COLUMN "math" jsonb DEFAULT '{"packages":[],"preamble":""}'::jsonb;--> statement-breakpoint
+ALTER TABLE "exam_paper_resource" ADD COLUMN "math_errors" jsonb DEFAULT '[]'::jsonb;

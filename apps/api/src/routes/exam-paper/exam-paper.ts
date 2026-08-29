@@ -3,6 +3,7 @@ import {
   ZExamPaperImport,
   ZExamPaperListQuery,
   ZExamPaperParam,
+  ZExamPaperResourceMarkdown,
   ZExamPaperResourceParam,
   ZExamPaperResourceUpsert,
   ZExamPaperUpdate
@@ -19,6 +20,7 @@ import {
 
 import { importExamPaperArchiveService } from '@api/services/exam-paper/archive';
 import { importExamPaperService } from '@api/services/exam-paper/import';
+import { saveExamPaperResourceMarkdownService } from '@api/services/exam-paper/markdown';
 
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
@@ -151,6 +153,32 @@ export const examPaperRouter = new Hono()
         const { examPaperId } = c.req.valid('param');
         const data = c.req.valid('json');
         const resource = await upsertExamPaperResourceService(examPaperId, orgId, data);
+
+        return c.json({ success: true, data: resource }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to save exam paper resource');
+      }
+    }
+  )
+
+  /**
+   * Rewrites a resource from markdown, composing its mathematics on the way in.
+   * This is what the dashboard editor saves through: `PUT /resource` above
+   * stores markup as given, and `POST /import` finds its paper by a slug derived
+   * from the taxonomy rather than by id.
+   */
+  .put(
+    '/:examPaperId/resource/:kind/markdown',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZExamPaperResourceParam),
+    zValidator('json', ZExamPaperResourceMarkdown),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { examPaperId, kind } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const resource = await saveExamPaperResourceMarkdownService(examPaperId, orgId, kind, data);
 
         return c.json({ success: true, data: resource }, 200);
       } catch (error) {

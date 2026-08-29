@@ -62,8 +62,12 @@ export async function importExamPaperService(
       isPublished: resource.isPublished,
       contentHtml: rendered.html,
       // Keeping the source is what makes a later re-render possible without
-      // asking the author to export again.
-      sourceMarkdown: resource.markdown
+      // asking the author to export again — and the source alone is not enough:
+      // without the preamble and packages it was composed with, every custom
+      // macro comes back undefined.
+      sourceMarkdown: resource.markdown,
+      math: { packages: bundle.math.packages, preamble: bundle.math.preamble },
+      mathErrors: rendered.mathErrors
     });
   }
 

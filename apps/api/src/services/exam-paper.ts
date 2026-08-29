@@ -25,6 +25,7 @@ import type { TExamPaper, TExamPaperResource } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getFirstOrganization, getOrganizationBySiteName } from '@cio/db/queries/organization';
 import { buildExamPaperSlug } from '@cio/utils/validation/exam-paper';
+import { getStorageConfig } from '@cio/core/config/storage';
 import { sanitizeHtml, sanitizeOptionalHtml } from '@cio/core/utils/sanitize-html';
 
 /**
@@ -53,6 +54,50 @@ export interface ExamPaperListResult {
 
 export interface ExamPaperDetail extends TExamPaper {
   resources: TExamPaperResource[];
+}
+
+/**
+ * What an anonymous reader needs, and nothing else.
+ *
+ * The stored resource also carries the markdown it was rendered from and the
+ * MathJax preamble that composed it. Both exist for re-rendering, are useless to
+ * a reader, and would roughly double the weight of a page that is meant to be
+ * read on a phone — so the public route projects them away.
+ */
+export interface PublicExamPaperResource {
+  id: string;
+  kind: string;
+  format: string;
+  contentHtml: string | null;
+  /**
+   * Ready-to-open address of a `pdf` resource, not the storage key it is stored
+   * under. A reader cannot turn a key into a URL without knowing the bucket, and
+   * the page that tried used to link at a route that never existed.
+   */
+  fileUrl: string | null;
+}
+
+export interface PublicExamPaperDetail extends TExamPaper {
+  resources: PublicExamPaperResource[];
+}
+
+function toPublicResource(resource: TExamPaperResource): PublicExamPaperResource {
+  const fileUrl = resource.fileKey ? toMediaUrl(resource.fileKey) : null;
+
+  return {
+    id: resource.id,
+    kind: resource.kind,
+    format: resource.format,
+    contentHtml: resource.contentHtml,
+    fileUrl
+  };
+}
+
+/** Media objects are served from a public base; a deployment without one has no URL to give. */
+function toMediaUrl(fileKey: string): string | null {
+  const baseUrl = getStorageConfig().mediaPublicBaseUrl?.replace(/\/$/, '');
+
+  return baseUrl ? `${baseUrl}/${fileKey}` : null;
 }
 
 /**
@@ -113,7 +158,7 @@ export async function getPublicExamPaperService(
   organizationId: string,
   slug: string,
   viewer: { isAuthenticated: boolean }
-): Promise<ExamPaperDetail> {
+): Promise<PublicExamPaperDetail> {
   const paper = await getExamPaperBySlug(organizationId, slug);
   if (!paper || !paper.isPublished) {
     throw new AppError('Exam paper not found', ErrorCodes.NOT_FOUND, 404);
@@ -127,7 +172,7 @@ export async function getPublicExamPaperService(
     return true;
   });
 
-  return { ...paper, resources: visible };
+  return { ...paper, resources: visible.map(toPublicResource) };
 }
 
 /** Admin detail view: everything, published or not. */
@@ -246,6 +291,8 @@ export async function upsertExamPaperResourceService(
     isPublished: data.isPublished,
     contentHtml,
     sourceMarkdown: data.sourceMarkdown ?? null,
+    math: data.math ?? null,
+    mathErrors: data.mathErrors ?? null,
     fileKey: data.fileKey ?? null,
     fileSizeBytes: data.fileSizeBytes ?? null
   });

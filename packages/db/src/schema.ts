@@ -3899,7 +3899,11 @@ export const examPaper = pgTable(
  *
  * `content_html` is rendered once at ingest (markdown → HTML with MathJax) and
  * `source_markdown` keeps the original so the whole library can be re-rendered
- * if the theme or the math engine changes.
+ * if the theme or the math engine changes. Re-rendering also needs `math`: an
+ * author's preamble and packages live in their editor, so without them a later
+ * re-render leaves every custom macro undefined. `math_errors` records what
+ * MathJax could not typeset, so a paper can be listed as needing attention
+ * instead of quietly shipping raw TeX.
  */
 export const examPaperResource = pgTable(
   'exam_paper_resource',
@@ -3917,6 +3921,8 @@ export const examPaperResource = pgTable(
     isPublished: boolean('is_published').default(false).notNull(),
     contentHtml: text('content_html'),
     sourceMarkdown: text('source_markdown'),
+    math: jsonb().default({ packages: [], preamble: '' }).$type<{ packages: string[]; preamble: string }>(),
+    mathErrors: jsonb('math_errors').default([]).$type<string[]>(),
     fileKey: varchar('file_key', { length: 500 }),
     fileSizeBytes: bigint('file_size_bytes', { mode: 'number' })
   },

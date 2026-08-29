@@ -252,6 +252,8 @@ export async function upsertExamPaperResource(data: TNewExamPaperResource): Prom
           isPublished: data.isPublished,
           contentHtml: data.contentHtml,
           sourceMarkdown: data.sourceMarkdown,
+          math: data.math,
+          mathErrors: data.mathErrors,
           fileKey: data.fileKey,
           fileSizeBytes: data.fileSizeBytes,
           updatedAt: new Date().toISOString()

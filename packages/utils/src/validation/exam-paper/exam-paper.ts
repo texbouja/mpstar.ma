@@ -140,6 +140,17 @@ export type TExamPaperListQuery = z.infer<typeof ZExamPaperListQuery>;
  * keeping the source is what makes a later re-render (new math engine, new theme)
  * possible without asking authors to re-export.
  */
+/**
+ * How a resource's mathematics was composed. Mirrors the import bundle's `math`
+ * block, stored per resource so an énoncé and a corrigé exported from different
+ * documents keep their own preamble.
+ */
+export const ZExamPaperResourceMath = z.object({
+  packages: z.array(z.string().min(1).max(40)).max(20).default([]),
+  preamble: z.string().max(20000).default('')
+});
+export type TExamPaperResourceMath = z.infer<typeof ZExamPaperResourceMath>;
+
 export const ZExamPaperResourceUpsert = z
   .object({
     kind: ZExamPaperResourceKind,
@@ -150,6 +161,14 @@ export const ZExamPaperResourceUpsert = z
     contentHtml: z.string().optional(),
     /** `html` only: the markdown the HTML was rendered from. */
     sourceMarkdown: z.string().optional(),
+    /**
+     * `html` only: the MathJax preamble and packages the markdown was composed
+     * with. Kept because a re-render without them leaves every custom macro
+     * undefined — the source alone is not enough to reproduce the output.
+     */
+    math: ZExamPaperResourceMath.optional(),
+    /** `html` only: expressions MathJax could not typeset at ingest. */
+    mathErrors: z.array(z.string()).optional(),
     /** `pdf` only: object-storage key of the uploaded file. */
     fileKey: z.string().min(1).max(500).optional(),
     fileSizeBytes: z.number().int().positive().optional()
@@ -172,6 +191,23 @@ export const ZExamPaperResourceUpsert = z
     }
   });
 export type TExamPaperResourceUpsert = z.infer<typeof ZExamPaperResourceUpsert>;
+
+/**
+ * Editing one resource in place.
+ *
+ * Deliberately not `POST /import`: that route is idempotent on the slug it
+ * derives from the taxonomy, so a paper whose slug was suffixed (`…-2`) or set
+ * by hand would be *duplicated* rather than updated. Addressing the resource by
+ * its paper id removes the ambiguity, and this is the only write path besides
+ * import that runs the markdown through MathJax.
+ */
+export const ZExamPaperResourceMarkdown = z.object({
+  markdown: z.string().min(1),
+  math: ZExamPaperResourceMath.default({ packages: [], preamble: '' }),
+  visibility: ZExamPaperVisibility.default('public'),
+  isPublished: z.boolean().default(true)
+});
+export type TExamPaperResourceMarkdown = z.infer<typeof ZExamPaperResourceMarkdown>;
 
 export const ZExamPaperResourceParam = z.object({
   examPaperId: z.uuid(),
