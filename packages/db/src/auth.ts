@@ -37,6 +37,28 @@ function buildOAuthProxyPlugin() {
   return [oAuthProxy({ productionURL: CONSTANTS.BASE_URL })];
 }
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
+/**
+ * Google is registered only when both halves of the client are present.
+ *
+ * Registering it with a blank or placeholder client still lights up the sign-in
+ * button and sends the user to a consent screen that cannot succeed. An absent
+ * provider is the honest reading, and `GET /instance` reports the same one.
+ */
+const googleSocialProvider =
+  googleClientId && googleClientSecret
+    ? {
+        google: {
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+          accessType: 'offline' as const,
+          prompt: 'select_account consent' as const
+        }
+      }
+    : {};
+
 export const auth: ReturnType<typeof betterAuth> = betterAuth({
   baseURL: CONSTANTS.BASE_URL,
   database: drizzleAdapter(db, {
@@ -55,14 +77,7 @@ export const auth: ReturnType<typeof betterAuth> = betterAuth({
     enabled: true,
     sendVerificationEmail
   },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      accessType: 'offline',
-      prompt: 'select_account consent'
-    }
-  },
+  socialProviders: googleSocialProvider,
   trustedOrigins: (request) => {
     const origins = [...CONSTANTS.TRUSTED_ORIGINS];
     const originHeader = request?.headers.get('origin');
