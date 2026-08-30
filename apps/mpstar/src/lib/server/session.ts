@@ -15,8 +15,23 @@ import { getApiBaseUrl } from '$lib/server/api';
  * organization-to-role map every role decision reads, with no extra query.
  */
 
-/** Better Auth is configured with `cookiePrefix: 'classroomio'` — an internal name, kept deliberately. */
+/**
+ * Better Auth is configured with `cookiePrefix: 'classroomio'` — an internal
+ * name, kept deliberately.
+ *
+ * It prefixes that again with `__Secure-` whenever its own base URL is https,
+ * which production always is, so the names that actually arrive here are
+ * `__Secure-classroomio.session_token` and `__Secure-classroomio.session_data`.
+ * Matching the bare prefix alone forwarded nothing over https: sign-in appeared
+ * to succeed, the cookies were set, and every page behind a session then
+ * bounced back to sign-in holding a session that was perfectly valid.
+ */
 const AUTH_COOKIE_PREFIX = 'classroomio';
+const AUTH_COOKIE_HOST_PREFIXES = ['', '__Secure-', '__Host-'];
+
+function isAuthCookie(name: string): boolean {
+  return AUTH_COOKIE_HOST_PREFIXES.some((hostPrefix) => name.startsWith(`${hostPrefix}${AUTH_COOKIE_PREFIX}`));
+}
 
 export interface ResolvedSession {
   user: App.Locals['user'];
@@ -37,7 +52,7 @@ const ANONYMOUS: ResolvedSession = {
 export function getAuthCookieHeader(cookies: Cookies): string {
   return cookies
     .getAll()
-    .filter((cookie) => cookie.name.startsWith(AUTH_COOKIE_PREFIX))
+    .filter((cookie) => isAuthCookie(cookie.name))
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join('; ');
 }
@@ -104,7 +119,7 @@ export async function resolveSession(cookies: Cookies, fetchFn: typeof fetch): P
  */
 export function clearAuthCookies(cookies: Cookies): void {
   for (const cookie of cookies.getAll()) {
-    if (!cookie.name.startsWith(AUTH_COOKIE_PREFIX)) continue;
+    if (!isAuthCookie(cookie.name)) continue;
 
     cookies.delete(cookie.name, { path: '/' });
   }
