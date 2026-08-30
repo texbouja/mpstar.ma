@@ -11,12 +11,12 @@
   "legal": {
     "privacy": {
       "title": "Politique de confidentialité",
-      "lead": "Cette page décrit les données que MPStar recueille, l'usage qui en est fait, et comment en demander la suppression.",
+      "lead": "MPStar est un projet en construction, exploité à titre personnel : le service fonctionne, mais il n'accueille pas encore d'élèves. Cette page décrit les données qu'il recueille, l'usage qui en est fait, et comment en demander la suppression.",
       "updated": "Dernière mise à jour : 30 août 2026",
       "sections": {
         "controller": {
           "heading": "Qui traite vos données",
-          "p1": "MPStar, centre de classes préparatoires, est responsable du traitement. Le site public et l'espace de travail sont exploités par le centre lui-même, sur son propre serveur. Pour toute question relative à vos données, écrivez à help@mpstar.ma."
+          "p1": "Le site est exploité à titre personnel par son créateur, sur son propre serveur. MPStar n'est adossé à ce jour à aucune structure juridique et ne représente aucun établissement. Si le projet devient le site officiel d'un établissement, cette page nommera le responsable du traitement avant tout accueil d'élèves réels. Pour toute question relative à vos données, écrivez à help@mpstar.ma."
         },
         "collected": {
           "heading": "Ce que nous recueillons",
@@ -60,12 +60,12 @@
     },
     "terms": {
       "title": "Conditions d'utilisation",
-      "lead": "Les règles d'usage du site public de MPStar et de son espace de travail.",
+      "lead": "Les règles d'usage du site public de MPStar et de son espace de travail. MPStar est un projet en construction, exploité à titre personnel.",
       "updated": "Dernière mise à jour : 30 août 2026",
       "sections": {
         "purpose": {
           "heading": "Objet",
-          "p1": "MPStar met à disposition une bibliothèque de sujets de concours, consultable librement, et un espace de travail réservé aux élèves, professeurs et administrateurs du centre. L'usage du site vaut acceptation des présentes conditions."
+          "p1": "MPStar met à disposition une bibliothèque de sujets de concours, consultable librement, et un espace de travail destiné aux élèves, professeurs et administrateurs. Le projet est en construction et n'engage aucun établissement. L'usage du site vaut acceptation des présentes conditions."
         },
         "account": {
           "heading": "Votre compte",

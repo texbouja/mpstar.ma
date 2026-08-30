@@ -143,12 +143,12 @@
   "legal": {
     "privacy": {
       "title": "Privacy policy",
-      "lead": "This page describes the data MPStar collects, what it is used for, and how to have it deleted.",
+      "lead": "MPStar is a project under construction, run by one person: the service works, but it has no students yet. This page describes the data it collects, what it is used for, and how to have it deleted.",
       "updated": "Last updated: 30 August 2026",
       "sections": {
         "controller": {
           "heading": "Who processes your data",
-          "p1": "MPStar, a preparatory-class centre, is the data controller. The public site and the workspace are run by the centre itself, on its own server. For any question about your data, write to help@mpstar.ma."
+          "p1": "The site is run privately by the person who built it, on their own server. MPStar is not, to date, attached to any legal entity and represents no institution. Should the project become an institution's official site, this page will name the data controller before any real student is enrolled. For any question about your data, write to help@mpstar.ma."
         },
         "collected": {
           "heading": "What we collect",
@@ -192,12 +192,12 @@
     },
     "terms": {
       "title": "Terms of use",
-      "lead": "The rules for using MPStar's public site and its workspace.",
+      "lead": "The rules for using MPStar's public site and its workspace. MPStar is a project under construction, run by one person.",
       "updated": "Last updated: 30 August 2026",
       "sections": {
         "purpose": {
           "heading": "Purpose",
-          "p1": "MPStar provides a library of past exam papers, free to read, and a workspace reserved for the centre's students, teachers and administrators. Using the site means accepting these terms."
+          "p1": "MPStar provides a library of past exam papers, free to read, and a workspace for students, teachers and administrators. The project is under construction and commits no institution. Using the site means accepting these terms."
         },
         "account": {
           "heading": "Your account",
