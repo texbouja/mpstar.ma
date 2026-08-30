@@ -248,6 +248,12 @@ services:
       context: .
       dockerfile: docker/Dockerfile.mpstar
     container_name: cio-mpstar
+    # Kept as a reference, not as a deployment target: the apex is served by the
+    # dashboard, which already has the org landing page, the exam-paper library
+    # and the role-based routing this app reimplemented by hand. Behind a
+    # profile so `up -d` neither starts it nor rebuilds it; `--profile reference`
+    # brings it back for a side-by-side read.
+    profiles: ['reference']
     ports:
       - '127.0.0.1:3083:3083'
     depends_on:

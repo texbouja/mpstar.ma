@@ -171,7 +171,7 @@ fi
 # `pnpm --filter '...[<ref>]'` answers exactly this: the packages a range
 # touched, dependents included. Whatever it cannot answer, we rebuild.
 resolve_services_to_build() {
-  SERVICES_TO_BUILD=(api jobs dashboard mpstar)
+  SERVICES_TO_BUILD=(api jobs dashboard)
 
   if [[ "${BUILD_ALL}" == "true" ]]; then
     echo "  --all: rebuilding every image"
@@ -223,12 +223,11 @@ resolve_services_to_build() {
 
   local selected=()
   local service package
-  for service in api jobs dashboard mpstar; do
+  for service in api jobs dashboard; do
     case "${service}" in
       api) package='@cio/api' ;;
       jobs) package='@cio/jobs-worker' ;;
       dashboard) package='@cio/dashboard' ;;
-      mpstar) package='@cio/mpstar' ;;
     esac
 
     if printf '%s\n' "${touched_packages}" | grep -qF "${package}@"; then
