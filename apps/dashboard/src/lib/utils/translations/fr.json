@@ -8,6 +8,97 @@
     "discard": "Abandonner les modifications",
     "save_changes": "Enregistrer les modifications"
   },
+  "legal": {
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "lead": "Cette page décrit les données que MPStar recueille, l'usage qui en est fait, et comment en demander la suppression.",
+      "updated": "Dernière mise à jour : 30 août 2026",
+      "sections": {
+        "controller": {
+          "heading": "Qui traite vos données",
+          "p1": "MPStar, centre de classes préparatoires, est responsable du traitement. Le site public et l'espace de travail sont exploités par le centre lui-même, sur son propre serveur. Pour toute question relative à vos données, écrivez à help@mpstar.ma."
+        },
+        "collected": {
+          "heading": "Ce que nous recueillons",
+          "p1": "La bibliothèque de sujets se consulte sans compte. La parcourir ne crée aucun enregistrement à votre nom : seul le journal technique du serveur note, comme tout serveur web, l'adresse IP, la page demandée et l'horodatage.",
+          "p2": "Lorsque vous ouvrez un compte, nous conservons :",
+          "li1": "votre nom, votre adresse électronique, votre nom d'utilisateur, votre photo de profil le cas échéant, votre rôle (élève, professeur, administrateur) et la langue d'affichage ;",
+          "li2": "l'adresse IP et le navigateur employés pour ouvrir la session, afin de la maintenir et de repérer un accès anormal ;",
+          "li3": "votre travail pédagogique : cours suivis, classe, réponses aux exercices, notes et progression ;",
+          "li4": "les courriers que le service vous adresse : vérification d'adresse, invitation, réinitialisation de mot de passe."
+        },
+        "google": {
+          "heading": "La connexion avec Google",
+          "p1": "Si vous choisissez « Continuer avec Google », Google nous communique votre nom, votre adresse électronique, votre photo de profil et l'identifiant de votre compte. Les autorisations demandées se limitent à openid, email et profile : aucun autre service Google — messagerie, agenda, fichiers — n'est consulté, et votre mot de passe Google ne nous est jamais transmis.",
+          "p2": "Ces données servent uniquement à créer votre compte MPStar et à vous reconnaître d'une visite à l'autre. Vous pouvez retirer cet accès à tout moment depuis les paramètres de votre compte Google."
+        },
+        "never": {
+          "heading": "Ce que nous ne faisons pas",
+          "p1": "Aucune donnée n'est vendue, louée, ni transmise à des fins publicitaires. Le site ne dépose aucun traceur publicitaire et n'emploie aucun outil de mesure d'audience tiers. Les seuls cookies déposés sont ceux qui maintiennent votre session ouverte."
+        },
+        "hosting": {
+          "heading": "Où vos données sont hébergées",
+          "p1": "Sur un serveur privé loué auprès de Contabo GmbH et hébergé en France. La base de données et les documents ne sont recopiés sur aucun service tiers. Les courriers électroniques partent du serveur de courrier du centre, sans intermédiaire d'envoi.",
+          "p2": "Les deux seuls tiers qui interviennent sont donc Contabo, pour la machine, et Google, si et seulement si vous employez la connexion Google."
+        },
+        "retention": {
+          "heading": "Combien de temps nous les gardons",
+          "li1": "les données de compte et le travail pédagogique : tant que le compte existe, puis jusqu'à sa suppression sur votre demande ;",
+          "li2": "les sessions : jusqu'à leur expiration ou votre déconnexion ;",
+          "li3": "les journaux techniques du serveur : quatorze jours, après quoi ils sont effacés automatiquement."
+        },
+        "rights": {
+          "heading": "Vos droits",
+          "p1": "Conformément à la loi 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, vous disposez d'un droit d'accès, de rectification, d'opposition et de suppression. Adressez votre demande à help@mpstar.ma : nous y répondons dans un délai raisonnable, et la suppression d'un compte entraîne celle des données qui s'y rattachent.",
+          "p2": "Si vous êtes un élève mineur, un parent ou tuteur peut exercer ces droits à votre place."
+        },
+        "changes": {
+          "heading": "Modifications",
+          "p1": "Cette page peut évoluer si le service change. La date de dernière mise à jour figure en tête ; une modification substantielle sera signalée aux titulaires d'un compte par courrier électronique."
+        }
+      }
+    },
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "lead": "Les règles d'usage du site public de MPStar et de son espace de travail.",
+      "updated": "Dernière mise à jour : 30 août 2026",
+      "sections": {
+        "purpose": {
+          "heading": "Objet",
+          "p1": "MPStar met à disposition une bibliothèque de sujets de concours, consultable librement, et un espace de travail réservé aux élèves, professeurs et administrateurs du centre. L'usage du site vaut acceptation des présentes conditions."
+        },
+        "account": {
+          "heading": "Votre compte",
+          "p1": "Un compte est personnel. Vous vous engagez à fournir des informations exactes, à garder vos identifiants confidentiels et à nous signaler tout usage que vous n'auriez pas autorisé. Les comptes d'élèves et de professeurs sont ouverts par le centre ou sur invitation."
+        },
+        "content": {
+          "heading": "Usage des contenus",
+          "p1": "Les énoncés de concours sont des documents publics. Les corrigés, cours, exercices et corrections publiés par le centre sont le fruit de son travail : ils sont mis à votre disposition pour votre préparation personnelle. Leur rediffusion, leur vente ou leur republication, en tout ou partie, requiert l'accord écrit du centre.",
+          "p2": "Si vous estimez qu'un document publié porte atteinte à vos droits, écrivez à help@mpstar.ma : il sera retiré le temps de l'examen de votre demande."
+        },
+        "conduct": {
+          "heading": "Comportement attendu",
+          "p1": "Il est interdit de tenter d'accéder aux comptes ou aux travaux d'autrui, de perturber le fonctionnement du service, d'y déposer un contenu illicite, ou d'en extraire massivement le contenu par des moyens automatisés."
+        },
+        "availability": {
+          "heading": "Disponibilité",
+          "p1": "Le service est fourni en l'état. Le centre s'efforce de le maintenir accessible, mais des interruptions peuvent survenir pour maintenance ou pour une cause qui lui échappe. Aucune disponibilité ininterrompue n'est garantie, et la conservation de vos travaux ne dispense pas d'en garder copie lorsqu'ils comptent pour vous."
+        },
+        "suspension": {
+          "heading": "Suspension",
+          "p1": "Un compte qui contrevient à ces conditions peut être suspendu ou fermé, après avertissement lorsque les circonstances le permettent."
+        },
+        "changes": {
+          "heading": "Modification des conditions",
+          "p1": "Ces conditions peuvent être modifiées. La date de dernière mise à jour figure en tête, et une modification substantielle sera signalée aux titulaires d'un compte."
+        },
+        "law": {
+          "heading": "Droit applicable",
+          "p1": "Les présentes conditions sont régies par le droit marocain. Pour toute question, écrivez à help@mpstar.ma."
+        }
+      }
+    }
+  },
   "org_landing_page": {
     "catalog_eyebrow": "Catalogue",
     "catalog_heading": "Nos cours",

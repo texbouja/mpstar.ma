@@ -140,6 +140,97 @@
       "go_to_primary": "Go to primary workspace"
     }
   },
+  "legal": {
+    "privacy": {
+      "title": "Privacy policy",
+      "lead": "This page describes the data MPStar collects, what it is used for, and how to have it deleted.",
+      "updated": "Last updated: 30 August 2026",
+      "sections": {
+        "controller": {
+          "heading": "Who processes your data",
+          "p1": "MPStar, a preparatory-class centre, is the data controller. The public site and the workspace are run by the centre itself, on its own server. For any question about your data, write to help@mpstar.ma."
+        },
+        "collected": {
+          "heading": "What we collect",
+          "p1": "The exam-paper library can be read without an account. Browsing it creates no record in your name: only the server's technical log notes, as any web server does, the IP address, the page requested and the timestamp.",
+          "p2": "When you open an account, we keep:",
+          "li1": "your name, email address, username, profile picture where there is one, your role (student, teacher, administrator) and your interface language;",
+          "li2": "the IP address and browser used to open the session, to keep it alive and to spot an abnormal sign-in;",
+          "li3": "your coursework: courses followed, class, exercise answers, marks and progress;",
+          "li4": "the messages the service sends you: address verification, invitation, password reset."
+        },
+        "google": {
+          "heading": "Signing in with Google",
+          "p1": "If you choose \"Continue with Google\", Google passes us your name, email address, profile picture and Google account id. The scopes requested are limited to openid, email and profile: no other Google service — mail, calendar, files — is read, and your Google password is never sent to us.",
+          "p2": "This data is used only to create your MPStar account and to recognise you from one visit to the next. You can withdraw that access at any time from your Google account settings."
+        },
+        "never": {
+          "heading": "What we do not do",
+          "p1": "No data is sold, rented, or passed on for advertising. The site sets no advertising tracker and uses no third-party analytics. The only cookies set are those that keep your session open."
+        },
+        "hosting": {
+          "heading": "Where your data is hosted",
+          "p1": "On a private server rented from Contabo GmbH and hosted in France. The database and the documents are copied to no third-party service. Email leaves from the centre's own mail server, with no sending intermediary.",
+          "p2": "The only two third parties involved are therefore Contabo, for the machine, and Google, if and only if you use Google sign-in."
+        },
+        "retention": {
+          "heading": "How long we keep it",
+          "li1": "account data and coursework: as long as the account exists, then until it is deleted at your request;",
+          "li2": "sessions: until they expire or you sign out;",
+          "li3": "the server's technical logs: fourteen days, after which they are erased automatically."
+        },
+        "rights": {
+          "heading": "Your rights",
+          "p1": "Under Moroccan law 09-08 on the protection of individuals with regard to the processing of personal data, you have a right of access, rectification, objection and deletion. Send your request to help@mpstar.ma: we answer within a reasonable time, and deleting an account deletes the data attached to it.",
+          "p2": "If you are a student under 18, a parent or guardian may exercise these rights on your behalf."
+        },
+        "changes": {
+          "heading": "Changes",
+          "p1": "This page may change as the service does. The date of the last update is shown at the top; a substantial change will be notified to account holders by email."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lead": "The rules for using MPStar's public site and its workspace.",
+      "updated": "Last updated: 30 August 2026",
+      "sections": {
+        "purpose": {
+          "heading": "Purpose",
+          "p1": "MPStar provides a library of past exam papers, free to read, and a workspace reserved for the centre's students, teachers and administrators. Using the site means accepting these terms."
+        },
+        "account": {
+          "heading": "Your account",
+          "p1": "An account is personal. You undertake to give accurate information, to keep your credentials confidential, and to tell us about any use you did not authorise. Student and teacher accounts are opened by the centre or by invitation."
+        },
+        "content": {
+          "heading": "Use of the content",
+          "p1": "Exam papers are public documents. The solutions, courses, exercises and corrections published by the centre are its own work: they are made available to you for your personal preparation. Redistributing, selling or republishing them, in whole or in part, requires the centre's written agreement.",
+          "p2": "If you believe a published document infringes your rights, write to help@mpstar.ma: it will be withdrawn while your request is examined."
+        },
+        "conduct": {
+          "heading": "Expected conduct",
+          "p1": "You must not attempt to reach other people's accounts or work, disrupt the service, upload unlawful content, or extract the content in bulk by automated means."
+        },
+        "availability": {
+          "heading": "Availability",
+          "p1": "The service is provided as is. The centre works to keep it available, but interruptions can happen for maintenance or for a cause beyond its control. No uninterrupted availability is guaranteed, and the fact that your work is stored here does not remove the need to keep your own copy of what matters to you."
+        },
+        "suspension": {
+          "heading": "Suspension",
+          "p1": "An account that breaches these terms may be suspended or closed, with a warning first where circumstances allow."
+        },
+        "changes": {
+          "heading": "Changes to these terms",
+          "p1": "These terms may be amended. The date of the last update is shown at the top, and a substantial change will be notified to account holders."
+        },
+        "law": {
+          "heading": "Governing law",
+          "p1": "These terms are governed by Moroccan law. For any question, write to help@mpstar.ma."
+        }
+      }
+    }
+  },
   "org_landing_page": {
     "catalog_eyebrow": "Catalog",
     "catalog_heading": "Our Courses",
