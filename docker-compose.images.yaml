@@ -114,6 +114,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3081
+      # Self-hosted mode. The API reads it for the license gate, Better Auth's
+      # base URL, the single-org guard and student auto-enrolment. The dashboard
+      # is given the same value below: when only one of the two has it, the UI
+      # and the API disagree about which features exist — the API answers with
+      # an empty licence list and the dashboard hides SSO and token-auth.
+      PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       PUBLIC_SERVER_URL: ${PUBLIC_SERVER_URL:-http://localhost:3081}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mpstar}
@@ -133,11 +139,32 @@ services:
       OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:-}
       OBJECT_STORAGE_FORCE_PATH_STYLE: ${OBJECT_STORAGE_FORCE_PATH_STYLE:-true}
       OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL: ${OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL:-}
+      OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION:-}
+      # Bucket names must match the worker's, or a rename in .env would leave
+      # the two services writing to different buckets.
+      OBJECT_STORAGE_BUCKET_VIDEOS: ${OBJECT_STORAGE_BUCKET_VIDEOS:-videos}
+      OBJECT_STORAGE_BUCKET_DOCUMENTS: ${OBJECT_STORAGE_BUCKET_DOCUMENTS:-documents}
+      OBJECT_STORAGE_BUCKET_MEDIA: ${OBJECT_STORAGE_BUCKET_MEDIA:-media}
       # Auth secrets — required. ./mpstar.sh generates them into .env; if you run
       # compose directly, set strong values yourself — the stack refuses to start otherwise.
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
       LICENSE_KEY: ${LICENSE_KEY:-}
+      # Optional licence verification endpoint. Left unset — the default — every
+      # feature is granted locally without a network call; see
+      # apps/api/src/services/license.ts.
+      LICENSE_API_URL: ${LICENSE_API_URL:-}
+      # AI assistant and tutor run inside the API, so the provider keys must
+      # reach this service and not only the worker.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      MOONSHOT_API_KEY: ${MOONSHOT_API_KEY:-}
+      # Lesson video upload is refused unless this is exactly "true"; the guard
+      # lives on the presign route, which is in this service.
+      ALLOW_VIDEO_UPLOAD: ${ALLOW_VIDEO_UPLOAD:-}
+      # Email fallback when SMTP is not used. Read by the API and the worker.
+      ZOHO_TOKEN: ${ZOHO_TOKEN:-}
       UNSPLASH_API_KEY: ${UNSPLASH_API_KEY:-}
       # Upload size limits (megabytes). Unset = built-in defaults — see .env.example.
       UPLOAD_MAX_DOCUMENT_MB: ${UPLOAD_MAX_DOCUMENT_MB:-}
@@ -217,6 +244,10 @@ services:
       SMTP_SENDER: ${SMTP_SENDER:-}
       # Transcription + OpenAI-backed agent runs.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      MOONSHOT_API_KEY: ${MOONSHOT_API_KEY:-}
+      ZOHO_TOKEN: ${ZOHO_TOKEN:-}
     restart: unless-stopped
 
 volumes:
