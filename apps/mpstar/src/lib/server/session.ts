@@ -109,18 +109,3 @@ export async function resolveSession(cookies: Cookies, fetchFn: typeof fetch): P
     return ANONYMOUS;
   }
 }
-
-/**
- * Drops every auth cookie this origin holds.
- *
- * Better Auth's sign-out clears them on the API's own host; the session cookie
- * that matters here was replayed onto this one at sign-in, so it has to be
- * removed here too or the next request still looks signed in.
- */
-export function clearAuthCookies(cookies: Cookies): void {
-  for (const cookie of cookies.getAll()) {
-    if (!isAuthCookie(cookie.name)) continue;
-
-    cookies.delete(cookie.name, { path: '/' });
-  }
-}
