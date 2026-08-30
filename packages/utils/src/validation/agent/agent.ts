@@ -60,19 +60,6 @@ export const ZAgentCreditsBody = z.object({
 
 export type TAgentCreditsBody = z.infer<typeof ZAgentCreditsBody>;
 
-export const ZAgentCreditPurchase = z.object({
-  orgId: z.string().uuid(),
-  triggeredBy: z.string().uuid().optional(),
-  providerOrderId: z.string().min(1),
-  tokens: z.number().int().positive(),
-  quantity: z.number().int().positive(),
-  unitPriceCents: z.number().int().nonnegative(),
-  currency: z.string().default('USD'),
-  payload: z.record(z.string(), z.unknown()).optional()
-});
-
-export type TAgentCreditPurchase = z.infer<typeof ZAgentCreditPurchase>;
-
 // ─── Supported MIME types ────────────────────────────────────────────────────
 
 export const SUPPORTED_UPLOAD_MIME_TYPES = [

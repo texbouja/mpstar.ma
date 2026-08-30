@@ -12,9 +12,7 @@
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import TableOfContentsIcon from '@lucide/svelte/icons/table-of-contents';
   import { t } from '$lib/utils/functions/translations';
-  import { resolve } from '$app/paths';
-  import { currentOrgPath, isFreePlan } from '$lib/utils/store/org';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { isFreePlan } from '$lib/utils/store/org';
   import { ModelPicker } from '@cio/ui/custom/model-picker';
   import type { AgentModelId } from '@cio/utils/agent-models';
   import { AI_AGENT_RUNNING_WARNING_DISMISSED_KEY } from '$features/ai-assistant/utils/constants';
@@ -42,7 +40,6 @@
     onFileSelect: (file: File) => void;
     onRemoveDocument: () => void;
     onSelectModel: (id: AgentModelId) => void;
-    onLockedModelSelect?: (id: AgentModelId) => void;
   }
 
   let {
@@ -61,8 +58,7 @@
     onStop,
     onFileSelect,
     onRemoveDocument,
-    onSelectModel,
-    onLockedModelSelect
+    onSelectModel
   }: Props = $props();
 
   function tutorBlockedMessage(reason: NonNullable<typeof tutorBlocked>): string {
@@ -123,10 +119,6 @@
   });
 
   function handlePaperclipClick() {
-    if ($isFreePlan) {
-      openUpgradeModal();
-      return;
-    }
     fileInputEl?.click();
   }
 
@@ -191,19 +183,9 @@
   <div class="border-t px-3 pt-3 pb-1.5">
     {#if isExhausted}
       <div
-        class="flex flex-col gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+        class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
       >
         <span>{$t('ai_assistant.tokens_exhausted')}</span>
-        {#if $currentOrgPath !== '#'}
-          <Button
-            variant="outline"
-            size="sm"
-            href={`${resolve(`${$currentOrgPath}/settings/ai-credits`)}#buy-tokens`}
-            class="w-full shrink-0 sm:w-auto"
-          >
-            {$t('ai_assistant.tokens_exhausted_buy_more')}
-          </Button>
-        {/if}
       </div>
     {:else}
       {#if isStreaming && !agentRunningWarningDismissed && !isStudent}
@@ -274,12 +256,12 @@
           {/snippet}
 
           {#snippet actions()}
-            {#if !isStudent}
+            {#if !isStudent && !$isFreePlan}
               <button
                 onclick={handlePaperclipClick}
                 disabled={isUploading}
                 class="ui:text-muted-foreground hover:ui:bg-muted shrink-0 rounded-md p-1.5 transition-colors disabled:pointer-events-none disabled:opacity-40"
-                title={$isFreePlan ? $t('ai_assistant.upgrade_to_upload') : $t('ai_assistant.attach_document')}
+                title={$t('ai_assistant.attach_document')}
               >
                 <PaperclipIcon size={16} />
               </button>
@@ -292,13 +274,7 @@
                 <SquareIcon size={12} />
               </Button>
             {:else if !isStudent}
-              <ModelPicker
-                value={selectedModel}
-                disabled={isStreaming}
-                {lockedModelIds}
-                onChange={onSelectModel}
-                onLockedSelect={onLockedModelSelect}
-              />
+              <ModelPicker value={selectedModel} disabled={isStreaming} {lockedModelIds} onChange={onSelectModel} />
             {:else}
               <Button size="sm" onclick={onSend} disabled={!inputValue.trim()} class="shrink-0">
                 {$t('ai_assistant.send')}

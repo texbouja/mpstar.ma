@@ -17,7 +17,6 @@
   import type { OrgTeamMember } from '$lib/utils/types/org';
   import type { OrgStudent, Tutor } from '$features/people/utils/types';
   import { TutorSelectSection, ExistingStudentsSection, BulkEmailSection } from '$features/people/components';
-  import { UpgradeBanner } from '$features/ui';
 
   let tutors = $state<Tutor[]>([]);
   let selectedIds = $state<string[]>([]);
@@ -216,10 +215,6 @@
             onSearchValueChange={handleStudentSearch}
             onAssign={assignExistingStudents}
           />
-
-          {#if $isStudentLimitReached}
-            <UpgradeBanner removeParams={['add']}>{$t(`${INVITE_MODAL}.student_limit_reached`)}</UpgradeBanner>
-          {/if}
 
           <BulkEmailSection onInvite={inviteNewStudents} disabled={$isStudentLimitReached} />
         </div>

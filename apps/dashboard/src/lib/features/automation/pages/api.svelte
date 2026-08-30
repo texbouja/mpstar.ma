@@ -23,7 +23,6 @@
   import * as Tabs from '@cio/ui/base/tabs';
   import { InputField } from '@cio/ui/custom/input-field';
   import { IconButton } from '@cio/ui/custom/icon-button';
-  import { UpgradeBanner } from '$features/ui';
   import CodeIcon from '@lucide/svelte/icons/code';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import KeyIcon from '@lucide/svelte/icons/key';
@@ -83,8 +82,6 @@
 </script>
 
 <Field.Group class="mx-auto w-full space-y-2">
-  <UpgradeBanner visible={!$hasPublicApiAccess}>{$t(upgradeMessageKey)}</UpgradeBanner>
-
   {#if !$isOrgAdmin}
     <Alert.Callout
       variant="information"

@@ -21,7 +21,7 @@ import type { TProfile } from '@cio/db/types';
 import type { TUpdateProfile } from '@cio/utils/validation/account';
 import { env } from '@cio/core/config/env';
 import { getLicenseStatus } from '@api/services/license';
-import { isVideoUploadAllowed } from '@api/utils/video-upload';
+import { getInstanceCapabilities, type InstanceCapabilities } from '@api/utils/instance-capabilities';
 
 export type GetAccountDataResult = {
   profile: TProfile;
@@ -31,10 +31,12 @@ export type GetAccountDataResult = {
    * What this instance permits, as opposed to what this account is licensed
    * for. It rides the account payload because that request already carries
    * `licenseFeatures`, and a second round trip would buy nothing.
+   *
+   * `GET /instance` serves the same object to callers with no session — the
+   * login page, which must decide about Google sign-in before one exists.
+   * Both go through `getInstanceCapabilities`, so they cannot disagree.
    */
-  instance: {
-    allowVideoUpload: boolean;
-  };
+  instance: InstanceCapabilities;
 };
 
 /**
@@ -101,13 +103,13 @@ export async function getAccountData(userId: string): Promise<GetAccountDataResu
     );
   }
 
-  const allowVideoUpload = isVideoUploadAllowed();
+  const instance = getInstanceCapabilities();
 
   return {
     profile,
     organizations,
     licenseFeatures: isSelfHosted ? licenseStatus.features : [],
-    instance: { allowVideoUpload }
+    instance
   };
 }
 

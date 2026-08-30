@@ -9,13 +9,6 @@
   import { resolve } from '$app/paths';
 
   let { data } = $props();
-  let isLoading = $state(false);
-
-  function exportAudience() {
-    isLoading = true;
-    alert('This feature is coming soon');
-    isLoading = false;
-  }
 
   const audienceLength = $derived(data.pagination?.total || 0);
   const atStudentLimit = $derived(audienceLength >= $currentOrgMaxAudience);
@@ -39,9 +32,6 @@
       <Page.Subtitle>{$t('audience.page_subtitle')}</Page.Subtitle>
     </Page.HeaderContent>
     <Page.Action>
-      <Button variant="outline" onclick={exportAudience} disabled={isLoading} loading={isLoading}>
-        {$t('audience.export')}
-      </Button>
       <Button
         variant="secondary"
         disabled={atStudentLimit}

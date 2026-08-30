@@ -403,7 +403,6 @@
       "notifications_tab": "Notifications",
       "organization_tab": "Organization",
       "landing_page_tab": "Landing Page",
-      "billing_tab": "Billing",
       "ai_credits_tab": "AI Credits",
       "ai_tutor_tab": "AI Tutor",
       "integrations_tab": "Integrations",
@@ -412,7 +411,6 @@
       "sso_tab": "SSO",
       "token_auth_tab": "Token Auth",
       "customize_lms_tab": "Customize LMS",
-      "domains_tab": "Domains",
       "teams_tab": "Teams"
     },
     "profile": {
@@ -527,12 +525,6 @@
           "sub_heading": "Personalize Your Organization LMS",
           "body": "Control your students learning experience. You can enable or disable tabs and pages, update LMS banner and in-app comments to your organization requirements",
           "button": "Customize LMS"
-        },
-        "custom_domain": {
-          "heading": "Custom Domain",
-          "sub_heading": "Customise your Domain",
-          "body": "Create a custom URL so your audience can get to your organization easily",
-          "button": "Edit domain"
         },
         "team": {
           "heading": "Team",
@@ -1020,29 +1012,14 @@
       "success_message": "Integration Successful",
       "disconnect": "Disconnect"
     },
-    "billing": {
-      "page_subtitle": "Your plan, billing portal, and how you pay for MPStar.",
-      "sub_title": "Billing details",
-      "manage": "Manage your billing",
-      "active": "You don't have any active billing",
-      "provider": "We use Polar to help manage your billing",
-      "open_billing": "Open billing",
-      "error": "An error occurred while opening billing"
-    },
     "ai_credits": {
       "sub_title": "AI credits",
-      "page_subtitle": "Track AI assistant usage, team consumption, and purchase AI credit packs.",
+      "page_subtitle": "Track AI assistant usage and team consumption.",
       "cost_note": "Credit usage is weighted by model cost. Gemini 3.1 Flash Lite counts as 1 credit unit per token. GPT-5.4 Mini and Kimi K2.6 count as 4× per token. Claude Sonnet 4.6 counts as 11× per token, reflecting its higher API cost.",
       "included": {
         "title": "Your included usage",
         "subtitle": "Monthly AI credits included with your plan.",
         "resets_on": "Resets {date}"
-      },
-      "purchased": {
-        "title": "Purchased usage",
-        "subtitle": "Extra AI credits you bought roll over until used.",
-        "lifetime": "{tokens} credits purchased · ${dollars} spent",
-        "buy_more": "Buy more"
       },
       "chart": {
         "heading": "Usage",
@@ -1059,13 +1036,6 @@
         "favorite_model": "Favorite model",
         "tokens": "Credits",
         "empty": "Nobody on your team has used the AI assistant this month."
-      },
-      "buy_tokens": {
-        "title": "Buy more credits",
-        "description": "Each pack adds 5,000,000 credits for $5 USD. Choose how many packs you need.",
-        "quantity_hint": "packs",
-        "preview": "{quantity} pack(s) · {tokens} credits · ${dollars}",
-        "buy_button": "Buy for ${dollars}"
       }
     }
   },
@@ -1347,19 +1317,6 @@
       "free": "Free",
       "early": "Early Adopter",
       "enterprise": "Enterprise"
-    },
-    "modal": {
-      "heading": "Upgrade Plan",
-      "thanks": "Thank you for your support",
-      "plan": "Your plan comes with cool perks and benefits including access to all future features we release.",
-      "save": "Save 2 months",
-      "close": "Close",
-      "learn": "Learn more",
-      "month": "month",
-      "monthly": "Monthly",
-      "annually": "Annually",
-      "popular": "Popular",
-      "per_org": "Per Organization"
     }
   },
   "widgets": {
@@ -2371,7 +2328,6 @@
                 "try_again": "Please try again",
                 "unsupported_format": "Sorry we video wasn’t uploaded, the file format isn’t supported or something went wrong on the server.",
                 "format": "Upload MP4, MOV and AVI files.",
-                "upgrade": "Upgrade your plan to upload vidoes",
                 "uploading": "Uploading...",
                 "invalid_youtube": "Invalid YouTube link(s)",
                 "invalid_link": "Invalid link(s)",
@@ -2462,7 +2418,6 @@
               "upload_error_message": "Unsupported file format or upload failed",
               "upload_error_try_again": "Please try again with a valid document file",
               "try_again": "Try Again",
-              "upgrade": "Upgrade your plan to upload documents",
               "cancel_upload": "Cancel Upload",
               "upload_cancelled": "Upload cancelled by user",
               "downloading": "Downloading...",
@@ -2643,7 +2598,6 @@
               "question_type_auto_gradable_description": "Scored automatically by the system",
               "question_type_manual_grading": "Manual",
               "question_type_manual_grading_description": "Requires human review to score",
-              "premium_question_type": "Upgrade to use this question type",
               "deleting": "Deleting...",
               "error": "You have some errors",
               "question": "Question",
@@ -3640,7 +3594,6 @@
         "placeholder": "Write your course description here",
         "course_title_placeholder": "Write the course title here",
         "setup_landing_for_link": "Setup landing page to get course link",
-        "coming_soon": "Coming soon",
         "link": "Course Link",
         "generate_link": "Generate new link",
         "open_link": "Open link in new tab",
@@ -3664,9 +3617,6 @@
         "progression_mode_sequential": "Sequential — complete prior items to unlock next",
         "lesson_download": "Lesson download",
         "available": "Let registered students download lessons as PDF.",
-        "course_download": "Course download",
-        "course_avail": "Download a copy of this course.",
-        "download": "Download",
         "allow": "Students can enroll themselves",
         "access": "When off, students can only join through an invite link or by being added from People.",
         "publish": "Publish Course",
@@ -3777,7 +3727,6 @@
   "audience": {
     "title": "Audience",
     "page_subtitle": "See who belongs to your org, who is learning, who is invited, and how to reach them.",
-    "export": "Export",
     "import_users": "Import Users",
     "import_limit_reached": "You've reached your plan's student limit. Upgrade to import more students.",
     "no_audience": "No audience to manage",
@@ -3791,7 +3740,6 @@
     "status_expired": "Expired",
     "status_revoked": "Revoked",
     "date_joined": "Date Joined",
-    "upgrade": "Upgrade your plan to invite more students",
     "select_all": "Select all",
     "selected_count": "{count} selected",
     "assign_courses": "Assign to Courses",
@@ -3981,29 +3929,19 @@
     }
   },
   "upgrade": {
-    "certificate": "Upgrade your plan to generate certificates",
-    "team": "Upgrade your plan to add team members",
-    "domain": "Upgrade your plan to add custom domains",
-    "team_members": "Team members",
-    "back": "Back to Settings",
-    "download_lessons": "Upgrade to download lessons",
-    "download_course": "Upgrade to download course",
     "required": "Upgrade Required",
     "enterprise_required": "This feature requires an Enterprise plan.",
-    "public_api_required": "Upgrade to Early Adopter or Enterprise to access the public API.",
-    "unlock_field": "Upgrade to unlock this setting"
+    "public_api_required": "Upgrade to Early Adopter or Enterprise to access the public API."
   },
   "automation": {
     "title": "Automation",
-    "subtitle": "Connect MCP clients now, with Zapier and the public API following on the same org-scoped key system.",
-    "coming_soon": "Coming soon",
+    "subtitle": "Connect MCP clients now, with the public API on the same org-scoped key system.",
     "permissions": {
       "disabled_title": "Read-only access",
       "disabled_description": "Only organization admins can create, rotate, or revoke automation keys. Teachers can review the setup instructions here."
     },
     "tabs": {
       "mcp": "MCP",
-      "zapier": "Zapier",
       "api": "API"
     },
     "clients": {
@@ -4092,9 +4030,6 @@
         "description": "Use your API key as a Bearer token on every request. Replace the placeholder with a key from above, or paste the secret immediately after you generate one."
       },
       "view_docs": "View Docs"
-    },
-    "zapier": {
-      "page_subtitle": "Automate MPStar with thousands of apps through Zapier. Coming soon."
     }
   },
   "lms_navigation": {
@@ -4162,10 +4097,6 @@
       "deleted": "Token auth removed.",
       "activated": "Token auth enabled.",
       "deactivated": "Token auth disabled."
-    },
-    "ai_credits": {
-      "purchase_success": "AI credit pack added to your balance.",
-      "checkout_failed": "Could not start checkout. Please try again."
     },
     "account": {
       "workspaceCreated": "Workspace created",
@@ -4238,8 +4169,7 @@
       "passed_requires_points": "Passed completion needs at least one point available.",
       "success": "Saved Successfully",
       "submission_updated": "Submission updated to",
-      "error_fetching": "Fetching exercises failed, please reload the page",
-      "draft_restored": "We restored the unsaved changes you left behind"
+      "error_fetching": "Fetching exercises failed, please reload the page"
     },
     "materials": {
       "apology": "We apologise, there was an error saving your lesson.",
@@ -4412,10 +4342,6 @@
     },
     "signup": {
       "disposable": "The email you provided is disposable"
-    },
-    "upgrade": {
-      "generate_fail": "Failed to generate success",
-      "failed": "Failed, please try again later"
     },
     "setup": {
       "info_lesson": "You Need to Create a lesson",
@@ -4676,9 +4602,7 @@
     "upload_error_file_too_large": "File is too large. Maximum size is 5 MB.",
     "upload_error_unsupported_type": "File type not supported. Please upload a PDF, DOCX, PPTX, or ODT file.",
     "upload_error_generic": "Failed to upload document. Please try again.",
-    "upgrade_to_upload": "Upgrade to upload documents",
     "tokens_exhausted": "Monthly AI token limit reached.",
-    "tokens_exhausted_buy_more": "Buy more",
     "chat_history": "Chat History",
     "no_conversations": "No conversations yet",
     "untitled": "Untitled",

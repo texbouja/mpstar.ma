@@ -3,7 +3,6 @@ import type {
   CreateLinkInviteRequest,
   DeleteAudienceMemberRequest,
   DeleteTeamRequest,
-  DomainRequestRequest,
   GetAudienceRequest,
   GetLinkInviteRequest,
   GetOrgPublicCoursesRequest,
@@ -508,34 +507,6 @@ class OrgApi extends BaseApiWithErrors {
       logContext: 'removing team member',
       onSuccess: () => {
         this.getOrgTeam();
-      },
-      onError: (result) => {
-        if (typeof result === 'string') {
-          snackbar.error(result);
-        }
-      }
-    });
-  }
-
-  /**
-   * Sends a domain request (connect, refresh, or remove)
-   * @param action Domain operation action
-   * @param domain Domain name
-   * @returns Domain request response data
-   */
-  async sendDomainRequest(action: 'connect' | 'refresh' | 'remove', domain: string) {
-    return this.execute<DomainRequestRequest>({
-      requestFn: () =>
-        classroomio.domain.$post({
-          json: {
-            action,
-            domain
-          }
-        }),
-      logContext: `processing domain request: ${action}`,
-      onSuccess: () => {
-        this.success = true;
-        this.errors = {};
       },
       onError: (result) => {
         if (typeof result === 'string') {

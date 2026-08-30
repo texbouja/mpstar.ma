@@ -20,7 +20,6 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import CompassIcon from '@lucide/svelte/icons/compass';
   import AwardIcon from '@lucide/svelte/icons/award';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { isFreePlan } from '$lib/utils/store/org';
   import { AI_CHAT_MODEL_STORAGE_KEY } from '$features/ai-assistant/utils/constants';
   import type { TCourseType } from '@cio/db/types';
@@ -66,10 +65,7 @@
   function handleModelChange(model: string) {
     if (!isAgentModelId(model)) return;
 
-    if ($isFreePlan && paidModelIds.includes(model)) {
-      openUpgradeModal();
-      return;
-    }
+    if ($isFreePlan && paidModelIds.includes(model)) return;
 
     selectedModel = model;
 
@@ -78,10 +74,6 @@
     } catch {
       // localStorage unavailable
     }
-  }
-
-  function handleLockedModelSelect() {
-    openUpgradeModal();
   }
 
   $effect(() => {
@@ -117,10 +109,7 @@
 
   async function handleCreate({ prompt, level, model }: { prompt: string; level: string; model?: string }) {
     if (isAgentModelId(model)) {
-      if ($isFreePlan && paidModelIds.includes(model)) {
-        openUpgradeModal();
-        return;
-      }
+      if ($isFreePlan && paidModelIds.includes(model)) return;
 
       handleModelChange(model);
     }
@@ -237,7 +226,6 @@
         ]}
         lockedModelIds={$isFreePlan ? paidModelIds : []}
         onModelChange={handleModelChange}
-        onLockedModelSelect={handleLockedModelSelect}
         onsubmit={handleCreate}
       />
 

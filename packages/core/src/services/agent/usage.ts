@@ -6,7 +6,6 @@ import {
   getMonthlyTokenUsage,
   getOrgCreditBalance,
   insertTokenUsageAndDrainCredits,
-  summarizePurchases,
   upsertCreditBalance
 } from '@cio/db/queries/agent';
 import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
@@ -154,26 +153,6 @@ export interface DailyUsage {
 
 export async function getUsageHistory(orgId: string): Promise<DailyUsage[]> {
   return getDailyTokenUsageHistory(orgId, startOfCurrentMonth());
-}
-
-export interface PurchasedSummary {
-  totalPurchasedTokens: number;
-  totalSpentCents: number;
-  currency: 'USD';
-  currentBalance: number;
-  lastPurchaseAt: string | null;
-}
-
-export async function getPurchasedSummary(orgId: string): Promise<PurchasedSummary> {
-  const [summary, currentBalance] = await Promise.all([summarizePurchases(orgId), getCreditBalance(orgId)]);
-
-  return {
-    totalPurchasedTokens: summary.totalPurchasedTokens,
-    totalSpentCents: summary.totalSpentCents,
-    currency: 'USD',
-    currentBalance,
-    lastPurchaseAt: summary.lastPurchaseAt
-  };
 }
 
 export interface LeaderboardEntry {

@@ -28,7 +28,7 @@
  * `<tenant>/api/auth/oauth-proxy-callback?...` (no /proxy prefix — the
  * plugin only knows Better Auth's basePath, not our Worker convention).
  * The dashboard has its own SvelteKit routes under `/api/*` (e.g.
- * `/api/polar/*`) so we narrow the auth carve-out to `/api/auth/*` only.
+ * `/api/lmz`) so we narrow the auth carve-out to `/api/auth/*` only.
  *
  * The Worker preserves the original Host as X-Forwarded-Host so the
  * dashboard (SvelteKit adapter-node `HOST_HEADER`) and Better Auth see the

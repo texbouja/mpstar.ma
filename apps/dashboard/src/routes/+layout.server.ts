@@ -5,6 +5,8 @@ import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { getBaseMetaTags } from '$lib/utils/functions/metaTags.server';
+import { getInstanceCapabilities } from '$features/app/instance.server';
+import type { InstanceCapabilities } from '$features/app/types';
 import { getOrgSiteInfo } from '$features/app/layout-setup';
 import { getUploadLimits } from '$lib/utils/config/upload-limits';
 import { resolveOrgSiteOgWarmUrl } from '$lib/utils/functions/org-site-og-url';
@@ -21,6 +23,7 @@ interface LoadOutput {
   localeCookie: string;
   locals: App.Locals;
   uploadLimits: UploadLimits;
+  instance: InstanceCapabilities;
 }
 
 export const load = async ({ url, cookies, request, locals }): Promise<LoadOutput> => {
@@ -28,7 +31,7 @@ export const load = async ({ url, cookies, request, locals }): Promise<LoadOutpu
   const debugPlay = cookies.get('debugPlay');
 
   const orgSiteInfoStart = performance.now();
-  const orgSiteInfo = await getOrgSiteInfo(url, cookies);
+  const [orgSiteInfo, instance] = await Promise.all([getOrgSiteInfo(url, cookies), getInstanceCapabilities()]);
   const orgSiteInfoMs = Math.round((performance.now() - orgSiteInfoStart) * 100) / 100;
 
   if (orgSiteInfo.isOrgSite && orgSiteInfo.org?.siteName) {
@@ -55,7 +58,8 @@ export const load = async ({ url, cookies, request, locals }): Promise<LoadOutpu
     serverLang: request.headers?.get('accept-language') || '',
     localeCookie: cookies.get('mpstar_locale') || '',
     locals,
-    uploadLimits: getUploadLimits()
+    uploadLimits: getUploadLimits(),
+    instance
   };
 
   const loadMs = Math.round((performance.now() - loadStart) * 100) / 100;

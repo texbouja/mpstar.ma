@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { AuthUI, SenjaEmbed } from '$features/ui';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   import { SIGNUP_FIELDS } from '$lib/utils/constants/authentication';
   import { t } from '$lib/utils/functions/translations';
   import { authValidation, getConfirmPasswordError, getDisableSubmit } from '$lib/utils/functions/validator';
@@ -54,8 +55,11 @@
   const inviteOnly = $derived(!!org?.settings?.signup?.inviteOnly);
   const signupRestricted = $derived($globalStore.isOrgSite && (org.disableSignup || (inviteOnly && !hasInviteContext)));
 
-  // Hide Google Auth if disabled for org
-  const hideGoogleAuth = $derived(!!($globalStore.isOrgSite && org.disableGoogleAuth));
+  // Hidden when the org turned it off, and when this deployment has no Google
+  // OAuth client configured.
+  const hideGoogleAuth = $derived(
+    !instanceCapabilities.googleAuthEnabled || !!($globalStore.isOrgSite && org.disableGoogleAuth)
+  );
 
   // Check if signup is disabled
   onMount(() => {

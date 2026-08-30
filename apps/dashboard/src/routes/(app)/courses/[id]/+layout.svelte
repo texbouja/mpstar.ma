@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   import { goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { Empty } from '@cio/ui/custom/empty';
@@ -106,7 +107,8 @@
   );
 
   const showContentAskAiBar = $derived(
-    isCourseReady &&
+    instanceCapabilities.aiAssistantEnabled &&
+      isCourseReady &&
       isLessonOrExercisePage &&
       !($isCourseLearnerView && isContentLockedForStudent) &&
       sidePanel.activePanelId !== AI_ASSISTANT_PANEL_ID

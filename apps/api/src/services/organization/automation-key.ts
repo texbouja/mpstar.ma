@@ -30,8 +30,7 @@ const DEFAULT_SCOPES: Record<TOrganizationApiKeyType, TOrganizationApiKeyScope[]
     'course:exercise:read',
     'course:exercise:write'
   ],
-  api: ['public_api:*'],
-  zapier: ['public_api:*']
+  api: ['public_api:*']
 };
 
 function getDefaultLabel(type: TOrganizationApiKeyType) {
@@ -40,12 +39,15 @@ function getDefaultLabel(type: TOrganizationApiKeyType) {
       return 'MCP key';
     case 'api':
       return 'API key';
-    case 'zapier':
-      return 'Zapier key';
   }
 }
 
-function generateOrganizationApiKeySecret(type: TOrganizationApiKeyType) {
+/**
+ * Takes the column's own type rather than the request schema's: rotation reads
+ * the stored value, and the `ORGANIZATION_API_KEY_TYPE` enum still carries the
+ * retired `zapier` member until a migration recreates it. No row uses it.
+ */
+function generateOrganizationApiKeySecret(type: TOrganizationApiKey['type']) {
   return `cio_${type}_${randomBytes(24).toString('base64url')}`;
 }
 

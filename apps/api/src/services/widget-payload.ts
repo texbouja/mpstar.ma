@@ -3,7 +3,8 @@ import { getActiveOrganizationPlan, getOrganizationById } from '@cio/db/queries/
 import { getCourseTagsByCourseIdsForOrganization, getTagGroupsWithTags } from '@cio/db/queries/tag';
 import { listWidgetCourses } from '@cio/db/queries/widget';
 import { PLAN } from '@cio/utils/plans';
-import { EMBED_PUBLIC_BASE_URL, getEmbedBaseUrl, getEmbedPublicUrl, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
+import { EMBED_PUBLIC_BASE_URL, getEmbedBaseUrl, getEmbedPublicUrl } from '@cio/utils/constants';
+import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import {
   buildWidgetPayload as buildWidgetPayloadShared,
   normalizeWidgetConfig,
@@ -18,7 +19,6 @@ import { env } from '@cio/core/config/env';
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const DEFAULT_EMBED_CDN_BASE_URL = EMBED_PUBLIC_BASE_URL;
 const DEFAULT_LOCAL_EMBED_BASE_URL = 'http://localhost:5180';
-const DEFAULT_WIDGET_APP_BASE_URL = 'https://mpstar.ma';
 
 const ALLOWED_CUSTOM_CSS_PROPERTIES = new Set([
   'align-items',
@@ -143,12 +143,16 @@ export function sanitizeCustomCssValue(customCss: string, planName?: string | nu
   return csstree.generate(ast);
 }
 
+/**
+ * Where a widget's course links point.
+ *
+ * Goes through `getDashboardBaseUrl` so the host is the one this deployment
+ * actually serves — `DASHBOARD_ORIGIN` when self-hosted. The previous form
+ * built `<siteName>.sites.mpstar.ma` unconditionally, a tenant zone this
+ * instance does not own and no DNS answers for.
+ */
 export function getCourseBaseUrl(siteName: string, customDomain?: string | null): string {
-  if (customDomain) {
-    return `https://${customDomain}`;
-  }
-
-  return siteName ? `https://${siteName}.${TENANT_ROOT_DOMAIN}` : DEFAULT_WIDGET_APP_BASE_URL;
+  return getDashboardBaseUrl({ siteName, customDomain, isCustomDomainVerified: Boolean(customDomain) });
 }
 
 function resolveEmbedBaseUrl(): string {

@@ -12,7 +12,6 @@
   import { Badge } from '@cio/ui/base/badge';
   import { Input } from '@cio/ui/base/input';
   import { Button } from '@cio/ui/base/button';
-  import { UpgradeBanner } from '$features/ui';
   import * as Field from '@cio/ui/base/field';
   import { Switch } from '@cio/ui/base/switch';
   import ShieldIcon from '@lucide/svelte/icons/shield';
@@ -137,8 +136,6 @@
     return `${window.location.origin}/api/auth/sso/callback/${providerId}`;
   }
 </script>
-
-<UpgradeBanner>{$t('upgrade.enterprise_required')}</UpgradeBanner>
 
 {#if ssoStore.isLoading && !ssoStore.isInitialized}
   <div class="flex justify-center py-10">

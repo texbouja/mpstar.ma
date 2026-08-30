@@ -76,13 +76,6 @@ export type UpdateOrganizationRequest = (typeof classroomio.organization)['$put'
 export type UpdateOrganizationResponse = InferResponseType<UpdateOrganizationRequest>;
 export type UpdateOrganizationSuccess = Extract<UpdateOrganizationResponse, { success: true }>;
 
-// domain request types
-export type DomainRequestRequest = typeof classroomio.domain.$post;
-export type DomainRequestResponse = InferResponseType<DomainRequestRequest>;
-export type DomainRequestSuccess = Extract<DomainRequestResponse, { success: true }>;
-export type DomainRequestData = DomainRequestSuccess['data'];
-export type DomainRequestStatus = DomainRequestData['status'];
-
 // SSO types
 export type GetSsoConfigRequest = (typeof classroomio.organization)['sso']['$get'];
 export type CreateSsoConnectionRequest = (typeof classroomio.organization)['sso']['$post'];

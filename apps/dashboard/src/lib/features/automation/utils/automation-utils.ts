@@ -160,8 +160,6 @@ export function getDefaultAutomationKeyLabel(type: AutomationKeyType) {
       return 'MPStar MCP';
     case 'api':
       return 'MPStar API';
-    case 'zapier':
-      return 'MPStar Zapier';
   }
 }
 
@@ -171,8 +169,6 @@ export function getAutomationKeyTypeLabel(type: AutomationKeyType) {
       return 'MCP';
     case 'api':
       return 'API';
-    case 'zapier':
-      return 'Zapier';
   }
 }
 

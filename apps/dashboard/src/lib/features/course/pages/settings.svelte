@@ -18,7 +18,7 @@
   import { InputField } from '@cio/ui/custom/input-field';
   import { Input } from '@cio/ui/base/input';
   import * as Field from '@cio/ui/base/field';
-  import { UpgradeBanner, UnsavedChanges, UploadWidget, TextEditor, AttentionHighlight } from '$features/ui';
+  import { UnsavedChanges, UploadWidget, TextEditor, AttentionHighlight } from '$features/ui';
   import { Button } from '@cio/ui/base/button';
 
   import { settings } from '$features/course/utils/settings-store';
@@ -41,7 +41,7 @@
   import { uploadImage } from '$lib/utils/services/upload';
   import { copyToClipboard } from '$lib/utils/functions/formatYoutubeVideo';
   import { handleOpenWidget } from '$features/ui/course-landing-page/store';
-  import { currentOrgDomain, currentOrgPath, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrgDomain, currentOrgPath } from '$lib/utils/store/org';
   import { page } from '$app/stores';
   import { ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
 
@@ -51,7 +51,6 @@
 
   let { hasUnsavedChanges = $bindable(false) }: Props = $props();
 
-  let isLoading = $state(false);
   let isGeneratingLink = $state(false);
   let isDeleting = $state(false);
   let openCertificateDeadlineDialog = $state(false);
@@ -117,10 +116,6 @@
   function widgetControl() {
     $handleOpenWidget.open = !$handleOpenWidget.open;
   }
-
-  const downloadCourse = async () => {
-    alert($t('course.navItem.settings.coming_soon'));
-  };
 
   const deleteBannerImage = () => {
     $settings.logo = '';
@@ -921,39 +916,19 @@
     <Field.Legend>{$t('course.navItem.settings.lesson_download')}</Field.Legend>
     <Field.Description>{$t('course.navItem.settings.available')}</Field.Description>
     <Field.Field>
-      {#if $isFreePlan}
-        <UpgradeBanner>{$t('upgrade.download_lessons')}</UpgradeBanner>
-      {:else}
-        <div class="flex items-center space-x-2">
-          <Switch
-            id="lesson-download"
-            checked={$settings.lessonDownload}
-            onCheckedChange={(checked) => {
-              $settings.lessonDownload = checked;
-              hasUnsavedChanges = true;
-            }}
-          />
-          <Label for="lesson-download">
-            {$settings.lessonDownload ? $t('course.navItem.settings.enabled') : $t('course.navItem.settings.disabled')}
-          </Label>
-        </div>
-      {/if}
-    </Field.Field>
-  </Field.Set>
-
-  <Field.Separator />
-
-  <Field.Set>
-    <Field.Legend>{$t('course.navItem.settings.course_download')}</Field.Legend>
-    <Field.Description>{$t('course.navItem.settings.course_avail')}</Field.Description>
-    <Field.Field>
-      {#if $isFreePlan}
-        <UpgradeBanner>{$t('upgrade.download_course')}</UpgradeBanner>
-      {:else}
-        <Button variant="outline" onclick={downloadCourse} disabled={isLoading} loading={isLoading}>
-          {$t('course.navItem.settings.download')}
-        </Button>
-      {/if}
+      <div class="flex items-center space-x-2">
+        <Switch
+          id="lesson-download"
+          checked={$settings.lessonDownload}
+          onCheckedChange={(checked) => {
+            $settings.lessonDownload = checked;
+            hasUnsavedChanges = true;
+          }}
+        />
+        <Label for="lesson-download">
+          {$settings.lessonDownload ? $t('course.navItem.settings.enabled') : $t('course.navItem.settings.disabled')}
+        </Label>
+      </div>
     </Field.Field>
   </Field.Set>
 

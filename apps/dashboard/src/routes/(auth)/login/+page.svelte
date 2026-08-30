@@ -1,5 +1,6 @@
 <script lang="ts">
   import { AuthUI } from '$features/ui';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   import { LOGIN_FIELDS } from '$lib/utils/constants/authentication';
   import { t } from '$lib/utils/functions/translations';
   import { authValidation } from '$lib/utils/functions/validator';
@@ -31,7 +32,12 @@
 
   const redirectUrl = $derived(page.url.searchParams.get('redirect'));
 
-  const hideGoogleAuth = $derived(!!($globalStore.isOrgSite && $currentOrg.disableGoogleAuth));
+  // Hidden when the org turned it off, and when this deployment has no Google
+  // OAuth client configured — a button that opens a broken consent screen is
+  // worse than no button.
+  const hideGoogleAuth = $derived(
+    !instanceCapabilities.googleAuthEnabled || !!($globalStore.isOrgSite && $currentOrg.disableGoogleAuth)
+  );
 
   const ssoState = $derived(discoveryState ?? $authSsoStore.ssoState);
   const orgSupportsSso = $derived($authSsoStore.orgSupportsSso);

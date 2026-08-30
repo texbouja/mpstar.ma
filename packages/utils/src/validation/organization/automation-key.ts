@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ZOrganizationApiKeyType = z.enum(['mcp', 'api', 'zapier']);
+export const ZOrganizationApiKeyType = z.enum(['mcp', 'api']);
 export type TOrganizationApiKeyType = z.infer<typeof ZOrganizationApiKeyType>;
 
 export const ZOrganizationApiKeyScope = z.enum([

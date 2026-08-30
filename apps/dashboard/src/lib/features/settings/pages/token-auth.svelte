@@ -3,7 +3,6 @@
   import { currentOrg, isEnterprisePlan } from '$lib/utils/store/org';
   import { tokenAuthApi } from '$features/org/api/token-auth.svelte';
   import { t } from '$lib/utils/functions/translations';
-  import { UpgradeBanner } from '$features/ui';
   import * as Field from '@cio/ui/base/field';
   import { Button } from '@cio/ui/base/button';
   import { Badge } from '@cio/ui/base/badge';
@@ -66,8 +65,6 @@ async function main() {
 }
 main();`;
 </script>
-
-<UpgradeBanner>{$t('upgrade.enterprise_required')}</UpgradeBanner>
 
 {#if tokenAuthApi.isLoading && tokenAuthApi.tokenAuth === null && !tokenAuthApi.generatedSecret}
   <div class="flex justify-center py-10">

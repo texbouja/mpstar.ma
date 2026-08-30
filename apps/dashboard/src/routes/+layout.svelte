@@ -4,6 +4,7 @@
 
   import { Snackbar } from '$features/ui';
   import { appInitApi } from '$features/app/init.svelte';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   import PendingInviteModal from '$features/lms/components/pending-invite-modal.svelte';
   import { resolveAppOrgParams } from '$features/app/resolve-app-org-params';
   import { setupCloudAnalytics } from '$lib/utils/functions/appSetup';
@@ -25,6 +26,11 @@
   let { data, children } = $props();
 
   setUploadLimitsContext(data.uploadLimits);
+
+  // What this deployment permits — needed before any session exists, so the
+  // login page can decide whether to offer Google sign-in at all. Constant for
+  // the life of the deployment, so one read at startup is enough.
+  instanceCapabilities.syncFromInstance(data.instance);
 
   const metaTags = $derived(merge(data.baseMetaTags, page.data.pageMetaTags));
 

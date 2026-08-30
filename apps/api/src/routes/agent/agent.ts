@@ -11,7 +11,6 @@ import { zValidator } from '@hono/zod-validator';
 import { streamText, stepCountIs, convertToModelMessages } from 'ai';
 import {
   ZAgentChatBody,
-  ZAgentCreditPurchase,
   ZAgentCreditsBody,
   ZAgentGenerateCourseTitleBody,
   ZAgentGenerateTextBody,
@@ -25,7 +24,6 @@ import {
   addCredits,
   enforceTokenBalance,
   getDetailedUsage,
-  getPurchasedSummary,
   getTeamLeaderboard,
   getTokenBalance,
   isOrgOnPaidPlan,
@@ -41,7 +39,6 @@ import {
 } from '@api/services/agent/tutor-usage';
 import { buildStudentAgentTools } from '@api/services/agent/student-tools';
 import { parseAndStoreDocument } from '@cio/core/services/agent/document';
-import { recordCreditPurchase } from '@api/services/agent/credit-purchase';
 import { generateCourseMeta } from '@api/services/agent/title-generation';
 import { generateFieldText } from '@api/services/agent/text-generation';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
@@ -194,16 +191,6 @@ const agentCoreRouter = new Hono()
       return handleError(c, error, 'Failed to upload document');
     }
   })
-  .get('/usage/purchased', authMiddleware, orgMemberMiddleware, async (c) => {
-    try {
-      const orgId = c.req.header('cio-org-id')!;
-      const data = await getPurchasedSummary(orgId);
-
-      return c.json({ success: true, data });
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch purchased summary');
-    }
-  })
   .get('/usage/leaderboard', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
@@ -296,16 +283,6 @@ const agentCoreRouter = new Hono()
       return c.json({ success: true, data: balance });
     } catch (error) {
       return handleError(c, error, 'Failed to purchase credits');
-    }
-  })
-  .post('/credits/purchase', authOrApiKeyMiddleware, zValidator('json', ZAgentCreditPurchase), async (c) => {
-    try {
-      const body = c.req.valid('json');
-      const purchase = await recordCreditPurchase(body);
-
-      return c.json({ success: true, data: purchase });
-    } catch (error) {
-      return handleError(c, error, 'Failed to record credit purchase');
     }
   })
   .post(

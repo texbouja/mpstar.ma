@@ -6,7 +6,6 @@
   import AppLogo from './app-logo.svelte';
   import NavMain from './nav-main.svelte';
   import { SidebarFooterMenu } from '../footer';
-  import UpgradeTrigger from './upgrade-trigger.svelte';
   import SidebarSkeleton from '../sidebar-skeleton.svelte';
 
   const isOrgLoaded = $derived($orgs.length > 0 && $profile.id);
@@ -25,7 +24,6 @@
     </Sidebar.Content>
 
     <Sidebar.Footer class="gap-4!">
-      <UpgradeTrigger />
       <SidebarFooterMenu />
     </Sidebar.Footer>
 

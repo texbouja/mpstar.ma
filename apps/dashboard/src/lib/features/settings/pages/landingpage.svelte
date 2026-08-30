@@ -10,7 +10,6 @@
   import ZapIcon from '@lucide/svelte/icons/zap';
 
   import { currentOrg, currentOrgPath, isFreePlan } from '$lib/utils/store/org';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { t } from '$lib/utils/functions/translations';
   import { user } from '$lib/utils/store/user';
   import { basePath } from '$lib/utils/store/app';
@@ -158,10 +157,7 @@
   const customizeHref = $derived(resolve(`${$currentOrgPath}/settings/landingpage/edit`, {}));
 
   function handleAddTheme(theme: LandingPageTheme) {
-    if ($isFreePlan && isPaidTheme(theme)) {
-      openUpgradeModal();
-      return;
-    }
+    if ($isFreePlan && isPaidTheme(theme)) return;
 
     goto(resolve(`${$currentOrgPath}/settings/landingpage/edit?theme=${theme}`, {}));
   }
@@ -169,10 +165,7 @@
   async function handleApplyTheme(theme: LandingPageTheme) {
     if (!$currentOrg.id) return;
 
-    if ($isFreePlan && isPaidTheme(theme)) {
-      openUpgradeModal();
-      return;
-    }
+    if ($isFreePlan && isPaidTheme(theme)) return;
 
     const updatedLandingPage = normalizeLandingPageSettings({
       ...normalized,
@@ -268,8 +261,7 @@
           <Button
             class="w-full justify-center"
             href={customizeLocked ? undefined : customizeHref}
-            disabled={!$currentOrg.id}
-            onclick={customizeLocked ? () => openUpgradeModal() : undefined}
+            disabled={!$currentOrg.id || customizeLocked}
           >
             {#if customizeLocked}
               <ZapIcon class="size-4" />

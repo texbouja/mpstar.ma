@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Badge } from '@cio/ui/base/badge';
@@ -186,7 +187,7 @@
         url: getNavItemRoute(id, 'ai-tutor'),
         isActive: (path || page.url.pathname) === getNavItemRoute(id, 'ai-tutor'),
         show() {
-          return !isStudent;
+          return !isStudent && instanceCapabilities.aiAssistantEnabled;
         },
         icon: getNavIcon(NAV_IDS.AI_ASSISTANT)
       },

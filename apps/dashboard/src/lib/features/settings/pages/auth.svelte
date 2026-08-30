@@ -5,8 +5,7 @@
   import * as Page from '@cio/ui/base/page';
   import { t } from '$lib/utils/functions/translations';
   import { licenseApi } from '$features/license/api/license.svelte';
-  import { currentOrgPath, isEnterprisePlan } from '$lib/utils/store/org';
-  import { UpgradeBanner } from '$features/ui';
+  import { currentOrgPath } from '$lib/utils/store/org';
 
   import AuthGeneral from '../components/auth-general.svelte';
   import AuthSso from '../components/auth-sso.svelte';
@@ -74,8 +73,6 @@
     authGeneralComponent?.handleDiscard();
   }
 </script>
-
-<UpgradeBanner visible={!$isEnterprisePlan}>{$t('upgrade.enterprise_required')}</UpgradeBanner>
 
 <UnderlineTabs.Root value={currentTab} onValueChange={(e) => handleTabChange(e)}>
   <UnderlineTabs.List class="mb-6">

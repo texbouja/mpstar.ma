@@ -11,8 +11,7 @@ import {
   PeopleIcon,
   SettingsIcon,
   SetupIcon,
-  TagIcon,
-  ZapIcon
+  TagIcon
 } from '@cio/ui/custom/moving-icons';
 
 import type { AccountOrg } from '$features/app/types';
@@ -20,6 +19,7 @@ import BotIcon from '@lucide/svelte/icons/bot';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import type { Component } from 'svelte';
 import { isActive } from '$lib/utils/functions/app';
+import { instanceCapabilities } from '$features/app/capabilities.svelte';
 import type { PlanLimitResource } from '@cio/utils/plans';
 
 export interface NavItem {
@@ -47,6 +47,8 @@ export interface NavItemConfig {
   path: string;
   icon?: Component;
   requiresAdmin?: boolean;
+  /** Hidden unless this deployment has an AI provider key configured. */
+  requiresAiAssistant?: boolean;
   disableWhenNotAdmin?: boolean;
   items?: NavItemConfig[];
   useHashUrl?: boolean; // Use '#' as URL (for collapsible items like settings)
@@ -201,15 +203,6 @@ export const baseNavConfig: NavItemConfig[] = [
     matchPattern: '^/org/[^/]+/api(/.*)?$'
   },
   {
-    group: 'automation',
-    titleKey: 'automation.tabs.zapier',
-    path: '/zapier',
-    icon: ZapIcon,
-    requiresAdmin: true,
-    disableWhenNotAdmin: true,
-    matchPattern: '^/org/[^/]+/zapier(/.*)?$'
-  },
-  {
     titleKey: 'org_navigation.settings',
     path: '/settings',
     icon: SettingsIcon,
@@ -229,12 +222,8 @@ export const baseNavConfig: NavItemConfig[] = [
       {
         titleKey: 'settings.tabs.organization_tab',
         path: '/settings/org',
-        matchPattern: '^/org/[^/]+/settings/(org|customize-lms|domains|teams)(/.*)?$',
+        matchPattern: '^/org/[^/]+/settings/(org|customize-lms|teams)(/.*)?$',
         nestedRoutes: [
-          {
-            path: 'domains',
-            titleKey: 'settings.organization.organization_profile.custom_domain.heading'
-          },
           {
             path: 'teams',
             titleKey: 'settings.organization.organization_profile.team.heading'
@@ -250,16 +239,14 @@ export const baseNavConfig: NavItemConfig[] = [
         path: '/settings/landingpage'
       },
       {
-        titleKey: 'settings.tabs.billing_tab',
-        path: '/settings/billing'
-      },
-      {
         titleKey: 'settings.tabs.ai_credits_tab',
-        path: '/settings/ai-credits'
+        path: '/settings/ai-credits',
+        requiresAiAssistant: true
       },
       {
         titleKey: 'settings.tabs.ai_tutor_tab',
-        path: '/settings/ai-tutor'
+        path: '/settings/ai-tutor',
+        requiresAiAssistant: true
       },
       {
         titleKey: 'settings.tabs.auth_tab',
@@ -274,10 +261,6 @@ export const baseNavConfig: NavItemConfig[] = [
         titleKey: 'settings.tabs.notifications_tab'
       },
       {
-        path: 'billing',
-        titleKey: 'settings.tabs.billing_tab'
-      },
-      {
         path: 'ai-credits',
         titleKey: 'settings.tabs.ai_credits_tab'
       },
@@ -288,10 +271,6 @@ export const baseNavConfig: NavItemConfig[] = [
       {
         path: 'customize-lms',
         titleKey: 'settings.tabs.customize_lms_tab'
-      },
-      {
-        path: 'domains',
-        titleKey: 'settings.tabs.domains_tab'
       },
       {
         path: 'teams',
@@ -331,7 +310,16 @@ export function getOrgNavigationItems(
       continue;
     }
 
-    const visibleSubConfigs = config.items?.filter((sub) => !sub.requiresAdmin || isOrgAdmin) ?? [];
+    // Skip items whose backing this deployment does not have configured.
+    if (config.requiresAiAssistant && !instanceCapabilities.aiAssistantEnabled) {
+      continue;
+    }
+
+    const visibleSubConfigs =
+      config.items?.filter(
+        (sub) =>
+          (!sub.requiresAdmin || isOrgAdmin) && (!sub.requiresAiAssistant || instanceCapabilities.aiAssistantEnabled)
+      ) ?? [];
 
     if (config.items && visibleSubConfigs.length === 0) {
       continue;

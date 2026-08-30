@@ -2,8 +2,7 @@ import { PLAN } from './constants';
 
 export const AUTOMATION_TYPE = {
   MCP: 'mcp',
-  API: 'api',
-  ZAPIER: 'zapier'
+  API: 'api'
 } as const;
 
 export const AUTOMATION_USAGE_CATEGORY = {

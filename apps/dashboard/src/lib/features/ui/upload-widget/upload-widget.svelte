@@ -15,6 +15,7 @@
   import { Button } from '@cio/ui/base/button';
   import UploadCloudIcon from '@lucide/svelte/icons/upload-cloud';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import { instanceCapabilities } from '$features/app/capabilities.svelte';
 
   interface Props {
     imageURL?: string;
@@ -23,10 +24,12 @@
 
   let { imageURL = $bindable(''), onchange }: Props = $props();
 
-  const tabs = [
+  // The Unsplash tab only appears when the instance carries an Unsplash key.
+  // Without one the search answers an error the picker cannot explain.
+  const tabs = $derived([
     { label: 'Upload', value: 'upload' },
-    { label: 'Unsplash', value: 'unsplash' }
-  ];
+    ...(instanceCapabilities.unsplashEnabled ? [{ label: 'Unsplash', value: 'unsplash' }] : [])
+  ]);
 
   // Course cover preview is rendered in a 280×200 frame, so crop uploads to
   // that ratio instead of storing the raw image and letting CSS squeeze it.
@@ -34,7 +37,7 @@
 
   let isUploading = $state(false);
   let isSearching = $state(false);
-  let currentTab = $state(tabs[0].value);
+  let currentTab = $state('upload');
   let searchQuery = $state('');
   let cropperSrc = $state('');
   let unsplashImages: {
@@ -158,47 +161,49 @@
             </ImageCropper.Root>
           </div>
         </UnderlineTabs.Content>
-        <UnderlineTabs.Content value="unsplash">
-          <!-- Your Images content here -->
-          <div class="h-full overflow-y-scroll">
-            <form onsubmit={preventDefault(handleSubmit)} class="mt-1 flex gap-2 pb-3">
-              <InputField className="ml-2 w-[85%]" bind:value={searchQuery} />
-              <Button type="submit" variant="outline" loading={isSearching}>
-                {$t('course.navItem.landing_page.upload_widget.submit')}
-              </Button>
-            </form>
-            {#if unsplashImages && unsplashImages.length > 0}
-              <div class="hide-scrollbar grid max-h-[400px] grid-cols-4 gap-3 px-[10px]">
-                {#each unsplashImages as unsplashImages (unsplashImages.id)}
-                  <div>
-                    <div class="relative aspect-[3/2] overflow-hidden">
-                      <button onclick={() => handleImageClick(unsplashImages.urls.regular)}>
-                        <img
-                          src={unsplashImages.urls.regular}
-                          alt={unsplashImages.alt_description}
-                          class="h-full w-full cursor-pointer rounded-md object-cover hover:opacity-80"
-                        />
-                      </button>
+        {#if instanceCapabilities.unsplashEnabled}
+          <UnderlineTabs.Content value="unsplash">
+            <!-- Your Images content here -->
+            <div class="h-full overflow-y-scroll">
+              <form onsubmit={preventDefault(handleSubmit)} class="mt-1 flex gap-2 pb-3">
+                <InputField className="ml-2 w-[85%]" bind:value={searchQuery} />
+                <Button type="submit" variant="outline" loading={isSearching}>
+                  {$t('course.navItem.landing_page.upload_widget.submit')}
+                </Button>
+              </form>
+              {#if unsplashImages && unsplashImages.length > 0}
+                <div class="hide-scrollbar grid max-h-[400px] grid-cols-4 gap-3 px-[10px]">
+                  {#each unsplashImages as unsplashImages (unsplashImages.id)}
+                    <div>
+                      <div class="relative aspect-[3/2] overflow-hidden">
+                        <button onclick={() => handleImageClick(unsplashImages.urls.regular)}>
+                          <img
+                            src={unsplashImages.urls.regular}
+                            alt={unsplashImages.alt_description}
+                            class="h-full w-full cursor-pointer rounded-md object-cover hover:opacity-80"
+                          />
+                        </button>
+                      </div>
+                      {#if unsplashImages.user.name}
+                        <p class="mt-1 truncate text-center text-xs font-light text-gray-500">
+                          By <a
+                            href={`https://unsplash.com/@${unsplashImages.user.username}`}
+                            target="_blank"
+                            class="hover:text-red-700">{unsplashImages.user.name}</a
+                          >
+                        </p>
+                      {/if}
                     </div>
-                    {#if unsplashImages.user.name}
-                      <p class="mt-1 truncate text-center text-xs font-light text-gray-500">
-                        By <a
-                          href={`https://unsplash.com/@${unsplashImages.user.username}`}
-                          target="_blank"
-                          class="hover:text-red-700">{unsplashImages.user.name}</a
-                        >
-                      </p>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            {:else}
-              <p class="pt-7 text-center">
-                {$t('course.navItem.landing_page.upload_widget.no_images')}
-              </p>
-            {/if}
-          </div>
-        </UnderlineTabs.Content>
+                  {/each}
+                </div>
+              {:else}
+                <p class="pt-7 text-center">
+                  {$t('course.navItem.landing_page.upload_widget.no_images')}
+                </p>
+              {/if}
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
       </UnderlineTabs.Root>
     </div>
   </Dialog.Content>

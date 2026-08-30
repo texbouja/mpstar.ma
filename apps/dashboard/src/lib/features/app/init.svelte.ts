@@ -141,7 +141,7 @@ class AppInitApi extends BaseApi {
     this.data = accountData;
     this.setupStores(params);
     licenseApi.syncFromAccount(accountData.licenseFeatures, get(currentOrg));
-    instanceCapabilities.syncFromAccount(accountData.instance);
+    instanceCapabilities.syncFromInstance(accountData.instance);
     setupAnalyticsBasedOnLicense(
       accountData.profile?.id
         ? { id: accountData.profile.id, email: accountData.profile.email, name: accountData.profile.fullname }
@@ -277,7 +277,7 @@ class AppInitApi extends BaseApi {
 
     this.setOrgStore(params);
     licenseApi.syncFromAccount(this.data.licenseFeatures, get(currentOrg));
-    instanceCapabilities.syncFromAccount(this.data.instance);
+    instanceCapabilities.syncFromInstance(this.data.instance);
   }
 
   /*

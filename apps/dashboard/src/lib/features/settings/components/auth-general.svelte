@@ -8,7 +8,6 @@
   import LockIcon from '@lucide/svelte/icons/lock';
   import { orgApi } from '$features/org/api/org.svelte';
   import * as Alert from '@cio/ui/base/alert';
-  import { UpgradeLock } from '$features/ui';
 
   interface Props {
     hasUnsavedChanges?: boolean;
@@ -115,7 +114,6 @@
         <div class="space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.disable_signup.label')}
-            <UpgradeLock locked={!$isEnterprisePlan} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.disable_signup.description')}
@@ -129,7 +127,6 @@
         <div class="space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.allow_public_signups.label')}
-            <UpgradeLock locked={!$hasBasicAuthSettingsAccess} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.allow_public_signups.description')}
@@ -143,7 +140,6 @@
         <div class="space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.internal_enrollment_only.label')}
-            <UpgradeLock locked={!$hasBasicAuthSettingsAccess} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.internal_enrollment_only.description')}
@@ -156,7 +152,6 @@
         <Field.Field>
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.disable_signup_message.label')}
-            <UpgradeLock locked={!$isEnterprisePlan} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.disable_signup_message.description')}
@@ -177,7 +172,6 @@
         <div class="space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.disable_email_password.label')}
-            <UpgradeLock locked={!$isEnterprisePlan} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.disable_email_password.description')}
@@ -191,7 +185,6 @@
         <div class="space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.auth.general.disable_google_auth.label')}
-            <UpgradeLock locked={!$isEnterprisePlan} />
           </Field.Label>
           <Field.Description>
             {$t('settings.auth.general.disable_google_auth.description')}

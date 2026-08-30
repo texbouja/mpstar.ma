@@ -161,10 +161,6 @@
       "info_lesson": "Vous devez créer une leçon",
       "info_course": "Vous devez créer un cours"
     },
-    "upgrade": {
-      "generate_fail": "N'a pas réussi à générer du succès",
-      "failed": "Échec, veuillez réessayer plus tard"
-    },
     "signup": {
       "disposable": "L'e-mail que vous avez fourni est jetable"
     },
@@ -329,8 +325,7 @@
       "success": "Enregistré avec succès",
       "submission_updated": "Soumission mise à jour pour",
       "error_fetching": "La récupération des exercices a échoué, veuillez recharger la page",
-      "passed_requires_points": "La validation par réussite nécessite au moins un point disponible.",
-      "draft_restored": "Nous avons restauré les modifications non enregistrées que vous aviez laissées"
+      "passed_requires_points": "La validation par réussite nécessite au moins un point disponible."
     },
     "poll": {
       "info": {
@@ -395,10 +390,6 @@
       "created": "Clé d'automatisation créée. Enregistrez-le maintenant car le secret complet n'est affiché qu'une seule fois.",
       "rotated": "Clé d'automatisation tournée. Enregistrez le nouveau secret maintenant car il ne sera plus affiché.",
       "revoked": "Clé d'automatisation révoquée."
-    },
-    "ai_credits": {
-      "purchase_success": "Pack d'AI credits ajouté à votre solde.",
-      "checkout_failed": "Impossible de démarrer le paiement. Veuillez réessayer."
     },
     "public_course": {
       "url_copied": "URL du cours copiée",
@@ -510,17 +501,9 @@
     "exam_papers": "Sujets"
   },
   "upgrade": {
-    "certificate": "Mettez à niveau votre plan pour générer des certificats",
-    "team": "Mettez à niveau votre forfait pour ajouter des membres à l'équipe",
-    "domain": "Mettez à niveau votre forfait pour ajouter des domaines personnalisés",
-    "team_members": "Membres de l'équipe",
-    "back": "Retour aux paramètres",
-    "download_lessons": "Mettre à niveau pour télécharger les leçons",
-    "download_course": "Mettre à niveau pour télécharger le cours",
     "required": "Mise à niveau requise",
     "enterprise_required": "Cette fonctionnalité nécessite un forfait Entreprise.",
-    "public_api_required": "Passez à Early Adopter ou Enterprise pour accéder à l'API publique.",
-    "unlock_field": "Mettez à niveau pour déverrouiller ce paramètre"
+    "public_api_required": "Passez à Early Adopter ou Enterprise pour accéder à l'API publique."
   },
   "analytics": {
     "title": "Analytique",
@@ -652,13 +635,11 @@
   },
   "audience": {
     "title": "Public",
-    "export": "Exporter",
     "no_audience": "Aucune audience à gérer",
     "manage": "Gérez tous vos étudiants ici et restez connecté avec eux",
     "name": "Nom",
     "email": "E-mail",
     "date_joined": "Date d'adhésion",
-    "upgrade": "Améliorez votre forfait pour inviter plus d'étudiants",
     "import_users": "Importer des utilisateurs",
     "search_placeholder": "Rechercher…",
     "status": "Statut",
@@ -784,7 +765,6 @@
         "placeholder": "Écrivez ici la description de votre cours",
         "course_title_placeholder": "Écrivez le titre du cours ici",
         "setup_landing_for_link": "Configurer la page de destination pour obtenir le lien du cours",
-        "coming_soon": "Bientôt disponible",
         "link": "Lien du cours",
         "grading": "Classement",
         "reports": "Rendre les rapports de notation disponibles pour les leçons",
@@ -800,9 +780,6 @@
         "progression_mode_sequential": "Séquentiel — terminer les éléments précédents pour débloquer le suivant",
         "lesson_download": "Téléchargement des leçons",
         "available": "Rendre la leçon disponible en téléchargement en pdf pour les étudiants inscrits",
-        "course_download": "Téléchargement du cours",
-        "course_avail": "Téléchargez une copie de ce cours.",
-        "download": "Télécharger",
         "allow": "Les étudiants peuvent s'inscrire eux-mêmes",
         "access": "Lorsque cette option est désactivée, les étudiants ne peuvent rejoindre le cours que via un lien d'invitation ou en étant ajoutés depuis Personnes.",
         "publish": "Publier un cours",
@@ -1556,8 +1533,7 @@
               "question_type_auto_gradable": "Auto",
               "question_type_auto_gradable_description": "Noté automatiquement par le système",
               "question_type_manual_grading": "Manuel",
-              "question_type_manual_grading_description": "Nécessite une évaluation humaine",
-              "premium_question_type": "Mettre à niveau pour utiliser ce type de question"
+              "question_type_manual_grading_description": "Nécessite une évaluation humaine"
             },
             "delete_confirmation": {
               "title": "Supprimer la question",
@@ -2021,7 +1997,6 @@
               "upload_error_message": "Format de fichier non pris en charge ou échec du téléchargement",
               "upload_error_try_again": "Veuillez réessayer avec un fichier de document valide",
               "try_again": "Réessayez",
-              "upgrade": "Mettez à niveau votre forfait pour télécharger des documents",
               "cancel_upload": "Annuler le téléchargement",
               "upload_cancelled": "Téléchargement annulé par l'utilisateur",
               "downloading": "Téléchargement...",
@@ -2065,7 +2040,6 @@
                 "try_again": "Veuillez réessayer",
                 "unsupported_format": "Désolé, notre vidéo n'a pas été téléchargée, le format de fichier n'est pas pris en charge ou quelque chose s'est mal passé sur le serveur.",
                 "format": "Téléchargez des fichiers MP4, MOV et AVI.",
-                "upgrade": "Mettez à niveau votre forfait pour télécharger des vidéos",
                 "uploading": "Téléchargement...",
                 "invalid_youtube": "Lien(s) YouTube invalide(s)",
                 "invalid_link": "Lien(s) invalide(s)",
@@ -2927,19 +2901,6 @@
     }
   },
   "pricing": {
-    "modal": {
-      "heading": "Plan de mise à niveau",
-      "thanks": "Merci pour votre soutien",
-      "plan": "Votre forfait s'accompagne d'avantages et d'avantages intéressants, notamment l'accès à toutes les futures fonctionnalités que nous publierons.",
-      "save": "Économisez 2 mois",
-      "close": "Fermer",
-      "learn": "En savoir plus",
-      "month": "mois",
-      "monthly": "Mensuel",
-      "annually": "Annuellement",
-      "popular": "Populaire",
-      "per_org": "Par organisation"
-    },
     "plan_names": {
       "free": "Gratuit",
       "early": "Adopteur précoce",
@@ -3120,15 +3081,6 @@
   },
   "settings": {
     "heading": "Paramètres",
-    "billing": {
-      "sub_title": "Détails de facturation",
-      "manage": "Gérez votre facturation",
-      "active": "Vous n'avez aucune facturation active",
-      "provider": "Nous utilisons Polar pour vous aider à gérer votre facturation",
-      "open_billing": "Facturation ouverte",
-      "error": "Une erreur s'est produite lors de l'ouverture de la facturation",
-      "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de MPStar."
-    },
     "integrations": {
       "heading": "Telegram",
       "sub_heading": "Connectez votre compte à Telegram pour être informé de tout changement dans l'application.",
@@ -3488,12 +3440,6 @@
           "body": "Ajoutez des coéquipiers à votre organisation afin que vous puissiez tous les deux collaborer sur des projets.",
           "button": "Gérer l'équipe"
         },
-        "custom_domain": {
-          "heading": "Domaine personnalisé",
-          "sub_heading": "Personnalisez votre domaine",
-          "body": "Créez une URL personnalisée pour que votre public puisse accéder facilement à votre organisation",
-          "button": "Modifier le domaine"
-        },
         "customize_lms": {
           "heading": "Personnaliser le LMS",
           "sub_heading": "Personnalisez le LMS de votre organisation",
@@ -3536,14 +3482,12 @@
       "profile_tab": "Profil",
       "organization_tab": "Organisation",
       "landing_page_tab": "Page de destination",
-      "billing_tab": "Facturation",
       "integrations_tab": "Intégrations",
       "language_tab": "Langue",
       "auth_tab": "Authentification",
       "sso_tab": "SSO",
       "token_auth_tab": "Authentification par jeton",
       "customize_lms_tab": "Personnaliser le LMS",
-      "domains_tab": "Domaines",
       "teams_tab": "Équipes",
       "ai_credits_tab": "Crédits IA",
       "ai_tutor_tab": "Tuteur IA",
@@ -3685,18 +3629,12 @@
     },
     "ai_credits": {
       "sub_title": "Crédits IA",
-      "page_subtitle": "Suivez l'utilisation de l'assistant IA, la consommation de l'équipe et achetez des packs d'AI credits.",
+      "page_subtitle": "Suivez l'utilisation de l'assistant IA et la consommation de l'équipe.",
       "cost_note": "L'utilisation des crédits est pondérée selon le coût du modèle. Gemini 3.1 Flash Lite compte pour 1 unité de crédit par jeton. GPT-5.4 Mini et Kimi K2.6 comptent pour 4× par jeton. Claude Sonnet 4.6 compte pour 11× par jeton, reflétant son coût API plus élevé.",
       "included": {
         "title": "Votre utilisation incluse",
         "subtitle": "AI credits mensuels inclus avec votre forfait.",
         "resets_on": "Réinitialise {date}"
-      },
-      "purchased": {
-        "title": "Utilisation achetée",
-        "subtitle": "Les AI credits supplémentaires que vous avez achetés sont reportés jusqu'à utilisation.",
-        "lifetime": "{tokens} credits achetés · ${dollars} dépensés",
-        "buy_more": "Acheter plus"
       },
       "chart": {
         "heading": "Utilisation",
@@ -3713,13 +3651,6 @@
         "favorite_model": "Modèle préféré",
         "tokens": "Crédits",
         "empty": "Personne dans votre équipe n'a utilisé l'assistant IA ce mois-ci."
-      },
-      "buy_tokens": {
-        "title": "Acheter plus de credits",
-        "description": "Chaque pack ajoute 5,000,000 credits pour $5 USD. Choisissez le nombre de packs dont vous avez besoin.",
-        "quantity_hint": "packs",
-        "preview": "{quantity} pack(s) · {tokens} crédits · ${dollars}",
-        "buy_button": "Acheter pour ${dollars}"
       }
     },
     "notifications": {
@@ -4078,8 +4009,7 @@
   },
   "automation": {
     "title": "Automatisation",
-    "subtitle": "Connectez les clients MCP maintenant, avec Zapier et l'API publique qui suivent sur le même système de clés à l'échelle de l'organisation.",
-    "coming_soon": "Bientôt disponible",
+    "subtitle": "Connectez les clients MCP maintenant, avec l'API publique sur le même système de clés à l'échelle de l'organisation.",
     "mcp": {
       "setup": {
         "title": "Configuration du client",
@@ -4169,15 +4099,11 @@
     },
     "tabs": {
       "mcp": "MCP",
-      "zapier": "Zapier",
       "api": "API"
     },
     "permissions": {
       "disabled_title": "Accès en lecture seule",
       "disabled_description": "Seuls les administrateurs de l'organisation peuvent créer, alterner ou révoquer des clés d'automatisation. Les enseignants peuvent consulter les instructions de configuration ici."
-    },
-    "zapier": {
-      "page_subtitle": "Automatisez MPStar avec des milliers d'applications via Zapier. Bientôt disponible."
     }
   },
   "ai_assistant": {
@@ -4185,9 +4111,7 @@
     "input_placeholder": "Demandez à l'assistant IA...",
     "quote_lesson_note": "Citer dans l'assistant",
     "attach_document": "Joindre un document (PDF, DOCX, PPTX)",
-    "upgrade_to_upload": "Mise à niveau pour télécharger des documents",
     "tokens_exhausted": "Limite mensuelle de jetons IA atteinte.",
-    "tokens_exhausted_buy_more": "Acheter plus",
     "chat_history": "Historique des discussions",
     "no_conversations": "Aucune conversation pour l'instant",
     "untitled": "Sans titre",
