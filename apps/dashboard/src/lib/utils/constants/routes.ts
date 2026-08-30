@@ -7,6 +7,8 @@ export const ROUTE = {
   PAGES: '/pages',
   COURSE: '/course',
   EXAM_PAPERS: '/sujets',
+  PRIVACY: '/confidentialite',
+  TERMS: '/conditions',
   LOGIN: '/login',
   SIGN_UP: '/signup',
   INVITE: '/invite',
@@ -37,6 +39,11 @@ export const PUBLIC_ROUTES = [
   // statement without an account, and the list is what search engines index.
   `^${ROUTE.EXAM_PAPERS}/?$`,
   `^${ROUTE.EXAM_PAPERS}/[^/]+/?$`,
+  // Legal pages have to be readable before signing up, and Google's OAuth
+  // verification fetches them itself: behind the guard they answer with a
+  // redirect to /login, which fails the check.
+  `^${ROUTE.PRIVACY}/?$`,
+  `^${ROUTE.TERMS}/?$`,
   '/404',
   `^${ROUTE.VERIFY_EMAIL_ERROR}$`,
   ROUTE.AUTH_FAILED,
