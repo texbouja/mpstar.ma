@@ -187,7 +187,18 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3082
-      ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3082}
+      # Two hosts answer here: the apex and app. — so the origin cannot be a
+      # constant. A fixed ORIGIN makes SvelteKit read every form POST from the
+      # other host as cross-site and reject it, and sends its redirects to the
+      # wrong one. adapter-node derives the origin per request instead, from the
+      # Host nginx forwards verbatim and the scheme in X-Forwarded-Proto (both
+      # set in snippets/proxy-common.conf).
+      #
+      # Set DASHBOARD_ORIGIN_FIXED only to pin it — running this image locally
+      # over plain http with no proxy in front, for instance.
+      ORIGIN: ${DASHBOARD_ORIGIN_FIXED:-}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: host
       PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       PRIVATE_SERVER_URL: ${PRIVATE_SERVER_URL:-http://api:3081}
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
