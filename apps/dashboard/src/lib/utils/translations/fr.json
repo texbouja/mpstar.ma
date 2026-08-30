@@ -8,6 +8,27 @@
     "discard": "Abandonner les modifications",
     "save_changes": "Enregistrer les modifications"
   },
+  "org_landing_page": {
+    "catalog_eyebrow": "Catalogue",
+    "catalog_heading": "Nos cours",
+    "catalog_description": "Les cours actuellement ouverts aux inscriptions.",
+    "browse_courses": "Voir plus de cours",
+    "enroll": "S'inscrire",
+    "free": "Gratuit",
+    "featured": "À la une",
+    "filter_all": "Tous",
+    "start_course": "Commencer ce cours",
+    "learn_more": "En savoir plus",
+    "resources_eyebrow": "Ressources",
+    "embed_eyebrow": "Intégration",
+    "callout_eyebrow": "Pour commencer",
+    "lessons_one": "1 leçon",
+    "lessons_other": "{count} leçons",
+    "exercises_one": "1 exercice",
+    "exercises_other": "{count} exercices",
+    "enrolled_one": "1 inscrit",
+    "enrolled_other": "{count} inscrits"
+  },
   "validations": {
     "generic": {
       "invalid_type": "Type non valide{expected, select, undefined{} other{. Expected {expected}}}{received, select, undefined{} other{ (received {received})}}",

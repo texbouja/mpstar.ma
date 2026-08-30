@@ -697,8 +697,39 @@ export function mapPublicCoursesToLandingPageCourses(courses: OrgPublicCourses):
   });
 }
 
+/**
+ * The copy the landing-page templates would otherwise fall back to.
+ *
+ * `packages/ui` owns no copy: every template reads `labels?.x ?? 'English
+ * default'`, so a label the host does not pass renders in English whatever the
+ * visitor's locale. Only the two empty-catalog strings were passed, which is
+ * why a French visitor met "Our Courses" on the home page.
+ *
+ * Everything declared in `OrgLandingPageLabels` is supplied here, so adding a
+ * theme cannot reintroduce an English string, and switching theme cannot change
+ * the language.
+ */
 export function buildOrgLandingPageLabels(): OrgLandingPageProps['labels'] {
+  const countLabel = (key: string, count: number) =>
+    t.get(`org_landing_page.${key}_${count === 1 ? 'one' : 'other'}`, { count });
+
   return {
+    catalogEyebrow: t.get('org_landing_page.catalog_eyebrow'),
+    catalogHeading: t.get('org_landing_page.catalog_heading'),
+    catalogDescription: t.get('org_landing_page.catalog_description'),
+    browseCoursesLabel: t.get('org_landing_page.browse_courses'),
+    enrollLabel: t.get('org_landing_page.enroll'),
+    freeLabel: t.get('org_landing_page.free'),
+    featuredLabel: t.get('org_landing_page.featured'),
+    filterAllLabel: t.get('org_landing_page.filter_all'),
+    startCourseLabel: t.get('org_landing_page.start_course'),
+    learnMoreLabel: t.get('org_landing_page.learn_more'),
+    resourcesEyebrow: t.get('org_landing_page.resources_eyebrow'),
+    embedEyebrow: t.get('org_landing_page.embed_eyebrow'),
+    calloutEyebrow: t.get('org_landing_page.callout_eyebrow'),
+    lessonsLabel: (count: number) => countLabel('lessons', count),
+    exercisesLabel: (count: number) => countLabel('exercises', count),
+    enrolledLabel: (count: number) => countLabel('enrolled', count),
     catalogEmptyTitle: t.get('public_courses.catalog_empty.title'),
     catalogEmptyDescription: t.get('public_courses.catalog_empty.description')
   };

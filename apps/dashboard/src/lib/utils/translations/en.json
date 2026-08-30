@@ -140,6 +140,27 @@
       "go_to_primary": "Go to primary workspace"
     }
   },
+  "org_landing_page": {
+    "catalog_eyebrow": "Catalog",
+    "catalog_heading": "Our Courses",
+    "catalog_description": "Courses currently open for enrolment.",
+    "browse_courses": "View more courses",
+    "enroll": "Enroll",
+    "free": "Free",
+    "featured": "Featured",
+    "filter_all": "All",
+    "start_course": "Start this course",
+    "learn_more": "Learn more",
+    "resources_eyebrow": "Resources",
+    "embed_eyebrow": "Embed",
+    "callout_eyebrow": "Get started",
+    "lessons_one": "1 lesson",
+    "lessons_other": "{count} lessons",
+    "exercises_one": "1 exercise",
+    "exercises_other": "{count} exercises",
+    "enrolled_one": "1 enrolled",
+    "enrolled_other": "{count} enrolled"
+  },
   "verify_email_modal": {
     "heading": "Verify your Email",
     "sent_verification": "We've sent a verification email to",
