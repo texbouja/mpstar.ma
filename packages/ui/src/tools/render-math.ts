@@ -22,3 +22,29 @@ export function renderMathInElement(root: ParentNode): void {
     mathNode.dataset.mathRendered = 'true';
   }
 }
+
+/**
+ * The same pass, applied to an HTML string instead of to live DOM.
+ *
+ * `SafeHtmlContent` emits its segments straight into `{@html}` and owns no
+ * wrapping element, so there is no node to hand `renderMathInElement`. Adding
+ * one is not free: `prose` styles the first and last child of the content
+ * directly, and a wrapper — `display: contents` included — takes their place
+ * and shifts the spacing. Typesetting inside a detached `<template>` and
+ * re-serialising sidesteps that: nothing new reaches the markup.
+ *
+ * The `data-math-rendered` marker survives serialisation, so a second pass over
+ * the same content skips these nodes instead of typesetting them twice —
+ * `HTMLRender` still runs one of its own for the children it wraps that are not
+ * `SafeHtmlContent`.
+ *
+ * Browser-only: it needs `document`.
+ */
+export function renderMathInHtml(html: string): string {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+
+  renderMathInElement(template.content);
+
+  return template.innerHTML;
+}
