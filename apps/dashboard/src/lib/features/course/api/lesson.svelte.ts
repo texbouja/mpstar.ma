@@ -456,11 +456,9 @@ export class LessonApi extends BaseApiWithErrors {
           this.errors = {};
         }
       },
-      onError: (result) => {
+      onError: () => {
         this.commentsByLessonId[lessonId].isLoading = false;
-        if (typeof result === 'string') {
-          snackbar.error('snackbar.lessons.comment_fetch_failed');
-        }
+        snackbar.error('snackbar.lessons.comment_fetch_failed');
       }
     });
   }
@@ -496,11 +494,9 @@ export class LessonApi extends BaseApiWithErrors {
           this.errors = {};
         }
       },
-      onError: (result) => {
+      onError: () => {
         commentState.isLoading = false;
-        if (typeof result === 'string') {
-          snackbar.error('snackbar.lessons.load_more_comments_failed');
-        }
+        snackbar.error('snackbar.lessons.load_more_comments_failed');
       }
     });
   }
@@ -538,11 +534,7 @@ export class LessonApi extends BaseApiWithErrors {
             this.commentsByLessonId[lessonId].totalCount++;
           }
         },
-        onError: (result) => {
-          if (typeof result === 'string') {
-            snackbar.error('snackbar.lessons.comment_add_failed');
-          }
-        }
+        onError: () => snackbar.error('snackbar.lessons.comment_add_failed')
       });
     } finally {
       this.isCommenting = false;
@@ -583,11 +575,7 @@ export class LessonApi extends BaseApiWithErrors {
             this.errors = {};
           }
         },
-        onError: (result) => {
-          if (typeof result === 'string') {
-            snackbar.error('snackbar.lessons.comment_update_failed');
-          }
-        }
+        onError: () => snackbar.error('snackbar.lessons.comment_update_failed')
       });
     } finally {
       this.isUpdatingComment = false;
@@ -618,11 +606,7 @@ export class LessonApi extends BaseApiWithErrors {
           this.errors = {};
         }
       },
-      onError: (result) => {
-        if (typeof result === 'string') {
-          snackbar.error('snackbar.lessons.comment_delete_failed');
-        }
-      }
+      onError: () => snackbar.error('snackbar.lessons.comment_delete_failed')
     });
   }
 

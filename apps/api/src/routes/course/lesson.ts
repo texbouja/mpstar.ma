@@ -38,6 +38,7 @@ import {
   listLessonResourcesService
 } from '@api/services/lesson/resource';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { resolveCourseGroupMemberId } from '@cio/core/services/course/membership';
 import { evaluateCourseCertification } from '@api/services/course/completion';
 import { ContentType } from '@cio/utils/constants';
 
@@ -48,7 +49,6 @@ import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { notifyCourseSessionUpdateService } from '@api/services/course/notify-session';
 import { generateLessonPdf } from '@api/utils/lesson';
-import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import { handleError } from '@api/utils/errors';
 import { lessonLanguageRouter } from '@api/routes/course/lesson-language';
 import { zValidator } from '@hono/zod-validator';
@@ -240,7 +240,7 @@ export const lessonRouter = new Hono()
         const { lessonId } = c.req.valid('param');
         const { comment } = c.req.valid('json');
 
-        const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, user.id);
+        const groupMemberId = await resolveCourseGroupMemberId(courseId, user.id, user.email);
         if (!groupMemberId) {
           return c.json({ success: false, error: 'User is not a member of this course' }, 403);
         }
