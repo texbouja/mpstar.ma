@@ -29,6 +29,38 @@ function readBackendPorts(): Set<number> {
   return ports;
 }
 
+/** Hosts (`hostname[:port]`) that only answer inside the private network. */
+function readBackendHosts(): Set<string> {
+  const hosts = new Set<string>();
+  const privateServerUrl = process.env.PRIVATE_SERVER_URL?.trim();
+
+  if (!privateServerUrl) {
+    return hosts;
+  }
+
+  try {
+    hosts.add(new URL(privateServerUrl).host);
+  } catch {
+    // Ignore malformed env values.
+  }
+
+  return hosts;
+}
+
+/**
+ * Whether a location points at the API's internal upstream instead of
+ * somewhere the browser can actually go. That happens when no
+ * `X-Forwarded-Host` reached us at sign-in time, so the plugin built the
+ * callback from the upstream request URL.
+ */
+function isInternalUpstreamTarget(target: URL): boolean {
+  if (target.port && readBackendPorts().has(Number(target.port))) {
+    return true;
+  }
+
+  return readBackendHosts().has(target.host);
+}
+
 /** Strip a backend/API port when it appears on a browser-facing host header. */
 export function stripBackendPortFromHost(host: string): string {
   const [hostname, portValue] = host.includes(':') ? host.split(':', 2) : [host, ''];
@@ -100,7 +132,16 @@ export function shouldRewriteOAuthProxyCallbackLocation(location: string, browse
     const target = new URL(location);
     const origin = new URL(browserOrigin.endsWith('/') ? browserOrigin : `${browserOrigin}/`);
 
-    return target.host !== origin.host || target.protocol !== origin.protocol;
+    if (target.host === origin.host && target.protocol === origin.protocol) {
+      return false;
+    }
+
+    // Another public host is the plugin doing its job: it hands the session
+    // back to the host the visitor signed in from, which is deliberately not
+    // the host serving this callback. Forcing it onto the current host would
+    // set the cookies on the wrong origin and sign the visitor out silently.
+    // Only repair a location the browser cannot reach at all.
+    return isInternalUpstreamTarget(target);
   } catch {
     return false;
   }

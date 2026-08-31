@@ -75,6 +75,8 @@ describe('resolveOAuthBrowserOrigin', () => {
 
 describe('rewriteOAuthProxyCallbackLocation', () => {
   it('rewrites backend host to the public dashboard origin', () => {
+    process.env.PRIVATE_SERVER_URL = 'http://cio-api-vymh:10000';
+
     const location =
       'https://my.fastlearner.io:10000/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmy.fastlearner.io%2Fcourse%2Ffoo%2Fenroll&token=abc';
 
@@ -82,5 +84,35 @@ describe('rewriteOAuthProxyCallbackLocation', () => {
     expect(rewriteOAuthProxyCallbackLocation(location, 'https://my.fastlearner.io')).toBe(
       'https://my.fastlearner.io/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmy.fastlearner.io%2Fcourse%2Ffoo%2Fenroll&token=abc'
     );
+  });
+
+  it('rewrites a location built from the internal upstream origin', () => {
+    process.env.PRIVATE_SERVER_URL = 'http://api:3081';
+
+    const location = 'http://api:3081/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmpstar.ma&token=abc';
+
+    expect(shouldRewriteOAuthProxyCallbackLocation(location, 'https://app.mpstar.ma')).toBe(true);
+    expect(rewriteOAuthProxyCallbackLocation(location, 'https://app.mpstar.ma')).toBe(
+      'https://app.mpstar.ma/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmpstar.ma&token=abc'
+    );
+  });
+
+  it('leaves the handoff to another public host alone', () => {
+    process.env.PRIVATE_SERVER_URL = 'http://api:3081';
+
+    // The provider calls back on the admin host while the visitor signed in on
+    // the apex. Forcing this onto the admin host sets the session cookies on
+    // the wrong origin and drops the visitor back signed out.
+    const location = 'https://mpstar.ma/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmpstar.ma&token=abc';
+
+    expect(shouldRewriteOAuthProxyCallbackLocation(location, 'https://app.mpstar.ma')).toBe(false);
+  });
+
+  it('leaves a location that already matches the browser origin alone', () => {
+    process.env.PRIVATE_SERVER_URL = 'http://api:3081';
+
+    const location = 'https://mpstar.ma/api/auth/oauth-proxy-callback?callbackURL=https%3A%2F%2Fmpstar.ma&token=abc';
+
+    expect(shouldRewriteOAuthProxyCallbackLocation(location, 'https://mpstar.ma')).toBe(false);
   });
 });
