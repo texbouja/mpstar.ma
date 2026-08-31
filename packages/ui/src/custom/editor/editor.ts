@@ -13,11 +13,10 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Table, TableCell, TableRow, TableHeader } from './extensions/table';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
-import MathMatics from '@tiptap/extension-mathematics';
 
 import AutoJoiner from 'tiptap-extension-auto-joiner';
 import 'katex/dist/katex.min.css';
-import { InlineMathReplacer } from './extensions/InlineMathReplacer';
+import { BlockMathLatex, InlineMathLatex } from './extensions/math';
 
 export default (
   element?: HTMLElement,
@@ -78,22 +77,19 @@ export default (
         nested: true
       }),
       SearchAndReplace,
-      InlineMathReplacer,
-      MathMatics.configure({
-        blockOptions: {
-          onClick: (node, pos) => {
-            const newCalculation = prompt('Enter new calculation:', node.attrs.latex);
-            if (newCalculation) {
-              editor.chain().setNodeSelection(pos).updateBlockMath({ latex: newCalculation }).focus().run();
-            }
+      BlockMathLatex.configure({
+        onClick: (node, pos) => {
+          const newCalculation = prompt('Enter new calculation:', node.attrs.latex);
+          if (newCalculation) {
+            editor.chain().setNodeSelection(pos).updateBlockMath({ latex: newCalculation }).focus().run();
           }
-        },
-        inlineOptions: {
-          onClick: (node, pos) => {
-            const newCalculation = prompt('Enter new calculation:', node.attrs.latex);
-            if (newCalculation) {
-              editor.chain().setNodeSelection(pos).updateInlineMath({ latex: newCalculation }).focus().run();
-            }
+        }
+      }),
+      InlineMathLatex.configure({
+        onClick: (node, pos) => {
+          const newCalculation = prompt('Enter new calculation:', node.attrs.latex);
+          if (newCalculation) {
+            editor.chain().setNodeSelection(pos).updateInlineMath({ latex: newCalculation }).focus().run();
           }
         }
       }),
