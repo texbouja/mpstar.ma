@@ -23,17 +23,19 @@ import { syncProfileEmailVerificationFromAuthUser } from './queries/auth/profile
 export { mintLoginLinkToken } from './auth/login-link';
 
 /**
- * Cloud (multi-tenant) only. Routes OAuth/SSO callbacks to the canonical
- * production URL while completing the flow on whichever tenant host the
- * user signed in from (<org>.sites.mpstar.ma or a BYOD domain).
+ * Keeps the OAuth/SSO callback on the single URL registered with the provider,
+ * then hands the session back to whichever host the visitor signed in from:
+ * a tenant subdomain, a BYOD domain, or the public apex.
  *
- * Self-hosted instances proxy browser auth through the dashboard origin, so
- * the OAuth proxy plugin is only needed for cloud tenant/BYOD domains.
+ * Self-hosted needs this too, now that one dashboard answers on both the
+ * public apex and the admin subdomain. Without it every social sign-in ends on
+ * `DASHBOARD_ORIGIN`, and because the session cookie is host-only, the other
+ * host still shows a signed-out visitor.
+ *
+ * The plugin stands down when the browser host already matches
+ * `productionURL`, so a single-host install behaves exactly as before.
  */
 function buildOAuthProxyPlugin() {
-  if (process.env.PUBLIC_IS_SELFHOSTED === 'true') {
-    return [];
-  }
   return [oAuthProxy({ productionURL: CONSTANTS.BASE_URL })];
 }
 
