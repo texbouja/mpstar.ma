@@ -65,7 +65,14 @@ export const createProfileHook = async (user: User, _request?: Request) => {
   const emailMatch = user.email?.match(/^([^@]+)@/);
   const emailPrefix = emailMatch ? emailMatch[1] : 'user';
   const username = `${emailPrefix}${new Date().getTime()}`;
-  const fullname = emailPrefix;
+
+  // OAuth providers hand us the person's real name, and `fullname` is what the
+  // greeting and the sidebar show. Falling straight back to the email prefix
+  // threw that away and greeted people by the left half of their address. The
+  // email signup form has no name field and derives `name` from the address
+  // itself, so preferring it never makes that path worse.
+  const providerName = user.name?.trim();
+  const fullname = providerName || emailPrefix;
 
   try {
     const newProfile = await db.insert(schema.profile).values({
