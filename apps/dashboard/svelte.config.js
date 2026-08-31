@@ -9,7 +9,59 @@ const IS_CLOUDFLARE = process.env.CI_ENVIRONMENT === 'cloudflare';
 
 const adapterCloudflare = IS_CLOUDFLARE ? (await import('@sveltejs/adapter-cloudflare')).default : null;
 const isSelfHosted = process.env.PUBLIC_IS_SELFHOSTED === 'true';
-const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
+const serverUrl = process.env.PUBLIC_SERVER_URL ?? '';
+const csp = getCspDomains(isSelfHosted, serverUrl);
+
+/**
+ * The dev API (`3002`) and the dev object storage (`9000`), which the CSP baked
+ * into the build has to allow while `pnpm dashboard:dev` runs — SvelteKit applies
+ * these directives in development too.
+ *
+ * A build whose API is not on localhost is not a development build, so shipping
+ * those origins there only advertises, in a policy served to the public, two
+ * ports the deployment never talks to. `PUBLIC_SERVER_URL` already tells the two
+ * apart, and every deployment sets it.
+ *
+ * Deployment-specific origins belong to the runtime env vars instead
+ * (`CSP_CONNECT_SRC_DOMAINS` and friends, applied in `hooks.server.ts`): that is
+ * what keeps a pre-built image configurable — see `csp-domains.js`.
+ */
+const isLocalBuild = serverUrl.startsWith('http://localhost') || serverUrl.startsWith('http://127.0.0.1');
+const devApiOrigin = isLocalBuild ? ['http://localhost:3002'] : [];
+const devStorageOrigin = isLocalBuild ? ['http://localhost:9000'] : [];
+
+const cspDirectives = {
+  'default-src': ['self'],
+  'script-src': ['self', ...csp.scriptSrc, 'unsafe-hashes', 'unsafe-eval'],
+  'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
+  'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
+  // data: covers inlined woff2 (e.g. PDF.js / icon fonts); file fonts use 'self'
+  'font-src': ['self', 'data:', ...csp.fontSrc],
+  'img-src': ['self', 'data:', ...csp.mediaSrc, 'blob:', ...devStorageOrigin],
+  'media-src': [
+    'self',
+    ...csp.mediaSrc,
+    'data:',
+    'blob:',
+    ...devStorageOrigin,
+    ...(csp.apiOrigin ? [csp.apiOrigin] : [])
+  ],
+  'frame-src': ['self', ...csp.frameSrc],
+  'connect-src': [
+    'self',
+    'blob:',
+    ...devApiOrigin,
+    ...devStorageOrigin,
+    ...(csp.apiOrigin ? [csp.apiOrigin] : []),
+    ...csp.connectSrc
+  ],
+  'worker-src': ['self', 'blob:'],
+  'object-src': ['none'],
+  'base-uri': ['self'],
+  'form-action': ['self'],
+  // 'self' allows same-origin iframes (e.g. widget preview at /widget-preview). 'none' blocks all embedding.
+  'frame-ancestors': ['self']
+};
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -34,67 +86,11 @@ const config = {
     csp: {
       mode: 'auto',
       directives: {
-        'default-src': ['self'],
-        'script-src': ['self', ...csp.scriptSrc, 'unsafe-hashes', 'unsafe-eval'],
-        'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
-        'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
-        // data: covers inlined woff2 (e.g. PDF.js / icon fonts); file fonts use 'self'
-        'font-src': ['self', 'data:', ...csp.fontSrc],
-        'img-src': ['self', 'data:', ...csp.mediaSrc, 'blob:', 'http://localhost:9000'],
-        'media-src': [
-          'self',
-          ...csp.mediaSrc,
-          'data:',
-          'blob:',
-          'http://localhost:9000',
-          ...(csp.apiOrigin ? [csp.apiOrigin] : [])
-        ],
-        'frame-src': ['self', ...csp.frameSrc],
-        'connect-src': [
-          'self',
-          'blob:',
-          'http://localhost:3002',
-          'http://localhost:9000',
-          ...(csp.apiOrigin ? [csp.apiOrigin] : []),
-          ...csp.connectSrc
-        ],
-        'worker-src': ['self', 'blob:'],
-        'object-src': ['none'],
-        'base-uri': ['self'],
-        'form-action': ['self'],
-        // 'self' allows same-origin iframes (e.g. widget preview at /widget-preview). 'none' blocks all embedding.
-        'frame-ancestors': ['self'],
+        ...cspDirectives,
         'upgrade-insecure-requests': true
       },
       reportOnly: {
-        'default-src': ['self'],
-        'script-src': ['self', ...csp.scriptSrc, 'unsafe-hashes', 'unsafe-eval'],
-        'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
-        'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
-        'font-src': ['self', 'data:', ...csp.fontSrc],
-        'img-src': ['self', 'data:', ...csp.mediaSrc, 'blob:', 'http://localhost:9000'],
-        'media-src': [
-          'self',
-          ...csp.mediaSrc,
-          'data:',
-          'blob:',
-          'http://localhost:9000',
-          ...(csp.apiOrigin ? [csp.apiOrigin] : [])
-        ],
-        'frame-src': ['self', ...csp.frameSrc],
-        'connect-src': [
-          'self',
-          'blob:',
-          'http://localhost:3002',
-          'http://localhost:9000',
-          ...(csp.apiOrigin ? [csp.apiOrigin] : []),
-          ...csp.connectSrc
-        ],
-        'worker-src': ['self', 'blob:'],
-        'object-src': ['none'],
-        'base-uri': ['self'],
-        'form-action': ['self'],
-        'frame-ancestors': ['self'],
+        ...cspDirectives,
         'report-uri': ['/csp-report']
       }
     }
