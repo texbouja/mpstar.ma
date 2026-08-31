@@ -24,8 +24,13 @@
   let { lessonId = '', onClose = () => {} }: Props = $props();
 
   let selectedFile: File | null = $state(null);
-  let errorTimeout: NodeJS.Timeout | null = $state(null);
-  let successResetTimeout: ReturnType<typeof setTimeout> | null = $state(null);
+  // Timer handles: never rendered, and deliberately not `$state`. The
+  // auto-clear effect below reads `errorTimeout` and writes it in the same
+  // run, so making it reactive turned any upload error into an effect that
+  // retriggered itself — `effect_update_depth_exceeded`, after which the whole
+  // lesson editor stopped reacting.
+  let errorTimeout: NodeJS.Timeout | null = null;
+  let successResetTimeout: ReturnType<typeof setTimeout> | null = null;
   let isDisabled = $derived($lessonDocUpload.isUploading || $isFreePlan);
 
   let uploadedDocument: NonNullable<Lesson['documents']>[number] | null = $state(null);
