@@ -4497,6 +4497,15 @@
       "deleted": "Exam paper deleted",
       "save_failed": "Could not save the exam paper",
       "import_failed": "Could not import the archive"
+    },
+    "assessment": {
+      "fetch_failed": "Could not load the assessments",
+      "created": "Assessment created",
+      "updated": "Assessment saved",
+      "save_failed": "Could not save the assessment",
+      "results_fetch_failed": "Could not load the marks",
+      "results_reported": "Marks saved",
+      "results_save_failed": "Could not save the marks"
     }
   },
   "specialization": {

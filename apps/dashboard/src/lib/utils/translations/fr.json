@@ -562,6 +562,15 @@
       "deleted": "Sujet supprimé",
       "save_failed": "Échec de l'enregistrement du sujet",
       "import_failed": "Échec de l'import de l'archive"
+    },
+    "assessment": {
+      "fetch_failed": "Échec du chargement des épreuves",
+      "created": "Épreuve créée",
+      "updated": "Épreuve enregistrée",
+      "save_failed": "Échec de l'enregistrement de l'épreuve",
+      "results_fetch_failed": "Échec du chargement des notes",
+      "results_reported": "Notes enregistrées",
+      "results_save_failed": "Échec de l'enregistrement des notes"
     }
   },
   "explore": {
@@ -2764,8 +2773,8 @@
     "afternoon_heading": "Bon après-midi",
     "evening_heading": "Bonsoir",
     "create_course": "Créer un cours",
-    "view_site": "Académie ouverte",
-    "visit_site": "Académie ouverte",
+    "view_site": "Cours ouvert",
+    "visit_site": "Cours ouvert",
     "current_lesson": "En cours d'apprentissage",
     "your_progress": "Votre progression",
     "continue": "Continuer",
