@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { currentOrgPath, currentOrg, isOrgAdmin, isFreePlan, isStudentLimitReached } from '$lib/utils/store/org';
+  import {
+    currentOrgPath,
+    currentOrg,
+    isOrgAdmin,
+    isFreePlan,
+    isStudentLimitReached,
+    canAccessScolarite
+  } from '$lib/utils/store/org';
   import * as Collapsible from '@cio/ui/base/collapsible';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { t } from '$lib/utils/functions/translations';
@@ -9,9 +16,17 @@
   import { HoverableItem, PremiumIcon } from '@cio/ui/custom/moving-icons';
 
   const groups = $derived(
-    getOrgNavigationGroups($currentOrgPath, $currentOrg, $isOrgAdmin, $t, page.url.pathname + page.url.search, {
-      students: $isStudentLimitReached
-    })
+    getOrgNavigationGroups(
+      $currentOrgPath,
+      $currentOrg,
+      $isOrgAdmin,
+      $t,
+      page.url.pathname + page.url.search,
+      {
+        students: $isStudentLimitReached
+      },
+      $canAccessScolarite
+    )
   );
 </script>
 

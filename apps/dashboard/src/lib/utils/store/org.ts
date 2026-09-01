@@ -13,7 +13,7 @@ import {
   PLAN
 } from '@cio/utils/plans';
 import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
-import { BRAND_ROOT_DOMAIN, ROLE, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
+import { BRAND_ROOT_DOMAIN, CAPABILITY, hasCapability, ROLE, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
 import { STEPS } from '../constants/quiz';
 import type { Writable } from 'svelte/store';
 
@@ -88,6 +88,26 @@ export const isOrgTeamMember = derived(currentOrg, ($currentOrg) => {
 
   return isOrgManagerRole($currentOrg.roleId);
 });
+
+/**
+ * Scolarité capabilities, mirrored from the API's capability matrix
+ * (`@cio/utils/constants`). The dashboard checks the same predicate the routes
+ * do, so a STAFF sees exactly what a STAFF can call — never a named role.
+ */
+export const canPlanAssessments = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_PLAN)
+);
+export const canReportMarks = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_RESULT_WRITE)
+);
+export const canAggregateAssessments = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_AGGREGATE)
+);
+/** Whether the "Scolarité" section is reachable at all — any of the three ledger capabilities. */
+export const canAccessScolarite = derived(
+  [canPlanAssessments, canReportMarks, canAggregateAssessments],
+  ([$plan, $report, $aggregate]) => $plan || $report || $aggregate
+);
 
 const getActivePlan = (org: AccountOrg) => {
   return org.plans.find((p) => p.isActive);

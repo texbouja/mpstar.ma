@@ -17,6 +17,7 @@ import {
 import type { AccountOrg } from '$features/app/types';
 import BotIcon from '@lucide/svelte/icons/bot';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
+import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import type { Component } from 'svelte';
 import { isActive } from '$lib/utils/functions/app';
 import { instanceCapabilities } from '$features/app/capabilities.svelte';
@@ -47,6 +48,8 @@ export interface NavItemConfig {
   path: string;
   icon?: Component;
   requiresAdmin?: boolean;
+  /** Hidden unless the user holds one of the scolarité capabilities (ADMIN, STAFF or TUTOR). */
+  requiresScolarite?: boolean;
   /** Hidden unless this deployment has an AI provider key configured. */
   requiresAiAssistant?: boolean;
   disableWhenNotAdmin?: boolean;
@@ -161,6 +164,17 @@ export const baseNavConfig: NavItemConfig[] = [
     path: '/widgets',
     icon: LandingPageIcon,
     matchPattern: '^(/org/[^/]+/widgets(/.*)?|/widgets/[^/]+(/.*)?)$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.scolarite',
+    path: '/scolarite',
+    icon: GraduationCapIcon,
+    requiresScolarite: true,
+    // The report grid lives at /scolarite/{assessmentId}; its crumb is the
+    // assessment title, which only the page load knows.
+    supportsDynamicSegment: true,
+    matchPattern: '^/org/[^/]+/scolarite(/.*)?$'
   },
   {
     group: 'people',
@@ -300,13 +314,18 @@ export function getOrgNavigationItems(
   currentOrg: AccountOrg,
   isOrgAdmin: boolean | null,
   t: (key: string) => string,
-  pagePathname: string
+  pagePathname: string,
+  canAccessScolarite = false
 ): NavItem[] {
   const items: NavItem[] = [];
 
   for (const config of baseNavConfig) {
     // Skip admin-only items if user is not admin
     if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
+      continue;
+    }
+
+    if (config.requiresScolarite && !canAccessScolarite) {
       continue;
     }
 
@@ -377,6 +396,7 @@ export function getOrgNavigationItems(
 const GROUP_ORDER: Array<{ key: string | null; labelKey: string | null }> = [
   { key: 'home', labelKey: 'org_navigation.home' },
   { key: 'content', labelKey: 'org_navigation.content' },
+  { key: 'scolarite', labelKey: 'org_navigation.scolarite' },
   { key: 'people', labelKey: 'org_navigation.people' },
   { key: 'automation', labelKey: 'org_navigation.automation' },
   { key: null, labelKey: null }
@@ -391,7 +411,8 @@ export function getOrgNavigationGroups(
   isOrgAdmin: boolean | null,
   t: (key: string) => string,
   pagePathname: string,
-  limitsReached: Partial<Record<PlanLimitResource, boolean>> = {}
+  limitsReached: Partial<Record<PlanLimitResource, boolean>> = {},
+  canAccessScolarite = false
 ): NavGroup[] {
   const pathnameOnly = pagePathname.split('?')[0];
   const groupedMap = new Map<string | null, NavItem[]>();
@@ -402,6 +423,10 @@ export function getOrgNavigationGroups(
 
   for (const config of baseNavConfig) {
     if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
+      continue;
+    }
+
+    if (config.requiresScolarite && !canAccessScolarite) {
       continue;
     }
 

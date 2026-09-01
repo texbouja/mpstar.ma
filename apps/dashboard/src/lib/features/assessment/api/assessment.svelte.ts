@@ -1,5 +1,7 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type {
+  AssessmentLedger,
+  AssessmentLedgerRequest,
   AssessmentListItem,
   AssessmentMutationFailure,
   AssessmentResultItem,
@@ -9,11 +11,17 @@ import type {
   ReportAssessmentResultsRequest,
   UpdateAssessmentRequest
 } from '../utils/types';
+import type { GetAudienceRequest, OrganizationAudienceMember } from '$features/org/utils/types';
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
 import { ZCreateAssessment, ZReportResults, ZUpdateAssessment } from '@cio/utils/validation/assessment';
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
+
+const EMPTY_LEDGER: AssessmentLedger = { assessments: [], results: [] };
+
+/** The roster picker asks the org audience for its first page at the largest size the endpoint allows. */
+const ROSTER_PAGE_SIZE = 100;
 
 /**
  * The grading ledger. Reads and writes `assessment` / `assessment_result`
@@ -23,6 +31,7 @@ import { snackbar } from '$features/ui/snackbar/store';
 class AssessmentApi extends BaseApiWithErrors {
   assessments = $state<AssessmentListItem[]>([]);
   results = $state<AssessmentResultItem[]>([]);
+  ledger = $state<AssessmentLedger>(EMPTY_LEDGER);
 
   async list() {
     return this.execute<ListAssessmentsRequest>({
@@ -30,6 +39,19 @@ class AssessmentApi extends BaseApiWithErrors {
       logContext: 'listing assessments',
       onSuccess: (response) => {
         this.assessments = response.data;
+      },
+      onError: () => {
+        snackbar.error('snackbar.assessment.fetch_failed');
+      }
+    });
+  }
+
+  async loadLedger() {
+    return this.execute<AssessmentLedgerRequest>({
+      requestFn: () => classroomio.assessment.ledger.$get(),
+      logContext: 'loading the assessment ledger',
+      onSuccess: (response) => {
+        this.ledger = response.data;
       },
       onError: () => {
         snackbar.error('snackbar.assessment.fetch_failed');
@@ -122,15 +144,51 @@ class AssessmentApi extends BaseApiWithErrors {
           json: parsed.data
         }),
       logContext: 'reporting assessment results',
-      onSuccess: (response) => {
+      onSuccess: () => {
         reported = true;
-        this.results = response.data;
         snackbar.success('snackbar.assessment.results_reported');
       },
       onError: (result) => this.reportMutationError(result, 'snackbar.assessment.results_save_failed')
     });
 
+    if (reported) {
+      // The report route answers with the bare rows; re-read so the grid keeps
+      // the student names the list route joins in.
+      await this.listResults(assessmentId);
+    }
+
     return reported;
+  }
+
+  /**
+   * The pool the report grid adds rows from: the organization's audience, which
+   * a TUTOR may read (invariant 2 keeps STAFF out of that endpoint, and STAFF
+   * never reports marks anyway). Members still only invited — no profile row yet
+   * — are dropped, since a result needs a real `profile_id`.
+   */
+  async roster(search: string): Promise<OrganizationAudienceMember[]> {
+    const trimmed = search.trim();
+
+    const response = await this.execute<GetAudienceRequest>({
+      requestFn: () =>
+        classroomio.organization.audience.$get({
+          query: {
+            page: '1',
+            limit: String(ROSTER_PAGE_SIZE),
+            sortBy: 'name',
+            sortOrder: 'asc',
+            ...(trimmed ? { search: trimmed } : {})
+          }
+        }),
+      logContext: 'loading the assessment roster',
+      onError: () => {
+        snackbar.error('snackbar.assessment.roster_failed');
+      }
+    });
+
+    if (!response) return [];
+
+    return response.data.filter((member) => Boolean(member.profileId));
   }
 
   /**

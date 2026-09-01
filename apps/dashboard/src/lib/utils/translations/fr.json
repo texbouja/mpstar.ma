@@ -570,7 +570,8 @@
       "save_failed": "Échec de l'enregistrement de l'épreuve",
       "results_fetch_failed": "Échec du chargement des notes",
       "results_reported": "Notes enregistrées",
-      "results_save_failed": "Échec de l'enregistrement des notes"
+      "results_save_failed": "Échec de l'enregistrement des notes",
+      "roster_failed": "Échec du chargement de la liste des élèves"
     }
   },
   "explore": {
@@ -3034,6 +3035,7 @@
     "home": "Accueil",
     "content": "Contenu",
     "people": "Personnes",
+    "scolarite": "Scolarité",
     "dashboard": "Tableau de bord",
     "courses": "Cours",
     "community": "Communauté",
@@ -5080,6 +5082,79 @@
         "save": "Enregistrer",
         "cancel": "Annuler"
       }
+    }
+  },
+  "scolarite": {
+    "heading": "Scolarité",
+    "subtitle": "Le registre de notation : les épreuves passées sur copie et les notes qui y sont reportées.",
+    "kind": {
+      "ds": "Devoir surveillé",
+      "colle": "Colle"
+    },
+    "scheme": {
+      "1": "Schéma 1 — le professeur reporte les notes",
+      "2": "Schéma 2 — les copies sont numérisées et appariées par code-barres"
+    },
+    "actions": {
+      "create": "Nouvelle épreuve",
+      "edit": "Modifier",
+      "report": "Reporter les notes",
+      "view_averages": "Voir les moyennes",
+      "back_to_list": "Retour aux épreuves",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "done": "Terminé"
+    },
+    "table": {
+      "title": "Intitulé",
+      "kind": "Type",
+      "held_on": "Date",
+      "coefficient": "Coefficient",
+      "action": "Action"
+    },
+    "fields": {
+      "kind": "Type",
+      "title": "Intitulé",
+      "held_on": "Date de l'épreuve",
+      "coefficient": "Coefficient",
+      "scheme": "Schéma de correction",
+      "is_anonymous": "Correction anonyme"
+    },
+    "modal": {
+      "create_title": "Nouvelle épreuve",
+      "edit_title": "Modifier l'épreuve",
+      "description": "Une épreuve appartient à l'organisation, jamais à un cours."
+    },
+    "empty": {
+      "title": "Aucune épreuve pour le moment",
+      "description": "Créez la première épreuve pour commencer à reporter des notes.",
+      "description_readonly": "Dès qu'une épreuve est planifiée, ses notes apparaissent ici."
+    },
+    "report": {
+      "student": "Élève",
+      "mark": "Note / 20",
+      "comment": "Appréciation",
+      "comment_placeholder": "Facultatif",
+      "absent": "Absent",
+      "add_students": "Ajouter des élèves",
+      "empty_title": "Aucun élève sur cette épreuve",
+      "empty_description": "Ajoutez des élèves depuis votre public pour saisir des notes.",
+      "roster_title": "Ajouter des élèves",
+      "roster_description": "Choisissez des élèves dans le public de votre organisation.",
+      "roster_search": "Rechercher par nom ou courriel",
+      "roster_loading": "Chargement…",
+      "roster_empty": "Aucun élève correspondant.",
+      "roster_add": "Ajouter",
+      "roster_added": "Ajouté",
+      "invalid_marks": "Une note doit être comprise entre 0 et 20 : {names}",
+      "nothing_to_save": "Saisissez au moins une note ou une appréciation."
+    },
+    "averages": {
+      "heading": "Moyennes",
+      "subtitle": "La moyenne de chaque élève, pondérée par le coefficient de chaque épreuve. Les absences sont écartées, pas comptées comme des zéros.",
+      "weighted_mean": "Moyenne pondérée",
+      "empty_title": "Rien à agréger pour le moment",
+      "empty_description": "Les moyennes apparaissent une fois des notes reportées."
     }
   },
   "exam_papers": {
