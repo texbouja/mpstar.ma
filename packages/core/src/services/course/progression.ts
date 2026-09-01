@@ -114,7 +114,13 @@ export async function annotateCourseContentWithProgression(params: {
 }): Promise<AnnotatedCourseContent> {
   const content = buildCourseContent(params.contentRows, params.isContentGroupingEnabled);
 
-  if (params.roleId !== ROLE.STUDENT) {
+  // roleId is the role in this course's group, not in the org — it is null when
+  // the caller isn't a course member (e.g. an org ADMIN with no groupmember row),
+  // and null must stay unlocked here, so this stays an exclusion list rather than
+  // becoming `roleId === ROLE.ADMIN || roleId === ROLE.TUTOR`. STAFF has no
+  // pedagogical standing in the course either, so it's excluded the same way as
+  // STUDENT.
+  if (params.roleId !== ROLE.STUDENT && params.roleId !== ROLE.STAFF) {
     const [lessonPolicies, exercisePolicies] = await Promise.all([
       getLessonProgressionPolicies(params.courseId),
       getExerciseProgressionPolicies(params.courseId)
@@ -167,7 +173,9 @@ export async function assertStudentCanAccessContent(params: {
   contentRows: CourseContentItemRow[];
   isContentGroupingEnabled: boolean;
 }): Promise<void> {
-  if (params.roleId !== ROLE.STUDENT) {
+  // Same exclusion-list reasoning as annotateCourseContentWithProgression above:
+  // roleId is null for a non-member, and null must not be blocked here.
+  if (params.roleId !== ROLE.STUDENT && params.roleId !== ROLE.STAFF) {
     return;
   }
 
