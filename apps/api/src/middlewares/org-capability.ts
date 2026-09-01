@@ -4,16 +4,20 @@ import { ErrorCodes } from '@api/utils/errors';
 import { Capability, hasCapability } from '@cio/utils/constants';
 
 /**
- * Middleware factory: checks that the authenticated user holds a given
- * capability in the organization, instead of comparing against a named
+ * Middleware factory: checks that the authenticated user holds one of the given
+ * capabilities in the organization, instead of comparing against a named
  * role. Built on the exact model of orgAdminMiddleware.
  * Reads the role from the Better Auth session (populated by the customSession
  * plugin), so no per-request DB query is performed.
  *
+ * Pass a single capability for the common case, or several when a route is
+ * reachable by more than one (e.g. a list a STAFF aggregates and a TUTOR reports
+ * into): the check passes if the role holds any of them.
+ *
  * Requires authMiddleware to be applied first.
  * Expects orgId in the 'cio-org-id' header.
  */
-export const orgCapabilityMiddleware = (capability: Capability) => {
+export const orgCapabilityMiddleware = (...capabilities: [Capability, ...Capability[]]) => {
   return async (c: Context, next: Next) => {
     try {
       const user = c.get('user');
@@ -43,7 +47,9 @@ export const orgCapabilityMiddleware = (capability: Capability) => {
       const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
       const roleId = orgRoles[orgId];
 
-      if (!hasCapability(roleId, capability)) {
+      const allowed = capabilities.some((capability) => hasCapability(roleId, capability));
+
+      if (!allowed) {
         return c.json(
           {
             success: false,

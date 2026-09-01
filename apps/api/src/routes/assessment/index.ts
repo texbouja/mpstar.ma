@@ -1,0 +1,1 @@
+export { assessmentRouter } from './assessment';

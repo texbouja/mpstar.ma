@@ -16,6 +16,7 @@ import { Hono } from '@api/utils/hono';
 import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
 import { agentRouter } from '@api/routes/agent';
+import { assessmentRouter } from '@api/routes/assessment';
 import { auth } from '@cio/db/auth';
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
@@ -255,6 +256,7 @@ export const app = new Hono()
   .route('/org-site/sujets', publicExamPaperRouter)
   .route('/org-site/og', orgSiteOgRouter)
   .route('/exam-paper', examPaperRouter)
+  .route('/assessment', assessmentRouter)
   .route('/public-api/v1', v1Router)
   .route('/cohort', cohortRouter)
   .route('/unsplash', unsplashRouter)
