@@ -3,7 +3,8 @@ import { ROLE } from '@cio/utils/constants';
 export const ROLE_LABEL = {
   [ROLE.ADMIN]: 'course.navItem.people.roles.admin',
   [ROLE.TUTOR]: 'course.navItem.people.roles.tutor',
-  [ROLE.STUDENT]: 'course.navItem.people.roles.student'
+  [ROLE.STUDENT]: 'course.navItem.people.roles.student',
+  [ROLE.STAFF]: 'course.navItem.people.roles.staff'
 };
 
 export const ROLES = [
@@ -22,5 +23,9 @@ export const ROLES = [
   {
     label: ROLE_LABEL[ROLE.STUDENT],
     value: ROLE.STUDENT
+  },
+  {
+    label: ROLE_LABEL[ROLE.STAFF],
+    value: ROLE.STAFF
   }
 ];

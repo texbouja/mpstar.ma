@@ -1242,6 +1242,7 @@
           "admin": "Admin",
           "tutor": "Tuteur",
           "student": "Étudiant",
+          "staff": "Scolarité",
           "filter": "Filtrer"
         },
         "delete_confirmation": {

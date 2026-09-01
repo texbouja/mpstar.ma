@@ -3428,6 +3428,7 @@
           "admin": "Admin",
           "tutor": "Tutor",
           "student": "Student",
+          "staff": "Staff",
           "filter": "Filter"
         },
         "teams": {

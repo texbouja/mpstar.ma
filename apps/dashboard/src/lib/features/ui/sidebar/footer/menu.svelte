@@ -29,6 +29,7 @@
     if (roleId === ROLE.ADMIN) return $t('course.navItem.people.roles.admin');
     if (roleId === ROLE.TUTOR) return $t('course.navItem.people.roles.tutor');
     if (roleId === ROLE.STUDENT) return $t('course.navItem.people.roles.student');
+    if (roleId === ROLE.STAFF) return $t('course.navItem.people.roles.staff');
     return '';
   }
 </script>
