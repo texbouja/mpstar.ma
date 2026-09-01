@@ -5146,6 +5146,11 @@
       "roster_empty": "No matching students.",
       "roster_add": "Add",
       "roster_added": "Added",
+      "roster_status": {
+        "pending": "Invitation pending",
+        "expired": "Invitation expired",
+        "revoked": "Invitation revoked"
+      },
       "invalid_marks": "A mark must be between 0 and 20: {names}",
       "nothing_to_save": "Enter at least one mark or comment first."
     },

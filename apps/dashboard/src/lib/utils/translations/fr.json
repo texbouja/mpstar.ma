@@ -5146,6 +5146,11 @@
       "roster_empty": "Aucun élève correspondant.",
       "roster_add": "Ajouter",
       "roster_added": "Ajouté",
+      "roster_status": {
+        "pending": "Invitation en attente",
+        "expired": "Invitation expirée",
+        "revoked": "Invitation révoquée"
+      },
       "invalid_marks": "Une note doit être comprise entre 0 et 20 : {names}",
       "nothing_to_save": "Saisissez au moins une note ou une appréciation."
     },

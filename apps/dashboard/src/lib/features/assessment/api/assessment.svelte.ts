@@ -163,8 +163,12 @@ class AssessmentApi extends BaseApiWithErrors {
   /**
    * The pool the report grid adds rows from: the organization's audience, which
    * a TUTOR may read (invariant 2 keeps STAFF out of that endpoint, and STAFF
-   * never reports marks anyway). Members still only invited — no profile row yet
-   * — are dropped, since a result needs a real `profile_id`.
+   * never reports marks anyway). The audience is imported and maintained through
+   * its own screens; nothing is seeded here.
+   *
+   * Members still only invited — no profile row yet — are returned rather than
+   * filtered: a mark needs a real `profile_id`, so the picker shows them as
+   * pending instead of leaving a freshly imported class look empty.
    */
   async roster(search: string): Promise<OrganizationAudienceMember[]> {
     const trimmed = search.trim();
@@ -188,7 +192,7 @@ class AssessmentApi extends BaseApiWithErrors {
 
     if (!response) return [];
 
-    return response.data.filter((member) => Boolean(member.profileId));
+    return response.data;
   }
 
   /**

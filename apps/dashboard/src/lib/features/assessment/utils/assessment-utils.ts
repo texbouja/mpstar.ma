@@ -74,13 +74,36 @@ export function toReportGridRows(results: AssessmentResultItem[]): ReportGridRow
     .sort((a, b) => a.studentName.localeCompare(b.studentName, 'fr'));
 }
 
-/** A stable string form of the grid, so a dirty check is a plain equality. */
-export function serializeReportGrid(rows: ReportGridRow[]): string {
-  return JSON.stringify(
-    [...rows]
-      .sort((a, b) => a.profileId.localeCompare(b.profileId))
-      .map((row) => [row.profileId, row.valueText.trim(), row.comment.trim()])
-  );
+/**
+ * The lines whose mark or comment differs from what was last loaded or saved; a
+ * line absent from `saved` is new, therefore dirty.
+ *
+ * Only these are sent. Replaying an untouched line would re-stamp it with the
+ * current user and the current time — in a grading ledger, who reported a mark
+ * and when is part of the record. The query refuses that re-stamp too, but the
+ * grid has no business asking for it.
+ */
+export function dirtyReportRows(rows: ReportGridRow[], saved: ReportGridRow[]): ReportGridRow[] {
+  const savedByProfile = new Map(saved.map((row) => [row.profileId, row]));
+
+  return rows.filter((row) => {
+    const previous = savedByProfile.get(row.profileId);
+    if (!previous) return true;
+
+    return previous.valueText.trim() !== row.valueText.trim() || previous.comment.trim() !== row.comment.trim();
+  });
+}
+
+/**
+ * Why a roster entry cannot be graded yet. `assessment_result.profile_id` is a
+ * non-null FK to `profile`, so someone invited but not yet joined has no row to
+ * point at — the picker says so rather than dropping them silently.
+ */
+export function rosterUnavailableLabelKey(status: string): string {
+  if (status === 'expired') return 'scolarite.report.roster_status.expired';
+  if (status === 'revoked') return 'scolarite.report.roster_status.revoked';
+
+  return 'scolarite.report.roster_status.pending';
 }
 
 export interface ReportGridValidation {

@@ -21,19 +21,6 @@ const resultWithStudentSelection = {
   studentEmail: schema.profile.email
 };
 
-export async function listResultsByAssessment(assessmentId: string): Promise<TAssessmentResult[]> {
-  try {
-    return await db
-      .select()
-      .from(schema.assessmentResult)
-      .where(eq(schema.assessmentResult.assessmentId, assessmentId))
-      .orderBy(schema.assessmentResult.reportedAt);
-  } catch (error) {
-    console.error('listResultsByAssessment error:', error);
-    throw new Error('Failed to list assessment results');
-  }
-}
-
 export async function listResultsByAssessmentWithStudent(assessmentId: string): Promise<AssessmentResultWithStudent[]> {
   try {
     return await db
@@ -68,9 +55,23 @@ export async function listOrgResultsWithStudent(organizationId: string): Promise
 }
 
 /**
+ * True when the incoming row actually changes the mark or the comment.
+ * `IS DISTINCT FROM` and not `<>`, because an absence is stored as `NULL` and
+ * `NULL <> NULL` is unknown, never true.
+ */
+const markOrCommentChanged = sql`(${schema.assessmentResult.value} IS DISTINCT FROM excluded.value
+  OR ${schema.assessmentResult.comment} IS DISTINCT FROM excluded.comment)`;
+
+/**
  * Writes a batch of marks for one assessment. Idempotent on the
  * (assessment_id, profile_id) unique constraint: replaying the same batch
  * updates the rows in place instead of duplicating them.
+ *
+ * Authorship is only re-stamped when the mark or the comment actually moves. A
+ * caller that replays untouched lines — the report grid saving a whole page, an
+ * automation re-sending a batch — must not silently reassign someone else's
+ * marks to itself: in a grading ledger, *who* reported a mark and *when* is part
+ * of the record (prd/scolarite/README.md § Invariants #4).
  */
 export async function upsertResults(rows: TNewAssessmentResult[]): Promise<TAssessmentResult[]> {
   if (rows.length === 0) return [];
@@ -84,8 +85,8 @@ export async function upsertResults(rows: TNewAssessmentResult[]): Promise<TAsse
         set: {
           value: sql`excluded.value`,
           comment: sql`excluded.comment`,
-          reportedByProfileId: sql`excluded.reported_by_profile_id`,
-          reportedAt: sql`now()`
+          reportedByProfileId: sql`CASE WHEN ${markOrCommentChanged} THEN excluded.reported_by_profile_id ELSE ${schema.assessmentResult.reportedByProfileId} END`,
+          reportedAt: sql`CASE WHEN ${markOrCommentChanged} THEN now() ELSE ${schema.assessmentResult.reportedAt} END`
         }
       })
       .returning();

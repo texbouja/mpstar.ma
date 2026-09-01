@@ -10,7 +10,12 @@
 
   import { assessmentApi } from '$features/assessment/api';
   import type { AssessmentResultItem, ReportGridRow } from '$features/assessment/utils/types';
-  import { serializeReportGrid, toReportGridRows, toReportPayload } from '$features/assessment/utils/assessment-utils';
+  import {
+    dirtyReportRows,
+    rosterUnavailableLabelKey,
+    toReportGridRows,
+    toReportPayload
+  } from '$features/assessment/utils/assessment-utils';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { OrganizationAudienceMember } from '$features/org/utils/types';
@@ -24,7 +29,8 @@
   let { assessmentId, initialResults, hasUnsavedChanges = $bindable(false) }: Props = $props();
 
   let rows = $state<ReportGridRow[]>([]);
-  let savedSnapshot = $state('');
+  /** What the grid held when it was last loaded or saved — a separate copy, never the same objects as `rows`. */
+  let savedRows = $state<ReportGridRow[]>([]);
 
   let isRosterOpen = $state(false);
   let rosterSearch = $state('');
@@ -33,7 +39,7 @@
 
   function seed(results: AssessmentResultItem[]) {
     rows = toReportGridRows(results);
-    savedSnapshot = serializeReportGrid(rows);
+    savedRows = toReportGridRows(results);
   }
 
   untrack(() => {
@@ -41,8 +47,10 @@
     seed(initialResults);
   });
 
+  const dirtyRows = $derived(dirtyReportRows(rows, savedRows));
+
   $effect(() => {
-    hasUnsavedChanges = serializeReportGrid(rows) !== savedSnapshot;
+    hasUnsavedChanges = dirtyRows.length > 0;
   });
 
   const knownProfileIds = $derived(new Set(rows.map((row) => row.profileId)));
@@ -69,7 +77,9 @@
   }
 
   export async function handleSave() {
-    const { results, invalidRows } = toReportPayload(rows);
+    // Only what the tutor actually touched: replaying an untouched line would
+    // hand someone else's mark to whoever pressed Save.
+    const { results, invalidRows } = toReportPayload(dirtyRows);
 
     if (invalidRows.length > 0) {
       snackbar.error(t.get('scolarite.report.invalid_marks', { names: invalidRows.join(', ') }));
@@ -159,21 +169,30 @@
       {:else}
         <ul class="divide-y rounded-md border">
           {#each rosterResults as member (member.id)}
-            <li class="flex items-center justify-between gap-3 p-2">
+            <li class="flex items-center justify-between gap-3 p-2" class:opacity-60={!member.profileId}>
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium">{member.name}</p>
                 <p class="ui:text-muted-foreground truncate text-xs">{member.email}</p>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!member.profileId || knownProfileIds.has(member.profileId)}
-                onclick={() => addStudent(member)}
-              >
-                {member.profileId && knownProfileIds.has(member.profileId)
-                  ? $t('scolarite.report.roster_added')
-                  : $t('scolarite.report.roster_add')}
-              </Button>
+
+              <!-- No profile row yet, so no mark can point at them: say why
+                   rather than leave a freshly imported class looking empty. -->
+              {#if !member.profileId}
+                <span class="ui:text-muted-foreground shrink-0 text-xs">
+                  {$t(rosterUnavailableLabelKey(member.status))}
+                </span>
+              {:else}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={knownProfileIds.has(member.profileId)}
+                  onclick={() => addStudent(member)}
+                >
+                  {knownProfileIds.has(member.profileId)
+                    ? $t('scolarite.report.roster_added')
+                    : $t('scolarite.report.roster_add')}
+                </Button>
+              {/if}
             </li>
           {/each}
         </ul>
