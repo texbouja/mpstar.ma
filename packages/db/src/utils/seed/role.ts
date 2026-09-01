@@ -19,6 +19,11 @@ export async function seedRoles() {
       id: 3,
       type: 'STUDENT',
       description: 'A student role, can interact with application but cant make changes'
+    },
+    {
+      id: 4,
+      type: 'STAFF',
+      description: 'Scolarité — planification et agrégation des notes, sans droit sur le contenu pédagogique'
     }
   ].filter((r) => !existingRoleIds.includes(r.id));
 
