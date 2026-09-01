@@ -53,16 +53,21 @@ La raison n'est pas la reprise à froid — l'exécution se fait dans une seule 
 
 ### Mécanique
 
-L'arbre de travail et `.git` appartiennent à `deploy`. Un commit lancé depuis un autre compte échoue.
+L'arbre appartient à `deploy`, mais `ubuntu` y a des ACL en écriture, `.git` compris, avec des ACL par défaut pour les fichiers créés ensuite. Rien à préfixer : `git add`, `git commit`, l'édition des fichiers se font directement.
 
 ```bash
-sudo -u deploy git add packages/utils/src/constants/roles.ts
-sudo -u deploy git commit -F <fichier-message>
+export PATH="$HOME/.nvm/versions/node/v20.19.3/bin:$PATH"
+git add packages/utils/src/constants/roles.ts
+git commit -F <fichier-message>
 ```
+
+Le `PATH` n'est pas facultatif : le Node du système est en 18, le dépôt exige 20.19.3, et `pnpm` n'existe que dans ce nvm-là. Sans cette ligne, la porte `pre-commit` échoue sur un `pnpm: command not found`.
 
 Ajouter les fichiers **un par un**, jamais `git add -A` ni `git add .` : le staging explicite est la dernière relecture de ce qui part.
 
-L'identité est déjà configurée (`MPStar VPS <deploy@mpstar.ma>`). **Aucune ligne d'attribution à un outil**, pas de `Co-authored-by` pour Claude, Cursor, Codex ou autre.
+L'identité est posée sur le dépôt (`MPStar VPS <deploy@mpstar.ma>`), donc un commit est identique quel que soit le compte qui le lance — rien à configurer. **Aucune ligne d'attribution à un outil**, pas de `Co-authored-by` pour Claude, Cursor, Codex ou autre.
+
+Seul `git push` reste hors de portée : les clés GitHub appartiennent à `deploy`. C'est voulu, et de toute façon l'exécutant ne pousse pas (voir plus bas).
 
 ### Avant chaque commit
 
