@@ -1,4 +1,5 @@
 export * from './roles';
+export * from './capabilities';
 export * from './org';
 export * from './content';
 export * from './course-type';
