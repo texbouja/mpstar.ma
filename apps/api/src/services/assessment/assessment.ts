@@ -1,9 +1,11 @@
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
 import {
+  type AssessmentResultWithStudent,
   createAssessment,
   getAssessmentInOrg,
   listAssessmentsByOrg,
-  listResultsByAssessment,
+  listOrgResultsWithStudent,
+  listResultsByAssessmentWithStudent,
   updateAssessment,
   upsertResults
 } from '@cio/db/queries/assessment';
@@ -84,10 +86,30 @@ export async function listAssessmentsService(organizationId: string): Promise<TA
 export async function listAssessmentResultsService(
   assessmentId: string,
   organizationId: string
-): Promise<TAssessmentResult[]> {
+): Promise<AssessmentResultWithStudent[]> {
   await requireAssessmentInOrg(assessmentId, organizationId);
 
-  return listResultsByAssessment(assessmentId);
+  return listResultsByAssessmentWithStudent(assessmentId);
+}
+
+export interface AssessmentLedger {
+  assessments: TAssessment[];
+  results: AssessmentResultWithStudent[];
+}
+
+/**
+ * The whole grading ledger of one organization in a single payload: every
+ * assessment and every reported mark, each row carrying its student's name. The
+ * averages view derives the weighted means from this — the query layer stays out
+ * of the arithmetic.
+ */
+export async function getAssessmentLedgerService(organizationId: string): Promise<AssessmentLedger> {
+  const [assessments, results] = await Promise.all([
+    listAssessmentsByOrg(organizationId),
+    listOrgResultsWithStudent(organizationId)
+  ]);
+
+  return { assessments, results };
 }
 
 /**

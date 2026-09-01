@@ -6,6 +6,7 @@ import {
 } from '@cio/utils/validation/assessment';
 import {
   createAssessmentService,
+  getAssessmentLedgerService,
   listAssessmentResultsService,
   listAssessmentsService,
   reportAssessmentResultsService,
@@ -43,6 +44,22 @@ export const assessmentRouter = new Hono()
         return c.json({ success: true, data: assessments }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to list assessments');
+      }
+    }
+  )
+
+  .get(
+    '/ledger',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const ledger = await getAssessmentLedgerService(orgId);
+
+        return c.json({ success: true, data: ledger }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load the assessment ledger');
       }
     }
   )
