@@ -2,6 +2,7 @@ export * from './organization';
 export * from './account';
 export * from './query-errors';
 export * from './auth';
+export * from './assessment';
 export * from './attendance';
 export * from './audience';
 export * from './assets';
