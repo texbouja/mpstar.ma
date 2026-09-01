@@ -313,6 +313,14 @@ export type TNewExamPaper = typeof schema.examPaper.$inferInsert;
 export type TExamPaperResource = typeof schema.examPaperResource.$inferSelect;
 export type TNewExamPaperResource = typeof schema.examPaperResource.$inferInsert;
 
+export type TAssessment = typeof schema.assessment.$inferSelect;
+export type TNewAssessment = typeof schema.assessment.$inferInsert;
+
+export type TAssessmentResult = typeof schema.assessmentResult.$inferSelect;
+export type TNewAssessmentResult = typeof schema.assessmentResult.$inferInsert;
+
+export type TAssessmentKind = (typeof schema.assessmentKind.enumValues)[number];
+
 export type TCourseType = (typeof schema.courseType.enumValues)[number];
 
 export type TLocale = (typeof schema.locale.enumValues)[number];

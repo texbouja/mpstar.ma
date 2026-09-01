@@ -3976,3 +3976,99 @@ export const lessonResource = pgTable(
     index('idx_lesson_resource_lesson_id').on(table.lessonId, table.position)
   ]
 );
+
+/**
+ * The grading ledger ("registre de notation") — the real academic record, kept
+ * apart from the exercise gradebook (`apps/api/src/services/mark`) which has no
+ * authority over it.
+ *
+ * `kind` is closed (a devoir surveillé or a colle) so it is a pg enum; `scheme`
+ * is the correction scheme (1 = tutor reports the marks, 2 = digitised and
+ * barcode-matched) and `is_anonymous` only carries meaning under scheme 2. Both
+ * are stored now so the ledger can say *how* a paper is handled — nothing else
+ * of scheme 2 belongs to this table yet.
+ *
+ * An assessment belongs to the organization, never to a course: there is no FK
+ * to `course`, `exercise` or `submission`, and no query in the assessment domain
+ * joins them (see prd/scolarite/README.md § Invariants #3).
+ */
+export const assessmentKind = pgEnum('ASSESSMENT_KIND', ['DS', 'COLLE']);
+
+export const assessment = pgTable(
+  'assessment',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    kind: assessmentKind().notNull(),
+    title: varchar({ length: 200 }).notNull(),
+    heldOn: date('held_on').notNull(),
+    coefficient: doublePrecision().default(1).notNull(),
+    scheme: integer().default(1).notNull(),
+    isAnonymous: boolean('is_anonymous').default(false).notNull(),
+    createdByProfileId: uuid('created_by_profile_id')
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'assessment_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdByProfileId],
+      foreignColumns: [profile.id],
+      name: 'assessment_created_by_profile_id_fkey'
+    }),
+    index('idx_assessment_organization_id').on(table.organizationId)
+  ]
+);
+
+/**
+ * One student's mark on one assessment.
+ *
+ * `value` is nullable: a blank stands for an absence or a paper never handed in,
+ * and is distinct from a zero. `reported_by_profile_id` records who entered the
+ * mark — always the session's profile, never a value from the request body
+ * (invariant #4: only an ADMIN or a TUTOR writes here).
+ *
+ * Unique on `(assessment_id, profile_id)` so replaying the same batch updates in
+ * place instead of duplicating.
+ */
+export const assessmentResult = pgTable(
+  'assessment_result',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    assessmentId: uuid('assessment_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    value: doublePrecision(),
+    comment: text(),
+    reportedByProfileId: uuid('reported_by_profile_id').notNull(),
+    reportedAt: timestamp('reported_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.assessmentId],
+      foreignColumns: [assessment.id],
+      name: 'assessment_result_assessment_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'assessment_result_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.reportedByProfileId],
+      foreignColumns: [profile.id],
+      name: 'assessment_result_reported_by_profile_id_fkey'
+    }),
+    unique('assessment_result_assessment_id_profile_id_unique').on(table.assessmentId, table.profileId),
+    index('idx_assessment_result_assessment_id').on(table.assessmentId)
+  ]
+);
