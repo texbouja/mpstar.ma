@@ -29,7 +29,8 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | Constitue ses classes pour l'année | Classes (les cohortes, renommées à l'écran) | 4 |
 | Déclare ses matières et leurs coefficients | Matières | 4 |
 | Planifie un DS de maths en MPSI 1 le 12 octobre | Correction des devoirs, avec classe et matière | 4 |
-| Harmonise un devoir noté sur 107 pour le ramener sur 20 | Épreuve — total réel et cibles ; notes en trois colonnes | 4 |
+| Harmonise un devoir noté sur 107, une fois les copies corrigées | Épreuve — total réel et cibles ; notes en trois colonnes | 4 |
+| Accorde des points à un élève qui a réclamé | Grille de report — la note brute s'amende, tout se recalcule | 4 |
 | Lit la moyenne d'un élève **en maths**, celle de **sa classe**, et son rang | Moyennes — lecture par matière | 4 |
 | Classe les élèves au conseil de classe, selon le barème d'un concours | Moyennes — lecture générale, grille au choix | 4 |
 | Pose l'emploi du temps de MPSI 1 pour le trimestre | Emploi du temps — grille hebdomadaire par classe | 5 |
@@ -118,10 +119,15 @@ Ce qui en découle :
 
 **Ce qui est cassé aujourd'hui, et qu'il faut réparer au lot 4.** `MAX_ASSESSMENT_VALUE = 20` est écrit en dur dans `packages/utils/src/validation/assessment/assessment.ts`, appliqué par `ZReportResults` **et** par `toReportPayload` côté grille de saisie. Un 53/107 est refusé des deux côtés. La borne doit devenir le total de l'épreuve, pas une constante.
 
-**Deux points laissés ouverts, à trancher avant d'écrire §4.7** — les signaler plutôt que les trancher seul :
+**Les cibles se fixent devoir par devoir, à la main, et c'est un jugement.** Elles ne sont ni une constante de l'établissement, ni un réglage qu'on pose une fois. Le correcteur les choisit d'après la prestation d'ensemble de la classe **et la difficulté du sujet** : sur un devoir les meilleurs franchissent 90 % des questions, sur un autre ils plafonnent à 60 % — et dans les deux cas le meilleur doit se retrouver là où il mérite d'être sur 20. C'est précisément ce que l'affine sur les **extrêmes observés** produit : elle envoie la copie la plus faible sur la cible basse et la meilleure sur la cible haute, quel que soit le pourcentage du barème réellement atteint. Trois champs sur le formulaire d'épreuve, et rien de plus : **total des points, cible basse, cible haute**.
 
-1. **Ce que « la note la plus basse » désigne.** L'hypothèse retenue ici : les **extrêmes observés** dans les copies rendues, l'affine envoyant le plus faible sur la cible basse et le meilleur sur la cible haute. L'autre lecture serait des bornes brutes fixées à la main par le correcteur. La première correspond à ce qui se pratique ; elle a pour conséquence qu'il y a **toujours** un élève à 05 et un à 18, quelle que soit la valeur de la classe.
-2. **Le gel.** Tant que rien n'est persisté, une copie corrigée en retard qui devient le nouvel extrême **déplace la note harmonisée de toute la classe**. Les rangs au devoir ne bougent pas, mais les moyennes de matière si. Inoffensif tant qu'aucun bulletin n'est sorti — c'est au lot des bulletins de poser une notion de période close, pas à celui-ci.
+**La réclamation, et pourquoi elle décide de l'architecture.** Un élève conteste sa correction et obtient des points de plus. Sa note brute change **après coup** — donc les extrêmes peuvent changer, donc toutes les notes harmonisées du devoir changent, donc les moyennes de matière et les classements changent. Une note harmonisée écrite en base serait périmée à la première réclamation, et rien ne signalerait qu'elle l'est.
+
+D'où la règle, qui n'est pas une préférence d'ingénierie mais une conséquence de l'usage : **la base stocke la note brute et les trois paramètres du devoir ; tout le reste est une fonction, pas une valeur.** Persister une note harmonisée reviendrait à figer le résultat d'un calcul dont une entrée bouge encore.
+
+**Un point laissé ouvert** — le signaler plutôt que le trancher seul : **le gel**. Une réclamation tardive déplace la note harmonisée de toute la classe. Les rangs au devoir ne bougent pas (invariant 10), les moyennes de matière si. C'est sans conséquence tant qu'aucun bulletin n'est sorti ; dès qu'il l'est, il faut savoir si le document reflète l'état du jour ou l'état figé à son édition. Cette décision appartient au lot des bulletins, pas à celui-ci.
+
+À noter en passant, sans rien construire maintenant : `assessment_result` ne distingue pas une **correction après réclamation** d'un premier report. Reporter une note amendée ré-estampille `reported_by_profile_id` et `reported_at`, et l'historique de la note d'avant est perdu. Acceptable au lot 4 ; à rouvrir si le service de scolarité demande à tracer les réclamations.
 
 ## Invariants
 
@@ -219,13 +225,19 @@ Les deux cibles vont **ensemble** : les deux nulles, ou les deux posées. Une se
 
 **Ce qu'il faut déverrouiller ailleurs.** `MAX_ASSESSMENT_VALUE` cesse d'être une borne de validation : `ZReportResults` ne connaît pas le total de l'épreuve, donc la borne se vérifie **dans le service**, qui lit `points_total`, et non plus dans le schéma Zod. Côté grille de saisie, `toReportPayload` reçoit le total en paramètre. Garder la constante pour ce dont elle relève encore — l'échelle d'affichage sur 20 — et le dire dans le commit, sinon quelqu'un la rétablira comme borne.
 
-**L'écran.** Sur le formulaire d'épreuve : un champ « total de points », et une paire « note la plus basse / la plus haute » laissée vide par défaut. Sur la grille de saisie : l'en-tête rappelle le total (`Noté sur 107`), et la borne de saisie le suit. Sur la vue des notes : brute, harmonisée, rang.
+**L'écran.** Sur le formulaire d'épreuve : un champ « total de points », et une paire « note la plus basse / la plus haute » laissée vide par défaut.
+
+**Les cibles s'éditent après le report, pas à la création.** On ne juge la prestation de la classe qu'une fois les copies corrigées : au moment où l'épreuve est planifiée, le correcteur n'a rien pour choisir 05 et 18. Le formulaire d'épreuve doit donc rester ouvert à ces trois champs **après** la saisie des notes — `ZUpdateAssessment` les prend en optionnel, comme le reste. Un assistant qui n'accepterait les cibles qu'à la création rendrait l'harmonisation inutilisable, et c'est l'erreur d'ergonomie la plus facile à commettre ici.
+
+Sur la grille de saisie : l'en-tête rappelle le total (`Noté sur 107`), et la borne de saisie le suit. Sur la vue des notes : brute, harmonisée, rang.
 
 ### Point d'arrêt 4
 
 Éprouver dans l'application : créer deux matières, rattacher une épreuve existante, en créer une neuve, vérifier que la grille de report s'ouvre sur la classe et que les moyennes se lisent par matière — avec la moyenne de classe et le rang. Une épreuve laissée non rattachée doit rester lisible partout.
 
-Puis l'harmonisation, sur un devoir réel : saisir un total de 107, reporter des notes brutes hors de 0–20, poser les cibles 05 et 18, et vérifier que **le classement au devoir est le même avant et après**. Vérifier aussi une épreuve laissée sans cibles, et une où toutes les copies ont la même note.
+Puis l'harmonisation, sur un devoir réel : saisir un total de 107, reporter des notes brutes hors de 0–20, poser les cibles 05 et 18 **après le report**, et vérifier que **le classement au devoir est le même avant et après**. Vérifier aussi une épreuve laissée sans cibles, et une où toutes les copies ont la même note.
+
+Puis la réclamation, qui est le vrai test de l'architecture : reprendre la meilleure copie du devoir et lui ajouter des points. Les notes harmonisées de **toute la classe** doivent se déplacer, la moyenne de matière suivre, et le rang au devoir rester cohérent. Si un nombre reste figé quelque part, c'est qu'il a été persisté — invariant 9.
 
 Puis le conseil de classe, sur des données réelles : deux grilles de coefficients différentes sur la même classe doivent produire **deux classements différents**, sans qu'aucune note ni aucun rang par matière ne bouge. Si le classement par matière change en changeant de grille, l'invariant 8 est rompu.
 
