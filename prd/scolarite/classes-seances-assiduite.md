@@ -7,7 +7,7 @@
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
   - **la classe et la matière passent avant les nouveaux modules**, parce que rien de ce qui suit ne tient sans elles.
-- Une troisième décision, prise le même jour sur une précision d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin. Voir « La seconde décision de fond ».
+- Deux décisions de plus, prises le même jour sur des précisions d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin ; **la note brute n'est pas sur 20**, elle vaut le total que le correcteur a fixé et c'est l'harmonisation qui la ramène sur 20. Voir les deux sections « décision de fond » ci-dessous.
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
 ## Le défaut qu'on répare, nommé
@@ -29,6 +29,7 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | Constitue ses classes pour l'année | Classes (les cohortes, renommées à l'écran) | 4 |
 | Déclare ses matières et leurs coefficients | Matières | 4 |
 | Planifie un DS de maths en MPSI 1 le 12 octobre | Correction des devoirs, avec classe et matière | 4 |
+| Harmonise un devoir noté sur 107 pour le ramener sur 20 | Épreuve — total réel et cibles ; notes en trois colonnes | 4 |
 | Lit la moyenne d'un élève **en maths**, celle de **sa classe**, et son rang | Moyennes — lecture par matière | 4 |
 | Classe les élèves au conseil de classe, selon le barème d'un concours | Moyennes — lecture générale, grille au choix | 4 |
 | Pose l'emploi du temps de MPSI 1 pour le trimestre | Emploi du temps — grille hebdomadaire par classe | 5 |
@@ -52,6 +53,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « prévoir le coup » dans les migrations de ce plan.
 
 - **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise. Leur contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière**. Voir la décision sur les coefficients ci-dessous.
+- **Le détail d'une grille de notation.** Le découpage d'un devoir en questions et en points, c'est-à-dire ce que le correcteur applique sur le papier. Il n'entre pas dans le produit — voir la décision sur l'harmonisation. Ne pas prévoir de table `question`, ni de colonne pour un barème détaillé : **seul le total des points est retenu**.
 - **Le colloscope.** Une colle est à la fois une séance et une épreuve ; l'articulation des deux ne se tranche qu'une fois les deux tables posées. Reprendre après le lot 6.
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
 - **La semaine type et les semaines A/B.** Voir la décision de récurrence au lot 5 : ce plan matérialise des séances, il n'embarque pas de moteur de règles.
@@ -66,6 +68,7 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 - **`attendance` est pris**, par `group_attendance` : présent/booléen, par *leçon* de cours, sur un `groupmember`. C'est l'assiduité du LMS, servie par `/courses/[id]/attendance`. Elle **reste en place et n'est jamais jointe** par le nouveau domaine. Les deux assiduités coexistent volontairement : l'une dit « a ouvert la leçon », l'autre « était dans la salle ». Confondre les deux est le risque numéro un de ce plan. La nouvelle table s'appelle **`seance_attendance`**.
 - **`matiere` existe comme colonne libre** — `exam_paper.matiere`, un `varchar(60)` saisi à la main pour la bibliothèque de sujets. La nouvelle entité est une **table `subject`**, avec un identifiant. `exam_paper.matiere` n'est **pas** migrée dans ce plan ; la divergence est assumée et doit être consignée dans le commit qui crée `subject`, faute de quoi le prochain lecteur croira à un oubli.
 - **`cohort` est la classe.** Pas de table `classe`. Voir la décision ci-dessous.
+- **Trois choses s'appellent « grille » dans les conversations, deux seulement existent dans le code.** La *grille de report* est l'écran de saisie du TUTOR (§3.1, livré). La *grille de coefficients* est la table `coefficient_grid` (§4.6). La *grille de notation* — le découpage d'un devoir en questions et en points — **n'existe nulle part et ne doit pas être créée** : elle est établie sur le papier par les correcteurs. Employer le mot sans le qualifier dans un commit ou un nom de fichier est une faute.
 - **`scheme` est pris**, par `assessment.scheme` — le schéma de correction, 1 ou 2. Une grille de coefficients ne s'appelle donc **ni** `weighting_scheme`, **ni** `coefficient_scheme` : deux « schémas » sans rapport dans le même domaine seraient illisibles. Retenu : **`coefficient_grid`** et `coefficient_grid_entry`.
 - **Noms retenus** : tables `subject`, `coefficient_grid`, `coefficient_grid_entry`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Les grilles restent dans le domaine `assessment` existant — elles ne servent qu'à lire le registre. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
 
@@ -96,6 +99,30 @@ Ce qui en découle, et qui commande le lot 4 :
 
 Cette décision **remplace la conclusion du §4.1** telle qu'elle était écrite (« ne pas anticiper la table de liaison »). Sa prémisse tenait — le coefficient de matière n'est pas une colonne de `subject` — mais le besoin n'est plus hypothétique : il est établi, daté, et c'est lui qui rend le conseil de classe possible.
 
+## La troisième décision de fond : la note brute n'est pas sur 20
+
+Précision d'usage rapportée le 2 septembre 2026, le même jour que la précédente. Elle invalide une hypothèse posée au lot 2 et jamais questionnée : « les notes sont sur 20 ».
+
+**Un devoir vaut le total de points que le correcteur lui a donné** — 107, 63, ce qu'il veut. La note est attribuée question par question, et le total final n'est pas rond parce qu'il n'a pas à l'être. Puis vient l'**harmonisation** : une mise à l'échelle affine, **devoir par devoir**, qui ramène les notes sur 20 en fixant où tombent la plus basse et la plus haute (05 et 18, par exemple).
+
+**Le détail de la notation reste dehors.** Un devoir de prépa est une *composition* — y compris en maths et en physique — et le correcteur garde toute latitude d'appréciation, question par question. Ce découpage se fait sur le papier ; la plateforme n'en retient que le **total des points**. Modéliser les questions donnerait au produit une autorité qu'il n'a pas sur le travail du correcteur, et une saisie que personne ne ferait.
+
+**Pourquoi cette tradition, et ce qu'elle commande.** Une prépa prépare à des **concours**, pas à des examens : on n'y est pas reçu à une note, on y est classé. **Le rang prime sur la note.** Un produit qui affiche une note sans son rang a manqué l'essentiel de ce que le lecteur cherche.
+
+Ce qui en découle :
+
+- **Deux nombres coexistent pour une même copie** : la note brute (`53/107`, ce que le correcteur a écrit) et la note harmonisée (`13,4/20`, ce qui se compare). La vue des notes porte les deux, plus le rang — trois colonnes, §4.4.
+- **La brute ne se moyenne jamais.** Faire la moyenne d'un `/107` et d'un `/63` n'a aucun sens. Toute moyenne, toute pondération par coefficient, tout classement porte sur l'**harmonisée**.
+- **L'harmonisation ne change aucun rang au devoir.** Une fonction affine croissante préserve l'ordre : si elle bougeait un rang, elle serait fausse. Son objet n'est pas de départager les élèves d'un devoir — le brut y suffit — mais de rendre **deux devoirs comparables** pour qu'on puisse les moyenner. C'est le test le plus court de sa justesse.
+- **Elle n'est pas persistée**, comme la moyenne générale (invariant 9). Seuls les paramètres le sont : total réel, cible basse, cible haute. La note harmonisée se recalcule à la lecture.
+
+**Ce qui est cassé aujourd'hui, et qu'il faut réparer au lot 4.** `MAX_ASSESSMENT_VALUE = 20` est écrit en dur dans `packages/utils/src/validation/assessment/assessment.ts`, appliqué par `ZReportResults` **et** par `toReportPayload` côté grille de saisie. Un 53/107 est refusé des deux côtés. La borne doit devenir le total de l'épreuve, pas une constante.
+
+**Deux points laissés ouverts, à trancher avant d'écrire §4.7** — les signaler plutôt que les trancher seul :
+
+1. **Ce que « la note la plus basse » désigne.** L'hypothèse retenue ici : les **extrêmes observés** dans les copies rendues, l'affine envoyant le plus faible sur la cible basse et le meilleur sur la cible haute. L'autre lecture serait des bornes brutes fixées à la main par le correcteur. La première correspond à ce qui se pratique ; elle a pour conséquence qu'il y a **toujours** un élève à 05 et un à 18, quelle que soit la valeur de la classe.
+2. **Le gel.** Tant que rien n'est persisté, une copie corrigée en retard qui devient le nouvel extrême **déplace la note harmonisée de toute la classe**. Les rangs au devoir ne bougent pas, mais les moyennes de matière si. Inoffensif tant qu'aucun bulletin n'est sorti — c'est au lot des bulletins de poser une notion de période close, pas à celui-ci.
+
 ## Invariants
 
 Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
@@ -108,7 +135,9 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
 7. **`exam_paper.matiere` n'est pas touchée.** Aucune migration de ce plan ne l'écrit ni ne la lit.
 8. **Aucun coefficient de matière n'entre dans une moyenne par matière.** La moyenne d'une matière est pondérée par le seul `assessment.coefficient`. Une grille n'intervient que dans la lecture générale, jamais en deçà.
-9. **Aucune moyenne générale n'est persistée.** Elle se recalcule à chaque lecture, à partir de la grille choisie. Aucune colonne, aucune table de ce plan ne la stocke — la mémoriser reviendrait à figer un classement dont la grille aura changé.
+9. **Rien de dérivé n'est persisté** — ni note harmonisée, ni moyenne, ni rang, ni classement général. Seuls le brut et les paramètres (total, cibles, coefficients, grille) sont en base ; tout le reste se recalcule à la lecture. Mémoriser un classement reviendrait à figer un nombre dont la grille aura changé.
+10. **L'harmonisation préserve l'ordre.** Pour un même devoir, le classement sur les notes harmonisées est identique au classement sur les notes brutes. Test obligatoire du lot 4, ex æquo compris.
+11. **Aucune moyenne ne porte sur des notes brutes.** Toute moyenne, toute pondération et tout classement multi-devoirs part de l'harmonisée.
 
 ## Lot 4 — La classe et la matière
 
@@ -134,7 +163,9 @@ Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, f
 
 `/scolarite/moyennes` gagne un filtre par classe et se scinde en deux lectures qui ne se mélangent jamais.
 
-**La lecture par matière — celle du bulletin, celle qui compte.** Pour une classe et une matière : la moyenne de chaque élève, pondérée par le seul coefficient des épreuves ; la **moyenne de la classe** ; le **rang** de l'élève dans la matière. Une ligne par matière, et rien qui les additionne.
+**La lecture par devoir — trois colonnes, jamais deux.** Pour une épreuve : la **note brute** telle que le correcteur l'a écrite (`53/107`), la **note harmonisée** sur 20 (§4.7), et le **rang**. Les trois ensemble, toujours : la brute seule n'est pas comparable, l'harmonisée seule cache ce qui a été corrigé, et sans le rang le lecteur de prépa n'a pas ce qu'il cherche.
+
+**La lecture par matière — celle du bulletin, celle qui compte.** Pour une classe et une matière : la moyenne de chaque élève sur les notes **harmonisées**, pondérée par le seul coefficient des épreuves ; la **moyenne de la classe** ; le **rang** de l'élève dans la matière. Une ligne par matière, et rien qui les additionne.
 
 **La lecture générale — celle du conseil de classe.** Un sélecteur de grille (§4.6), vide par défaut. Grille choisie, la page affiche une moyenne générale et un classement global ; grille changée, tout se recalcule sans rien écrire. C'est la lecture qui sert aux bourses de mérite et aux prises en charge.
 
@@ -165,9 +196,36 @@ Deux tables, dans le domaine `assessment`.
 
 Barre d'enregistrement par `Page.SettingsActions`, dernier enfant de `Page.Root`. Aucune chaîne en dur : `en.json`, puis `fr.json` à la main (`pnpm translate` ne fonctionne pas sur ce VPS).
 
+### 4.7 L'harmonisation
+
+Trois colonnes sur `assessment`, aucune table neuve.
+
+| Colonne | Notes |
+| --- | --- |
+| `points_total` | double précision, non nul, **défaut 20** — le total réel du devoir : 107, 63, ce que le correcteur a fixé |
+| `harmonized_min` | double précision, **nullable** — la cible basse sur 20 (05) |
+| `harmonized_max` | double précision, **nullable** — la cible haute sur 20 (18) |
+
+Les deux cibles vont **ensemble** : les deux nulles, ou les deux posées. Une seule des deux est un état incohérent, à refuser en validation, pas à rattraper au calcul.
+
+**La migration ne remplit rien.** Les épreuves existantes prennent `points_total = 20` et deux cibles nulles — ce qui décrit exactement ce qu'elles sont : des notes déjà saisies sur 20, non harmonisées. Aucune donnée inventée, même doctrine qu'au §4.2.
+
+**Le calcul**, pour une épreuve donnée et sur les seules copies dont la note n'est pas nulle :
+
+- **Cibles posées** — affine sur les extrêmes observés : `harmonisée = min_cible + (brute − brute_min) × (max_cible − min_cible) / (brute_max − brute_min)`.
+- **Cibles nulles** — pas d'harmonisation, simple mise à l'échelle : `harmonisée = brute × 20 / points_total`. C'est ce qui rend le comportement actuel un cas particulier du nouveau, et non une exception.
+- **`brute_max == brute_min`** (toute la classe à la même note, ou une seule copie rendue) — l'affine est indéfinie. Retomber sur la mise à l'échelle, **jamais** sur une division par zéro ni sur un `NaN` glissé dans une moyenne. À tester explicitement.
+- **Les absences (`value` nul) sont exclues des extrêmes** comme elles le sont des moyennes. Une absence n'est pas la note la plus basse.
+
+**Ce qu'il faut déverrouiller ailleurs.** `MAX_ASSESSMENT_VALUE` cesse d'être une borne de validation : `ZReportResults` ne connaît pas le total de l'épreuve, donc la borne se vérifie **dans le service**, qui lit `points_total`, et non plus dans le schéma Zod. Côté grille de saisie, `toReportPayload` reçoit le total en paramètre. Garder la constante pour ce dont elle relève encore — l'échelle d'affichage sur 20 — et le dire dans le commit, sinon quelqu'un la rétablira comme borne.
+
+**L'écran.** Sur le formulaire d'épreuve : un champ « total de points », et une paire « note la plus basse / la plus haute » laissée vide par défaut. Sur la grille de saisie : l'en-tête rappelle le total (`Noté sur 107`), et la borne de saisie le suit. Sur la vue des notes : brute, harmonisée, rang.
+
 ### Point d'arrêt 4
 
 Éprouver dans l'application : créer deux matières, rattacher une épreuve existante, en créer une neuve, vérifier que la grille de report s'ouvre sur la classe et que les moyennes se lisent par matière — avec la moyenne de classe et le rang. Une épreuve laissée non rattachée doit rester lisible partout.
+
+Puis l'harmonisation, sur un devoir réel : saisir un total de 107, reporter des notes brutes hors de 0–20, poser les cibles 05 et 18, et vérifier que **le classement au devoir est le même avant et après**. Vérifier aussi une épreuve laissée sans cibles, et une où toutes les copies ont la même note.
 
 Puis le conseil de classe, sur des données réelles : deux grilles de coefficients différentes sur la même classe doivent produire **deux classements différents**, sans qu'aucune note ni aucun rang par matière ne bouge. Si le classement par matière change en changeant de grille, l'invariant 8 est rompu.
 
