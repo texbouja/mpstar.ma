@@ -144,7 +144,7 @@ Le défaut est déjà `free` : `course.metadata.progressionMode` est lu partout 
 
 Ce que cela suppose du lot 4 de la scolarité : la colonne `cohort.niveau` et la table `class_teacher`, qui définit « ses classes » pour un professeur. Sans la seconde, la valeur par défaut du sélecteur n'est adossée à aucune donnée.
 
-⚠️ **Collision de vocabulaire à trancher avant d'écrire la table.** Le plan scolarité a décidé que **la classe *est* la cohorte** (`prd/scolarite/classes-seances-assiduite.md` § La décision de fond). « Partager avec toutes les classes MPSI » désigne donc un groupement **au-dessus** de la cohorte, que le mot « cohorte » ne peut pas nommer sans rendre le schéma illisible.
+**Le mot pour dire « toutes les MPSI ».** Le plan scolarité porte la classe sur `cohort` (§ La décision de fond : une classe est une **cohorte spécialisée**). « Toutes les classes MPSI » désigne donc un cran **au-dessus** de la classe, que le mot « cohorte » ne peut pas nommer sans rendre le schéma illisible.
 
 Le mot juste est **niveau**, pas filière. MPSI n'est pas une filière : c'est la première année de la filière MP, et « MPSI 1 » et « MPSI 2 » sont deux classes du **même niveau**. La taxonomie complète — cinq filières, neuf niveaux, PCSI commune à deux filières — est posée dans `prd/scolarite/classes-seances-assiduite.md` § Le corollaire, et une cohorte y gagne une colonne `niveau`. Le partage se fera donc **par niveau**, en s'appuyant sur cette colonne, et non sur un groupement nouveau : `program` groupe des cours, `tag_assignment` étiquette des cours, ni l'un ni l'autre ne groupe des classes.
 

@@ -40,9 +40,9 @@ Trois lots, dans cet ordre, chacun livrable et testable seul :
 
 Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « prévoir le coup » dans les migrations de ce plan.
 
-- **Schéma 2** (numérisation, appariement par code-barres, annotation PDF, anonymat) — bloqué sur la décision « qui frappe le code-barres ».
-- **Colloscope et colles** — attend la validation du registre.
-- **Emploi du temps et absence matérielle** — bloqué sur la décision de l'ancre (séance vs leçon).
+- **Schéma 2** (numérisation, appariement par code-barres, annotation PDF, anonymat) — bloqué sur la décision « qui frappe le code-barres ». **Toujours bloqué au 2 septembre 2026.**
+- **Colloscope et colles** — attendaient la validation du registre, obtenue. **Débloqués**, mais après le lot 6 : une colle est à la fois une séance et une épreuve, et l'articulation des deux ne se tranche qu'une fois les deux tables posées.
+- **Emploi du temps et absence matérielle** — étaient bloqués sur la décision de l'ancre. **Tranché le 2 septembre 2026 : l'ancre est la séance.** Devenus les lots 5 et 6 de `classes-seances-assiduite.md`.
 
 ## Vocabulaire : collisions à éviter
 
