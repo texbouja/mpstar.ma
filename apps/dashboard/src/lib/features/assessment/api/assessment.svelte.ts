@@ -11,7 +11,11 @@ import type {
   ReportAssessmentResultsRequest,
   UpdateAssessmentRequest
 } from '../utils/types';
-import type { GetAudienceRequest, OrganizationAudienceMember } from '$features/org/utils/types';
+import type {
+  GetAudienceRequest,
+  OrganizationAudienceMember,
+  OrganizationAudienceSuccess
+} from '$features/org/utils/types';
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
 import { ZCreateAssessment, ZReportResults, ZUpdateAssessment } from '@cio/utils/validation/assessment';
 
@@ -20,8 +24,12 @@ import { snackbar } from '$features/ui/snackbar/store';
 
 const EMPTY_LEDGER: AssessmentLedger = { assessments: [], results: [] };
 
-/** The roster picker asks the org audience for its first page at the largest size the endpoint allows. */
-const ROSTER_PAGE_SIZE = 100;
+/**
+ * How many audience members one roster request asks for. The picker walks every
+ * page, so this is a round-trip size, never a ceiling on the class: a centre of
+ * 500 is one request, and a larger one simply takes a second.
+ */
+const ROSTER_PAGE_SIZE = 1000;
 
 /**
  * The grading ledger. Reads and writes `assessment` / `assessment_result`
@@ -172,27 +180,45 @@ class AssessmentApi extends BaseApiWithErrors {
    */
   async roster(search: string): Promise<OrganizationAudienceMember[]> {
     const trimmed = search.trim();
+    const firstPage = await this.rosterPage(1, trimmed);
+    if (!firstPage) return [];
+
+    const members = [...firstPage.data];
+    const { totalPages } = firstPage.pagination;
+
+    for (let page = 2; page <= totalPages; page++) {
+      const nextPage = await this.rosterPage(page, trimmed);
+      if (!nextPage) break;
+
+      members.push(...nextPage.data);
+    }
+
+    return members;
+  }
+
+  /**
+   * One page of the audience, or `null` when the request was refused. Kept
+   * separate so `roster` can walk the pages: reading only the first one would
+   * silently hide every student past it, with nothing in the UI to say so.
+   */
+  private async rosterPage(page: number, search: string): Promise<OrganizationAudienceSuccess | null> {
+    const query = {
+      page: String(page),
+      limit: String(ROSTER_PAGE_SIZE),
+      sortBy: 'name' as const,
+      sortOrder: 'asc' as const,
+      ...(search ? { search } : {})
+    };
 
     const response = await this.execute<GetAudienceRequest>({
-      requestFn: () =>
-        classroomio.organization.audience.$get({
-          query: {
-            page: '1',
-            limit: String(ROSTER_PAGE_SIZE),
-            sortBy: 'name',
-            sortOrder: 'asc',
-            ...(trimmed ? { search: trimmed } : {})
-          }
-        }),
+      requestFn: () => classroomio.organization.audience.$get({ query }),
       logContext: 'loading the assessment roster',
       onError: () => {
         snackbar.error('snackbar.assessment.roster_failed');
       }
     });
 
-    if (!response) return [];
-
-    return response.data;
+    return response ?? null;
   }
 
   /**
