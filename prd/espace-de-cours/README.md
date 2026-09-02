@@ -75,7 +75,9 @@ Bonne nouvelle de l'inventaire : `course.metadata.progressionMode` accepte déj�
 
 Séries d'exercices, sujets de concours, documentations hors scolarité : ce sont trois **usages**, pas trois types de données. Ce sont des fichiers et des liens. Une table par usage donnerait trois schémas identiques et trois écrans à maintenir.
 
-Une table **`class_material`** — le nom est libre dans le dépôt : `cohort_id` (la classe, voir décision 2), `title`, `kind` (`file` | `link`), `position`, la référence au fichier ou l'URL. L'usage se lit dans le titre et le rangement, pas dans le schéma.
+Une table **`class_material`** — le nom est libre dans le dépôt : `title`, `kind` (`file` | `link`), `position`, la référence au fichier ou l'URL. L'usage se lit dans le titre et le rangement, pas dans le schéma.
+
+**Le public est un ensemble de classes, pas une classe.** Une table de liaison `class_material_cohort`, jamais une colonne `cohort_id` unique : publier le corrigé d'un DS commun est **un seul geste** qui atteint toutes les classes du niveau. Voir `prd/scolarite/classes-seances-assiduite.md` § La décision de fond, où le même raisonnement s'applique à `assessment`.
 
 À ne pas confondre avec `exam_paper` : la bibliothèque de sujets est un inventaire **structuré et cherchable** par matière, filière, concours et année, avec énoncé et corrigé séparés. Un sujet déposé dans un classeur de cours est un document parmi d'autres. Les deux coexistent, et un professeur choisira selon qu'il veut cataloguer ou simplement distribuer.
 
@@ -136,9 +138,11 @@ Le défaut est déjà `free` : `course.metadata.progressionMode` est lu partout 
 
 ### 2. Le classeur appartient à la classe
 
-`course_material` devient **`class_material`, porté par la cohorte**, pas par le cours. C'est l'unité vivante en prépa : un document « pour la MPSI 1 » n'appartient à aucun cours en particulier, et c'est là que l'élève ira le chercher.
+`course_material` devient **`class_material`, porté par les classes**, pas par le cours. C'est l'unité vivante en prépa : un document « pour la MPSI 1 » n'appartient à aucun cours en particulier, et c'est là que l'élève ira le chercher.
 
-**Le partage à plusieurs classes est une suite, pas ce lot.** Non urgent, et il dépend d'une colonne que le lot 4 de la scolarité doit poser d'abord.
+**Le partage à plusieurs classes n'est plus une suite : c'est le cas normal.** Les DS d'un centre sont communs à toutes les classes d'un niveau, et publier un corrigé doit être un seul geste. Le lot B naît donc avec une table de liaison, pas avec une colonne unique qu'on élargirait plus tard. Le sélecteur propose « toutes les MPSI » comme **filtre sur `cohort.niveau`**, résolu au moment du choix — ce sont les classes qui sont enregistrées, jamais le filtre.
+
+Ce que cela suppose du lot 4 de la scolarité : la colonne `cohort.niveau` et la table `class_teacher`, qui définit « ses classes » pour un professeur. Sans la seconde, la valeur par défaut du sélecteur n'est adossée à aucune donnée.
 
 ⚠️ **Collision de vocabulaire à trancher avant d'écrire la table.** Le plan scolarité a décidé que **la classe *est* la cohorte** (`prd/scolarite/classes-seances-assiduite.md` § La décision de fond). « Partager avec toutes les classes MPSI » désigne donc un groupement **au-dessus** de la cohorte, que le mot « cohorte » ne peut pas nommer sans rendre le schéma illisible.
 

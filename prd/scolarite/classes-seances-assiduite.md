@@ -7,6 +7,7 @@
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
   - **la classe et la matière passent avant les nouveaux modules**, parce que rien de ce qui suit ne tient sans elles.
+- **Révision du 2 septembre 2026 au soir** : l'égalité `classe = cohorte` était trop serrée. Les DS communs, les professeurs à plusieurs classes et les activités hors de ses propres classes ne rentraient pas. La classe devient une **cohorte spécialisée**, et un public est un **ensemble de classes** — voir la décision de fond, réécrite.
 - Deux décisions de plus, prises le même jour sur des précisions d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin ; **la note brute n'est pas sur 20**, elle vaut le total que le correcteur a fixé et c'est l'harmonisation qui la ramène sur 20. Voir les deux sections « décision de fond » ci-dessous.
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
@@ -28,7 +29,8 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | --- | --- | --- |
 | Constitue ses classes pour l'année | Classes (les cohortes, renommées à l'écran) | 4 |
 | Déclare ses matières et leurs coefficients | Matières | 4 |
-| Planifie un DS de maths en MPSI 1 le 12 octobre | Correction des devoirs, avec classe et matière | 4 |
+| Planifie un DS de maths **commun à toutes les MPSI** le 12 octobre | Correction des devoirs, avec matière et classes visées | 4 |
+| Publie le corrigé de ce DS en un geste, pour tout le niveau | Classeur — public multi-classes (`prd/espace-de-cours`) | B |
 | Harmonise un devoir noté sur 107, une fois les copies corrigées | Épreuve — total réel et cibles ; notes en trois colonnes | 4 |
 | Accorde des points à un élève qui a réclamé | Grille de report — la note brute s'amende, tout se recalcule | 4 |
 | Lit la moyenne d'un élève **en maths**, celle de **sa classe**, et son rang | Moyennes — lecture par matière | 4 |
@@ -46,6 +48,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 | Lot | Contenu | Dépend de |
 | --- | --- | --- |
 | 4 | La classe, la matière, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
+| 4bis | `class_teacher` — l'affectation d'un professeur à une classe pour une matière | lot 4 |
 | 5 | L'emploi du temps — la séance | lot 4 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
 
@@ -74,15 +77,43 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 - **`scheme` est pris**, par `assessment.scheme` — le schéma de correction, 1 ou 2. Une grille de coefficients ne s'appelle donc **ni** `weighting_scheme`, **ni** `coefficient_scheme` : deux « schémas » sans rapport dans le même domaine seraient illisibles. Retenu : **`coefficient_grid`** et `coefficient_grid_entry`.
 - **Noms retenus** : tables `subject`, `coefficient_grid`, `coefficient_grid_entry`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Les grilles restent dans le domaine `assessment` existant — elles ne servent qu'à lire le registre. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
 
-## La décision de fond : la classe est une cohorte
+## La décision de fond : la classe est une cohorte **spécialisée**
 
-`cohort` est déjà une entité d'organisation, nommée, avec ses membres (`cohort_member`), ses cours (`cohort_course`) et un statut. C'est, trait pour trait, une classe. En créer une seconde dupliquerait l'appartenance, les invitations, le sélecteur et les droits — et il faudrait ensuite maintenir les deux en accord.
+`cohort` est déjà une entité d'organisation, nommée, avec ses membres (`cohort_member`), ses cours (`cohort_course`) et un statut. En créer une seconde dupliquerait l'appartenance, les invitations, le sélecteur et les droits — et il faudrait ensuite maintenir les deux en accord. La cohorte reste donc le support.
 
-**Décision : la classe est une cohorte. Aucune table nouvelle. Le mot « classe » n'existe qu'à l'écran, dans les traductions.**
+**Mais l'égalité pure `classe = cohorte` était trop serrée**, et le terrain l'a montré (2 septembre 2026). Trois usages ne rentrent pas dans une classe :
 
-Ce qu'il faut accepter en connaissance de cause : une cohorte porte un fil d'actualité et des objectifs. Une classe en héritera. Ce n'est pas absurde — une classe avec un fil d'annonces est plutôt un gain — mais c'est un effet de bord, pas une intention, et il doit être écrit dans le commit.
+- **Les DS sont communs.** Dans un centre, toutes les classes d'un même niveau composent le même sujet sur un créneau commun. Publier le corrigé doit être **un seul geste** qui atteint tout le public concerné, pas un geste par classe.
+- **Un professeur de langues a plusieurs classes.** L'affectation d'un enseignant n'est pas un lien unique.
+- **Un professeur travaille avec des classes qui ne sont pas les siennes** : il colle, il corrige des copies de DS communs — parfois anonymes, donc sans même savoir de quelle classe elles viennent.
 
-Ce qu'il faut vérifier avant d'écrire la première ligne du lot 4 : qu'une cohorte puisse exister sans cours rattaché. Une classe se constitue en septembre, ses cours viennent après. Si `cohort_course` est requis quelque part dans le parcours de création, le lot 4 commence par lever cette contrainte.
+**Décision révisée : une classe est une cohorte spécialisée** — une liste figée d'élèves, un niveau, un emploi du temps, et des professeurs désignés. Ce qui la spécialise :
+
+| Ce qui fait une classe | Comment |
+| --- | --- |
+| Un niveau | `cohort.niveau`, voir le corollaire ci-dessous |
+| Une liste figée | `cohort_member`, existant, constitué en septembre |
+| Un emploi du temps | les `seance` qui la visent, lot 5 |
+| Des professeurs désignés | **`class_teacher`**, table neuve : (`cohort_id`, `subject_id`, `profile_id`) |
+
+`class_teacher` n'est pas un confort. C'est ce qui donne un sens à « le professeur publie **pour ses classes** » : sans elle, « ses classes » n'est adossé à aucune donnée. Un professeur de langues y a simplement plusieurs lignes.
+
+### Ce qui n'est pas une classe, et ne doit pas le devenir
+
+La tentation immédiate est de créer des **cohortes dynamiques** — « toutes les MPSI » comme groupe qu'on fabrique pour publier. À écarter, et pour une raison précise : un groupe créé pour un geste devient une **seconde appartenance à maintenir**. Les élèves changent de classe en octobre, un redoublant arrive, et il faut alors se souvenir de tous les groupes ad hoc où il figurait. C'est le défaut qu'on venait d'éviter en refusant une table `classe` séparée ; le rouvrir sous un autre nom ne l'améliorerait pas.
+
+**Deux mécanismes remplacent la cohorte dynamique, et couvrent les trois usages :**
+
+1. **Une publication vise un *ensemble* de classes**, pas une. Une table de liaison, et à l'écran un sélecteur multiple avec un raccourci « toutes les MPSI » — qui est un **filtre sur le niveau**, donc calculé à l'instant du choix, jamais figé. Le public reste toujours dérivé des classes réelles : personne à synchroniser.
+2. **Les activités multi-classes d'un professeur sont des objets à part**, pas des groupes. Une colle a un colleur et des élèves ; une correction de DS a un correcteur et un lot de copies — parfois anonymes, c'est-à-dire explicitement détachées de leur classe. Modéliser cela comme une appartenance serait faux : ce n'est pas « ce professeur a ces élèves », c'est « ce professeur a ce travail ». C'est la distinction que le terrain exprimait en disant que ces activités « se codent différemment ».
+
+Reste à décider, **sans que cela change le modèle** : si les colles forment un module à part dans la scolarité ou une application distincte. C'est une question d'emballage et de navigation, pas de schéma ; la trancher au moment du colloscope.
+
+### Ce qu'il faut accepter, et ce qu'il faut vérifier
+
+Une cohorte porte un fil d'actualité et des objectifs. Une classe en héritera. Ce n'est pas absurde — une classe avec un fil d'annonces est plutôt un gain — mais c'est un effet de bord, pas une intention, et il doit être écrit dans le commit.
+
+À vérifier avant d'écrire la première ligne du lot 4 : qu'une cohorte puisse exister **sans cours rattaché**. Une classe se constitue en septembre, ses cours viennent après. Si `cohort_course` est requis quelque part dans le parcours de création, le lot 4 commence par lever cette contrainte.
 
 ## Le corollaire : une classe porte un niveau, pas une filière
 
@@ -188,7 +219,7 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 2. **Une `seance` n'est jamais jointe à `session`.** Aucune requête ne mentionne les deux.
 3. **Une note et une présence ont le même auteur légitime : le professeur.** `ATTENDANCE_MARK` est accordée à ADMIN et TUTOR, jamais à STAFF — exactement comme `ASSESSMENT_RESULT_WRITE`. Le STAFF régularise, il ne fait pas l'appel.
 4. **Une justification n'est jamais posée par un TUTOR.** `ATTENDANCE_JUSTIFY` est accordée à ADMIN et STAFF. La symétrie avec le registre est délibérée : celui qui constate n'est pas celui qui excuse. Le corollaire est dans le schéma — le constat et l'excuse sont deux jeux de colonnes, jamais un statut unique (§6.1).
-5. **Aucune ligne `groupmember` n'est créée par ce plan.** Les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà.
+5. **Aucune appartenance d'élève n'est créée par ce plan.** Aucune ligne `groupmember` — les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà. Et **aucun groupe n'est fabriqué pour viser un public** : une publication, une épreuve ou une activité enregistrent les **classes** qu'elles visent, jamais une liste d'élèves. `cohort_member` reste la seule appartenance, et elle n'existe que pour les classes.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
 7. **`exam_paper.matiere` n'est pas touchée.** Aucune migration de ce plan ne l'écrit ni ne la lit.
 8. **Aucun coefficient de matière n'entre dans une moyenne par matière.** La moyenne d'une matière est pondérée par le seul `assessment.coefficient`. Une grille n'intervient que dans la lecture générale, jamais en deçà.
@@ -206,15 +237,24 @@ Le lot le plus ingrat et le plus rentable : il ne crée presque aucun écran neu
 
 **Pas de colonne `coefficient` sur `subject`.** Le coefficient de devoir vit sur l'épreuve (`assessment.coefficient`) ; le coefficient de matière vit dans une grille nommée (§4.6), parce qu'il y en a plusieurs à la fois — un par concours, plus ceux que le centre se donne. Une colonne ici forcerait à en élire un, et le premier conseil de classe le contredirait.
 
-### 4.2 `assessment` reprend ses deux axes
+### 4.2 `assessment` reprend ses deux axes — mais la classe est un ensemble
 
-Ajouter `cohort_id` et `subject_id`, **tous deux nullables**.
+Ajouter `subject_id` sur `assessment`, **nullable**. Nullable, et c'est un choix à défendre : des épreuves existent déjà en production sans matière. La rendre obligatoire imposerait un remplissage arbitraire à la migration, c'est-à-dire une donnée inventée dans une colonne que personne ne pourra plus distinguer d'une saisie réelle. Le nul dit la vérité : « on ne sait pas ». L'écran, lui, l'exige à la création, et signale les épreuves non rattachées avec un moyen de les corriger.
 
-Nullables, et c'est un choix à défendre : des épreuves existent déjà en production sans classe ni matière. Les rendre obligatoires imposerait un remplissage arbitraire à la migration, c'est-à-dire une donnée inventée dans une colonne que personne ne pourra plus distinguer d'une saisie réelle. Le nul dit la vérité : « on ne sait pas ». L'écran, lui, exige les deux à la création, et signale les épreuves non rattachées avec un moyen de les corriger.
+**En revanche, pas de `cohort_id`.** Ce plan prévoyait une colonne unique ; le DS commun l'invalide. Une même épreuve est composée par toutes les classes d'un niveau, et une colonne singulière obligerait soit à dupliquer l'épreuve autant de fois qu'il y a de classes — avec des coefficients et des cibles d'harmonisation à tenir en accord à la main — soit à laisser la colonne vide, c'est-à-dire à perdre l'information.
+
+**Table de liaison `assessment_cohort`** (`assessment_id`, `cohort_id`), unicité sur la paire. Une épreuve vise une classe, plusieurs, ou aucune. Le sélecteur propose « toutes les MPSI », qui est un filtre sur `cohort.niveau` **résolu à l'instant du choix** : ce sont les classes qui sont enregistrées, jamais le filtre.
+
+Deux conséquences en cascade, à ne pas oublier :
+
+- **La grille de report s'ouvre sur l'union des classes visées** (§4.3), pas sur une seule.
+- **L'harmonisation porte sur l'épreuve entière** (§4.7), donc sur toutes les classes ensemble. C'est correct et c'est même le fait : un DS commun se harmonise en une fois, sinon le rang inter-classes n'a plus de sens. À dire dans le commit, parce que la lecture inverse — harmoniser classe par classe — paraît naturelle et serait fausse.
 
 ### 4.3 Ce que la grille de report y gagne
 
-Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, faute de mieux. Avec `cohort_id`, la grille s'ouvre **sur la classe de l'épreuve**, avec l'ajout d'un élève hors classe resté possible. C'est la correction d'un pis-aller, pas une fonctionnalité neuve — le dire ainsi dans le commit.
+Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, faute de mieux. Avec `assessment_cohort`, la grille s'ouvre **sur l'union des classes visées par l'épreuve**, avec l'ajout d'un élève hors classe resté possible. C'est la correction d'un pis-aller, pas une fonctionnalité neuve — le dire ainsi dans le commit.
+
+Sur un DS commun, la grille peut donc porter plusieurs centaines de lignes. Elle doit se **filtrer par classe** pour la saisie — un professeur reporte les copies qu'il a corrigées, pas les 300 du niveau — sans que ce filtre ne change l'épreuve ni son harmonisation.
 
 ### 4.4 Les moyennes — deux lectures, pas une
 
@@ -308,6 +348,8 @@ Deux modèles possibles :
 ### 5.2 La table `seance`
 
 `organization_id`, `cohort_id` (la classe, non nul), `subject_id` (non nul), `teacher_profile_id` (nullable — un créneau peut être posé avant d'être attribué), `room` (`varchar`, texte libre), `starts_at`, `ends_at` (horodatages avec fuseau), `created_by_profile_id`, horodatages d'usage.
+
+**`cohort_id` reste singulier ici, et ce n'est pas une incohérence avec §4.2.** Une épreuve peut viser plusieurs classes, mais une séance n'en accueille qu'une : sur un DS commun, chaque classe compose dans sa salle avec son surveillant. Un créneau commun produit donc **autant de séances que de classes**, et c'est exact — c'est ce qui permet de faire l'appel par salle. L'épreuve est une, les séances sont plusieurs.
 
 **Pas de colonne `kind` dans ce lot.** Une séance de colle est aussi une épreuve, et `assessment.kind` porte déjà `colle` ; typer les séances maintenant trancherait cette articulation par accident. Elle se tranche au colloscope, après le lot 6.
 
