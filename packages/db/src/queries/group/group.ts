@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import { TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
@@ -133,6 +133,89 @@ export const isUserCourseMember = async (
 };
 
 /**
+ * What a profile is to one course: its role in the course's group, and its
+ * role in the organization that owns it. Both are read, neither is collapsed.
+ *
+ * Every course guard is a lookup in the access matrix built on this pair —
+ * see `prd/espace-de-cours/plan-execution.md` § Le modèle. The predicates
+ * below are thin derivations of it, kept so call sites can migrate one at a
+ * time.
+ */
+export type CourseAccess = {
+  /** ADMIN or TUTOR of the course's group — the teacher who owns the content. */
+  isTeamMember: boolean;
+  /** ADMIN of the organization owning the course, team membership aside. */
+  isOrgAdmin: boolean;
+  /** Any role in the course's group, students included. */
+  isCourseMember: boolean;
+  /** Group role, `null` when the profile has no membership in this course. */
+  courseRoleId: number | null;
+  /** Organization role, `null` when the profile belongs to another org. */
+  orgRoleId: number | null;
+};
+
+const NO_COURSE_ACCESS: CourseAccess = {
+  isTeamMember: false,
+  isOrgAdmin: false,
+  isCourseMember: false,
+  courseRoleId: null,
+  orgRoleId: null
+};
+
+/**
+ * Resolves a profile's relation to a course in a single query.
+ *
+ * This is the same query the boolean predicates used to run: it already read
+ * both the group membership and the organization membership, then threw one of
+ * them away with an `or`. Returning the pair costs nothing extra.
+ */
+export const getCourseAccess = async (courseId: string, profileId: string): Promise<CourseAccess> => {
+  try {
+    const result = await db
+      .select({
+        courseRoleId: schema.groupmember.roleId,
+        orgRoleId: schema.organizationmember.roleId
+      })
+      .from(schema.course)
+      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .leftJoin(
+        schema.groupmember,
+        and(eq(schema.groupmember.groupId, schema.group.id), eq(schema.groupmember.profileId, profileId))
+      )
+      .leftJoin(
+        schema.organizationmember,
+        and(
+          eq(schema.organizationmember.organizationId, schema.group.organizationId),
+          eq(schema.organizationmember.profileId, profileId)
+        )
+      )
+      .where(eq(schema.course.id, courseId))
+      // Role ids ascend by privilege (ADMIN 1, TUTOR 2, STUDENT 3), so a profile
+      // holding two rows on the same group resolves to the strongest one rather
+      // than to whichever the planner returns first.
+      .orderBy(asc(schema.groupmember.roleId))
+      .limit(1);
+
+    const row = result[0];
+    if (!row) return NO_COURSE_ACCESS;
+
+    const courseRoleId = row.courseRoleId === null || row.courseRoleId === undefined ? null : Number(row.courseRoleId);
+    const orgRoleId = row.orgRoleId === null || row.orgRoleId === undefined ? null : Number(row.orgRoleId);
+
+    return {
+      isTeamMember: courseRoleId === ROLE.ADMIN || courseRoleId === ROLE.TUTOR,
+      isOrgAdmin: orgRoleId === ROLE.ADMIN,
+      isCourseMember: courseRoleId !== null,
+      courseRoleId,
+      orgRoleId
+    };
+  } catch (error) {
+    console.error('getCourseAccess error:', error);
+    throw new Error(`Failed to resolve course access: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+};
+
+/**
  * Checks if a user is either:
  * - a member of the course's group (any role), OR
  * - an ADMIN of the organization that owns the course's group.
@@ -140,31 +223,9 @@ export const isUserCourseMember = async (
  * This is designed for middleware use to avoid doing multiple DB queries.
  */
 export const isUserCourseMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
-  const result = await db
-    .select({
-      groupMemberId: schema.groupmember.id,
-      orgMemberId: schema.organizationmember.id
-    })
-    .from(schema.course)
-    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .leftJoin(
-      schema.groupmember,
-      and(eq(schema.groupmember.groupId, schema.group.id), eq(schema.groupmember.profileId, profileId))
-    )
-    .leftJoin(
-      schema.organizationmember,
-      and(
-        eq(schema.organizationmember.organizationId, schema.group.organizationId),
-        eq(schema.organizationmember.profileId, profileId),
-        eq(schema.organizationmember.roleId, ROLE.ADMIN)
-      )
-    )
-    .where(
-      and(eq(schema.course.id, courseId), or(isNotNull(schema.groupmember.id), isNotNull(schema.organizationmember.id)))
-    )
-    .limit(1);
+  const access = await getCourseAccess(courseId, profileId);
 
-  return result.length > 0;
+  return access.isCourseMember || access.isOrgAdmin;
 };
 
 /**
@@ -185,6 +246,19 @@ export const getUserCourseRole = async (courseId: string, profileId: string): Pr
 };
 
 /**
+ * Checks if a user is a team member (ADMIN or TUTOR) of the course's group.
+ *
+ * This is the write gate: an organization ADMIN who holds no team row on the
+ * course does NOT pass it. Only the content's author does. For reads, use
+ * `isCourseTeamMemberOrOrgAdmin` — an admin consults the whole site.
+ */
+export const isCourseTeamMember = async (courseId: string, profileId: string): Promise<boolean> => {
+  const access = await getCourseAccess(courseId, profileId);
+
+  return access.isTeamMember;
+};
+
+/**
  * Checks if a user is either:
  * - a team member (ADMIN or TUTOR) of the course's group, OR
  * - an ADMIN of the organization that owns the course's group.
@@ -192,35 +266,9 @@ export const getUserCourseRole = async (courseId: string, profileId: string): Pr
  * This is designed for middleware use to avoid doing multiple DB queries.
  */
 export const isCourseTeamMemberOrOrgAdmin = async (courseId: string, profileId: string): Promise<boolean> => {
-  const result = await db
-    .select({
-      groupMemberId: schema.groupmember.id,
-      orgMemberId: schema.organizationmember.id
-    })
-    .from(schema.course)
-    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .leftJoin(
-      schema.groupmember,
-      and(
-        eq(schema.groupmember.groupId, schema.group.id),
-        eq(schema.groupmember.profileId, profileId),
-        or(eq(schema.groupmember.roleId, ROLE.ADMIN), eq(schema.groupmember.roleId, ROLE.TUTOR))
-      )
-    )
-    .leftJoin(
-      schema.organizationmember,
-      and(
-        eq(schema.organizationmember.organizationId, schema.group.organizationId),
-        eq(schema.organizationmember.profileId, profileId),
-        eq(schema.organizationmember.roleId, ROLE.ADMIN)
-      )
-    )
-    .where(
-      and(eq(schema.course.id, courseId), or(isNotNull(schema.groupmember.id), isNotNull(schema.organizationmember.id)))
-    )
-    .limit(1);
+  const access = await getCourseAccess(courseId, profileId);
 
-  return result.length > 0;
+  return access.isTeamMember || access.isOrgAdmin;
 };
 
 /**
