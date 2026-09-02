@@ -6,6 +6,26 @@
 - Rédigé pour être exécuté par un agent, lot par lot, avec un point d'arrêt entre chaque lot.
 - Spécification fonctionnelle de référence : artefact « Scolarité MPStar ». Ce document n'en est que la traduction technique ; en cas de contradiction, la spécification fait foi et l'écart doit être signalé, pas tranché seul.
 
+## Le cadrage : pourquoi la scolarité prime sur le numérique
+
+À lire avant tout le reste, y compris avant `classes-seances-assiduite.md`. Les plans répètent que le numérique est *facultatif* et *sans autorité* ; voici d'où cela vient. Sans ce motif, la règle passe pour une frilosité qu'une bonne idée suffirait à lever.
+
+**Une prépa est un système séculaire qui a fait ses preuves.** Il repose sur le travail de proximité et le suivi personnalisé. Un professeur de maths ou de physique n'assure souvent qu'**une seule classe** : il connaît ses trente élèves un par un. Il n'est pas seulement celui qui dispense un contenu magistral — c'est un **préparateur de concours**, au même titre qu'un entraîneur sportif. Ce n'est pas la plateforme qui produit la valeur, c'est cette relation. La plateforme la sert ou lui nuit ; elle ne la remplace pas.
+
+**Un élève de prépa a jusqu'à 36 heures de cours par semaine.** Le numérique ne doit pas devenir un fardeau de plus. Le LMS est une **assistance pour ceux qui ont besoin d'encadrement sur leur temps libre**, jamais une obligation. Toute mécanique qui rendrait une activité numérique obligatoire — une leçon à ouvrir, une échéance qui sanctionne, une présence en ligne qui compte — travaille contre l'élève et contre le produit.
+
+**Et la raison qu'on ne met pas dans une plaquette :** les professeurs ont leurs habitudes et leur zone de confort. Leur imposer une méthode qui **ajoute de la charge de travail** mène droit dans le mur, quelle que soit la qualité de l'outil. C'est la plus opérante des deux raisons, parce qu'elle se vérifie fonctionnalité par fonctionnalité.
+
+**La règle de conception qui en découle**, à appliquer à toute surface destinée à un professeur : *est-ce que cela ajoute des minutes à sa semaine ?* Si oui, la fonctionnalité est à refaire, pas à documenter. C'est ce qui explique, rétrospectivement, des choix déjà pris qui semblaient de simples préférences :
+
+- le TUTOR **reporte** une note, il ne corrige pas dans la plateforme ;
+- l'appel se tient sur un téléphone, tout le monde présent par défaut, on ne marque que les exceptions ;
+- l'harmonisation se règle en **trois champs**, pas dans un éditeur de barème ;
+- le détail de la notation question par question **n'entre pas** dans le produit ;
+- la livraison des sujets se fait **par intention du professeur**, jamais par un automate à l'heure dite.
+
+Aucun de ces choix n'est une limitation à lever plus tard. Ce sont des applications de la même règle.
+
 ## Ce que ce plan couvre
 
 Trois lots, dans cet ordre, chacun livrable et testable seul :

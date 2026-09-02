@@ -3,7 +3,7 @@
 ## Status
 
 - Plan d'exécution. Non implémenté.
-- Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés.
+- Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés. **Son § « Le cadrage » se lit d'abord** : il donne le motif de tout ce qui suit, et notamment de la prééminence de la scolarité sur le numérique.
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
   - **la classe et la matière passent avant les nouveaux modules**, parce que rien de ce qui suit ne tient sans elles.
@@ -133,7 +133,7 @@ D'où la règle, qui n'est pas une préférence d'ingénierie mais une conséque
 
 Le plan les séparait déjà — nom, dossier, invariant, test. Il ne disait pas **pourquoi**, et une séparation dont on a oublié le motif finit toujours par être « simplifiée » par quelqu'un de bien intentionné. Le motif, écrit une fois pour toutes :
 
-- **L'assiduité du LMS est une commodité**, au même titre que tout le contenu numérique. « A ouvert la leçon » est une information de suivi, utile au professeur, **sans aucune autorité** — exactement comme les évaluations numériques n'en ont aucune sur la notation.
+- **L'assiduité du LMS est une commodité**, au même titre que tout le contenu numérique. « A ouvert la leçon » est une information de suivi, utile au professeur, **sans aucune autorité** — exactement comme les évaluations numériques n'en ont aucune sur la notation. Un élève qui a 36 heures de cours par semaine n'a pas à répondre d'une présence en ligne (README § Le cadrage).
 - **L'assiduité de séance est un acte de scolarité.** Elle est **reportée dans le bulletin**. Le professeur la constate en séance, l'application l'agrège, la scolarité en dispose. Elle engage l'établissement vis-à-vis de la famille.
 
 C'est la même asymétrie que celle qui sépare le carnet de notes numérique du registre de notation, et elle se lit de la même façon : **ce qui figure sur un document remis à la famille ne se mélange pas avec ce qui aide un professeur à se repérer.** Toute proposition de fusionner les deux tables, de partager un service ou de nourrir l'une avec l'autre se refuse sur ce motif, pas sur un argument de nommage.
