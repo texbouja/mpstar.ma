@@ -9,7 +9,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { OrgTeamMember } from '$lib/utils/types/org';
-  import { ROLE } from '@cio/utils/constants';
+  import { ORG_TEAM_INVITE_ROLES, ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import { validateEmailInString } from '$lib/utils/functions/validator';
 
@@ -126,8 +126,9 @@
             <p>{role ? $t(ROLE_LABEL[role]) : $t('course.navItem.people.teams.select_role')}</p>
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value={ROLE.ADMIN.toString()}>{$t(ROLE_LABEL[ROLE.ADMIN])}</Select.Item>
-            <Select.Item value={ROLE.TUTOR.toString()}>{$t(ROLE_LABEL[ROLE.TUTOR])}</Select.Item>
+            {#each ORG_TEAM_INVITE_ROLES as invitableRole (invitableRole)}
+              <Select.Item value={invitableRole.toString()}>{$t(ROLE_LABEL[invitableRole])}</Select.Item>
+            {/each}
           </Select.Content>
         </Select.Root>
 

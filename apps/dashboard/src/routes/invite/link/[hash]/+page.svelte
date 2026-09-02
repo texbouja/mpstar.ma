@@ -97,6 +97,8 @@
         {$t('invite.link.invitation_teacher', { orgName })}
       {:else if inviteRoleId === ROLE.ADMIN}
         {$t('invite.link.invitation_admin', { orgName })}
+      {:else if inviteRoleId === ROLE.STAFF}
+        {$t('invite.link.invitation_staff', { orgName })}
       {:else}
         {$t('invite.link.invitation_fallback', { orgName, role: data.invite.invite.roleLabel })}
       {/if}

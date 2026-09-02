@@ -25,7 +25,7 @@ import { enrollUsersInCourseGroups } from '@cio/db/queries/group';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { addCohortMember, getCourseIdsByCohortIds, getExistingCohortMembers } from '@cio/db/queries/cohort';
 
-import { ROLE } from '@cio/utils/constants';
+import { ROLE, isOrgTeamInviteRole } from '@cio/utils/constants';
 import type { TNewOrganizationInviteAudit } from '@db/types';
 import crypto from 'node:crypto';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
@@ -71,6 +71,7 @@ function getRoleLabel(roleId: number): string {
   if (roleId === ROLE.ADMIN) return 'Admin';
   if (roleId === ROLE.TUTOR) return 'Tutor';
   if (roleId === ROLE.STUDENT) return 'Student';
+  if (roleId === ROLE.STAFF) return 'Staff';
   return `Role ${roleId}`;
 }
 
@@ -184,7 +185,7 @@ async function recordOrganizationInviteAudit(
  * Invites are role-aware and tokenized; legacy payload links are not used.
  */
 export async function inviteTeamMembers(orgId: string, emails: string[], roleId: number, invitedByProfileId: string) {
-  if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) {
+  if (!isOrgTeamInviteRole(roleId)) {
     throw new AppError('Invalid organization role for invite', ErrorCodes.VALIDATION_ERROR, 400, 'roleId');
   }
 
@@ -498,7 +499,7 @@ const LINK_INVITE_FAR_FUTURE_MS = 100 * 365 * 24 * 60 * 60 * 1000;
  * One link invite per org — subsequent calls return the same record.
  */
 export async function getOrCreateLinkInvite(orgId: string, roleId: number, profileId: string) {
-  if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) {
+  if (!isOrgTeamInviteRole(roleId)) {
     throw new AppError('Invalid organization role for link invite', ErrorCodes.VALIDATION_ERROR, 400, 'roleId');
   }
 

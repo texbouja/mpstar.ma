@@ -32,6 +32,10 @@
       return t.get('invite.organization.invitation_admin', { orgName });
     }
 
+    if (invite.roleId === ROLE.STAFF) {
+      return t.get('invite.organization.invitation_staff', { orgName });
+    }
+
     return t.get('invite.organization.invitation_fallback', { orgName, role: invite.roleLabel });
   }
 

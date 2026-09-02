@@ -131,6 +131,8 @@
         {$t('invite.organization.invitation_teacher', { orgName })}
       {:else if inviteRoleId === ROLE.ADMIN}
         {$t('invite.organization.invitation_admin', { orgName })}
+      {:else if inviteRoleId === ROLE.STAFF}
+        {$t('invite.organization.invitation_staff', { orgName })}
       {:else}
         {$t('invite.organization.invitation_fallback', {
           orgName,

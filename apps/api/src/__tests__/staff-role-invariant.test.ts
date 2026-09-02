@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Context, Next } from 'hono';
-import { CAPABILITY, ContentType, ROLE, hasCapability } from '@cio/utils/constants';
+import { CAPABILITY, ContentType, ROLE, hasCapability, isOrgTeamInviteRole } from '@cio/utils/constants';
 import type { CourseContentItemRow } from '@cio/db/queries/course';
 import {
   getCompletedExerciseIdsForMember,
@@ -78,6 +78,18 @@ describe('STAFF has no pedagogical or financial capability', () => {
 
   it('can aggregate assessment results', () => {
     expect(hasCapability(ROLE.STAFF, CAPABILITY.ASSESSMENT_AGGREGATE)).toBe(true);
+  });
+});
+
+describe('STAFF is invitable from the org team settings', () => {
+  it('is offered alongside ADMIN and TUTOR', () => {
+    expect(isOrgTeamInviteRole(ROLE.STAFF)).toBe(true);
+    expect(isOrgTeamInviteRole(ROLE.ADMIN)).toBe(true);
+    expect(isOrgTeamInviteRole(ROLE.TUTOR)).toBe(true);
+  });
+
+  it('never offers STUDENT — that membership comes from a course or an import', () => {
+    expect(isOrgTeamInviteRole(ROLE.STUDENT)).toBe(false);
   });
 });
 
