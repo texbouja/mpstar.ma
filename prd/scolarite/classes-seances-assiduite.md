@@ -36,7 +36,7 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | Pose l'emploi du temps de MPSI 1 pour le trimestre | Emploi du temps — grille hebdomadaire par classe | 5 |
 | Un professeur consulte ses propres créneaux | Emploi du temps — vue professeur | 5 |
 | Le professeur fait l'appel en début de séance | Assiduité — l'appel, une classe en un écran | 6 |
-| La scolarité reçoit un justificatif et régularise | Assiduité — le dossier d'un élève | 6 |
+| La scolarité reçoit un certificat et régularise | Assiduité — vue globale filtrée, dossier d'un élève | 6 |
 | La scolarité voit qui décroche | Assiduité — récapitulatif par classe | 6 |
 
 La dernière ligne est la raison d'être du module. Un service de scolarité ne compte pas les absences pour compter : il les compte pour repérer l'élève qui glisse. Tout écran d'assiduité qui n'aboutit pas à cette lecture-là a manqué sa cible, quelle que soit la justesse de ses tables.
@@ -53,7 +53,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 
 Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « prévoir le coup » dans les migrations de ce plan.
 
-- **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise. Leur contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière**. Voir la décision sur les coefficients ci-dessous.
+- **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise. Leur contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière** ; plus les **absences de la période, justifiées et non justifiées comptées séparément**. Ce second point fait du lot 6 une dépendance du bulletin, et non plus un simple enrichissement. Voir les décisions sur les coefficients et sur les deux assiduités.
 - **Le détail d'une grille de notation.** Le découpage d'un devoir en questions et en points, c'est-à-dire ce que le correcteur applique sur le papier. Il n'entre pas dans le produit — voir la décision sur l'harmonisation. Ne pas prévoir de table `question`, ni de colonne pour un barème détaillé : **seul le total des points est retenu**.
 - **Le colloscope.** Une colle est à la fois une séance et une épreuve ; l'articulation des deux ne se tranche qu'une fois les deux tables posées. Reprendre après le lot 6.
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
@@ -66,7 +66,7 @@ Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « p
 Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'allonge, et cette fois trois des collisions sont graves.
 
 - **`session` est pris, et c'est la table d'authentification** (`schema.ts`, `session_id` sur les jetons). Nommer une séance `session` mettrait la table des séances à côté de celle des connexions. **La séance s'appelle `seance`.** Le dépôt a déjà des noms français dans ce domaine — `exam_paper` porte `matiere`, `filiere`, `concours`, `annee`, `epreuve` — donc le précédent existe.
-- **`attendance` est pris**, par `group_attendance` : présent/booléen, par *leçon* de cours, sur un `groupmember`. C'est l'assiduité du LMS, servie par `/courses/[id]/attendance`. Elle **reste en place et n'est jamais jointe** par le nouveau domaine. Les deux assiduités coexistent volontairement : l'une dit « a ouvert la leçon », l'autre « était dans la salle ». Confondre les deux est le risque numéro un de ce plan. La nouvelle table s'appelle **`seance_attendance`**.
+- **`attendance` est pris**, par `group_attendance` : présent/booléen, par *leçon* de cours, sur un `groupmember`. C'est l'assiduité du LMS, servie par `/courses/[id]/attendance`. Elle **reste en place et n'est jamais jointe** par le nouveau domaine. Les deux assiduités coexistent volontairement : l'une dit « a ouvert la leçon », l'autre « était dans la salle ». Confondre les deux est le risque numéro un de ce plan. La nouvelle table s'appelle **`seance_attendance`**. Ce ne sont pas deux implémentations de la même chose — voir la décision de valeur ci-dessous.
 - **`matiere` existe comme colonne libre** — `exam_paper.matiere`, un `varchar(60)` saisi à la main pour la bibliothèque de sujets. La nouvelle entité est une **table `subject`**, avec un identifiant. `exam_paper.matiere` n'est **pas** migrée dans ce plan ; la divergence est assumée et doit être consignée dans le commit qui crée `subject`, faute de quoi le prochain lecteur croira à un oubli.
 - **`cohort` est la classe.** Pas de table `classe`. Voir la décision ci-dessous.
 - **Trois choses s'appellent « grille » dans les conversations, deux seulement existent dans le code.** La *grille de report* est l'écran de saisie du TUTOR (§3.1, livré). La *grille de coefficients* est la table `coefficient_grid` (§4.6). La *grille de notation* — le découpage d'un devoir en questions et en points — **n'existe nulle part et ne doit pas être créée** : elle est établie sur le papier par les correcteurs. Employer le mot sans le qualifier dans un commit ou un nom de fichier est une faute.
@@ -129,14 +129,30 @@ D'où la règle, qui n'est pas une préférence d'ingénierie mais une conséque
 
 À noter en passant, sans rien construire maintenant : `assessment_result` ne distingue pas une **correction après réclamation** d'un premier report. Reporter une note amendée ré-estampille `reported_by_profile_id` et `reported_at`, et l'historique de la note d'avant est perdu. Acceptable au lot 4 ; à rouvrir si le service de scolarité demande à tracer les réclamations.
 
+## La quatrième décision de fond : les deux assiduités n'ont pas le même rang
+
+Le plan les séparait déjà — nom, dossier, invariant, test. Il ne disait pas **pourquoi**, et une séparation dont on a oublié le motif finit toujours par être « simplifiée » par quelqu'un de bien intentionné. Le motif, écrit une fois pour toutes :
+
+- **L'assiduité du LMS est une commodité**, au même titre que tout le contenu numérique. « A ouvert la leçon » est une information de suivi, utile au professeur, **sans aucune autorité** — exactement comme les évaluations numériques n'en ont aucune sur la notation.
+- **L'assiduité de séance est un acte de scolarité.** Elle est **reportée dans le bulletin**. Le professeur la constate en séance, l'application l'agrège, la scolarité en dispose. Elle engage l'établissement vis-à-vis de la famille.
+
+C'est la même asymétrie que celle qui sépare le carnet de notes numérique du registre de notation, et elle se lit de la même façon : **ce qui figure sur un document remis à la famille ne se mélange pas avec ce qui aide un professeur à se repérer.** Toute proposition de fusionner les deux tables, de partager un service ou de nourrir l'une avec l'autre se refuse sur ce motif, pas sur un argument de nommage.
+
+**Ce que le bulletin en retient** : deux comptes distincts sur la période — les absences **justifiées** et les absences **non justifiées**. Distincts, jamais additionnés en un total unique : c'est leur écart qui se lit.
+
+Deux conséquences, qui corrigent le lot 6 tel qu'il était écrit :
+
+1. **Le statut relevé et la justification sont deux actes séparés, par deux personnes, à deux moments.** Le professeur constate ce qu'il voit en séance ; le certificat médical arrive plus tard, chez la scolarité. Un statut `excused` posé à l'appel dirait la même chose que les colonnes de justification, et les deux divergeraient — voir §6.1.
+2. **Le décompte est celui d'une période.** Un bulletin couvre un trimestre, donc l'agrégation est bornée par des dates. La notion de période reste à poser au lot des bulletins ; le lot 6 se contente de savoir filtrer par dates.
+
 ## Invariants
 
 Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 
-1. **Le nouveau domaine ne joint jamais `group_attendance`, ni `lesson`, ni `submission`.** L'assiduité de séance et l'assiduité de leçon ne se rencontrent nulle part.
+1. **Le nouveau domaine ne joint jamais `group_attendance`, ni `lesson`, ni `submission`.** L'assiduité de séance et l'assiduité de leçon ne se rencontrent nulle part. Motif : seule la première fait autorité, seule la première va au bulletin.
 2. **Une `seance` n'est jamais jointe à `session`.** Aucune requête ne mentionne les deux.
 3. **Une note et une présence ont le même auteur légitime : le professeur.** `ATTENDANCE_MARK` est accordée à ADMIN et TUTOR, jamais à STAFF — exactement comme `ASSESSMENT_RESULT_WRITE`. Le STAFF régularise, il ne fait pas l'appel.
-4. **Une justification n'est jamais posée par un TUTOR.** `ATTENDANCE_JUSTIFY` est accordée à ADMIN et STAFF. La symétrie avec le registre est délibérée : celui qui constate n'est pas celui qui excuse.
+4. **Une justification n'est jamais posée par un TUTOR.** `ATTENDANCE_JUSTIFY` est accordée à ADMIN et STAFF. La symétrie avec le registre est délibérée : celui qui constate n'est pas celui qui excuse. Le corollaire est dans le schéma — le constat et l'excuse sont deux jeux de colonnes, jamais un statut unique (§6.1).
 5. **Aucune ligne `groupmember` n'est créée par ce plan.** Les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
 7. **`exam_paper.matiere` n'est pas touchée.** Aucune migration de ce plan ne l'écrit ni ne la lit.
@@ -280,7 +296,17 @@ Poser une semaine réelle pour une classe, la dupliquer sur un mois, la lire en 
 
 ### 6.1 La table `seance_attendance`
 
-`seance_id`, `profile_id` (l'élève), `status` (énumération : `present`, `absent`, `late`, `excused`), `minutes_late` (nullable), `recorded_by_profile_id`, `recorded_at`, puis le volet régularisation : `justification_reason` (texte), `justified_by_profile_id`, `justified_at`.
+Deux volets qui ne se recouvrent pas.
+
+**Ce que le professeur constate**, en séance : `seance_id`, `profile_id` (l'élève), `status`, `minutes_late` (nullable), `recorded_by_profile_id`, `recorded_at`.
+
+**Ce que la scolarité régularise**, plus tard : `is_justified` (booléen, faux par défaut), `justification_reason` (texte — le type de justificatif), `justified_by_profile_id`, `justified_at`.
+
+**`status` vaut `present`, `absent` ou `late` — pas `excused`.** C'était l'erreur de la première rédaction, et elle vient de loin : `excused` mélange un constat et une décision. Le professeur ne sait pas, à 8 h, si l'absence sera justifiée ; le certificat arrive le surlendemain, chez quelqu'un d'autre. Garder `excused` donnerait **deux manières de dire la même chose** — un statut posé à l'appel et un booléen posé à la régularisation — qui divergeraient dès la première correction, sans qu'aucune ne fasse autorité. Le constat et l'excuse sont deux actes, deux auteurs, deux moments : deux colonnes.
+
+C'est aussi ce qui rend le bulletin calculable sans ambiguïté : absences justifiées = `status = 'absent' AND is_justified`, non justifiées = `status = 'absent' AND NOT is_justified`. Aucune requête n'a à arbitrer entre deux sources.
+
+À confirmer avant d'écrire le bulletin, pas maintenant : **si les retards y figurent aussi**, et comptés comment. `late` et `minutes_late` sont relevés dès ce lot ; ce qu'on en publie est une décision de bulletin.
 
 Unicité sur (`seance_id`, `profile_id`) — rejouer un appel corrige, il ne duplique pas. C'est le comportement déjà retenu pour le report des notes ; s'en tenir au même contrat.
 
@@ -292,15 +318,23 @@ Unicité sur (`seance_id`, `profile_id`) — rejouer un appel corrige, il ne dup
 
 ### 6.3 Les écrans
 
-**L'appel** : le professeur ouvre sa séance, la classe s'affiche en liste, tout le monde présent par défaut, on marque les exceptions et on valide en une fois. Cet écran doit se tenir sur un téléphone : l'appel se fait debout, en début d'heure.
+**Deux métiers, deux écrans, et ils ne se ressemblent pas.** Le professeur travaille **séance par séance**, debout, en trente secondes. La scolarité travaille **par personne et par période**, assise, en croisant des dates. Servir les deux avec le même tableau filtrable donnerait un écran médiocre pour chacun.
 
-**Le dossier d'un élève** : ses absences, leur état, un champ de régularisation pour le STAFF.
+**L'appel — le professeur.** Il ouvre sa séance, la classe s'affiche en liste, tout le monde présent par défaut, on marque les exceptions et on valide en une fois. Aucune notion de justification n'apparaît ici : ce n'est pas son acte, et l'afficher l'inviterait à trancher ce qu'il ne sait pas encore. Cet écran doit se tenir sur un téléphone — l'appel se fait debout, en début d'heure.
 
-**Le récapitulatif par classe** : par élève, le nombre d'absences non justifiées sur la période, trié par décroissance. C'est la ligne du tableau de l'introduction dont tout le module dépend — la construire en dernier mais ne pas la sacrifier si le lot déborde. Sans elle, on a livré un cahier d'appel, pas un outil de scolarité.
+**La vue globale — la scolarité.** Toutes les absences de l'organisation, avec des filtres **par date (une période), par classe et par élève**. Sur chaque ligne, les deux champs de régularisation : la **case « justifiée »** et le **texte du type de justificatif** (certificat médical, courrier des parents…). C'est l'écran de travail quotidien du STAFF, celui où arrive le certificat qu'on vient de déposer à l'accueil.
+
+**Le dossier d'un élève** : la même chose, resserrée sur une personne — ses absences, leur état, ses justificatifs. C'est la vue qu'on ouvre quand une famille appelle.
+
+**Le récapitulatif par classe** : par élève, le nombre d'absences **non justifiées** sur la période, trié par décroissance. C'est la ligne du tableau de l'introduction dont tout le module dépend — la construire en dernier mais ne pas la sacrifier si le lot déborde. Sans elle, on a livré un cahier d'appel, pas un outil de scolarité.
+
+Les trois derniers écrans lisent la même agrégation bornée par des dates ; ce sont trois entrées dans une même donnée, pas trois calculs. C'est aussi celle que le bulletin reprendra.
 
 ### Point d'arrêt 6
 
 Faire un appel réel en TUTOR, régulariser en STAFF, vérifier qu'un TUTOR ne peut pas justifier et qu'un STAFF ne peut pas marquer. Lire le récapitulatif et vérifier qu'il désigne bien l'élève le plus absent.
+
+Puis la lecture qui ira au bulletin : sur une période et une classe, les deux comptes — justifiées et non justifiées — doivent être **séparés et exacts**, et justifier une absence doit faire basculer l'unité d'un compte à l'autre sans changer le total. Vérifier enfin que l'assiduité de leçon d'un cours n'a **aucun effet** sur ces chiffres : ouvrir une leçon ne rend personne présent en séance.
 
 ## Vérification, à chaque point d'arrêt
 
