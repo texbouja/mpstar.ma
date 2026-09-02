@@ -18,7 +18,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { basePath } from '$lib/utils/store/app';
   import { user } from '$lib/utils/store/user';
-  import { EXAM_PAPER_FILIERES, EXAM_PAPER_MATIERES } from '@cio/utils/validation/exam-paper';
+  import { EXAM_PAPER_NIVEAUX, EXAM_PAPER_MATIERES } from '@cio/utils/validation/exam-paper';
 
   let { data } = $props();
 
@@ -131,7 +131,7 @@
           </Select.Trigger>
           <Select.Content>
             <Select.Item value={ALL}>{$t('exam_papers.filters.all_filieres')}</Select.Item>
-            {#each EXAM_PAPER_FILIERES as filiere (filiere)}
+            {#each EXAM_PAPER_NIVEAUX as filiere (filiere)}
               <Select.Item value={filiere}>{filiere}</Select.Item>
             {/each}
           </Select.Content>

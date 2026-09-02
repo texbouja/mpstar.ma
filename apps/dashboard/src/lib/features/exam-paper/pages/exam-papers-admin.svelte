@@ -29,9 +29,9 @@
   import { t } from '$lib/utils/functions/translations';
   import { untrack } from 'svelte';
   import {
-    EXAM_PAPER_FILIERES,
+    EXAM_PAPER_NIVEAUX,
     EXAM_PAPER_MATIERES,
-    type TExamPaperFiliere,
+    type TExamPaperNiveau,
     type TExamPaperMatiere
   } from '@cio/utils/validation/exam-paper';
 
@@ -60,7 +60,7 @@
     title: '',
     description: '',
     matiere: EXAM_PAPER_MATIERES[0] as TExamPaperMatiere,
-    filiere: EXAM_PAPER_FILIERES[0] as TExamPaperFiliere,
+    filiere: EXAM_PAPER_NIVEAUX[0] as TExamPaperNiveau,
     concours: '',
     annee: String(new Date().getFullYear()),
     epreuve: '',
@@ -88,7 +88,7 @@
     return {
       q: searchInput || undefined,
       matiere: fromFilterValue(matiereFilter) as TExamPaperMatiere | undefined,
-      filiere: fromFilterValue(filiereFilter) as TExamPaperFiliere | undefined,
+      filiere: fromFilterValue(filiereFilter) as TExamPaperNiveau | undefined,
       annee: anneeFilter === EMPTY_TAXONOMY_FILTER ? undefined : Number(anneeFilter),
       page: overrides.page ?? 1
     };
@@ -109,7 +109,7 @@
     fields.title = '';
     fields.description = '';
     fields.matiere = EXAM_PAPER_MATIERES[0];
-    fields.filiere = EXAM_PAPER_FILIERES[0];
+    fields.filiere = EXAM_PAPER_NIVEAUX[0];
     fields.concours = '';
     fields.annee = String(new Date().getFullYear());
     fields.epreuve = '';
@@ -130,7 +130,7 @@
     fields.title = paper.title;
     fields.description = paper.description ?? '';
     fields.matiere = paper.matiere as TExamPaperMatiere;
-    fields.filiere = paper.filiere as TExamPaperFiliere;
+    fields.filiere = paper.filiere as TExamPaperNiveau;
     fields.concours = paper.concours;
     fields.annee = String(paper.annee);
     fields.epreuve = paper.epreuve;
@@ -250,7 +250,7 @@
             </Select.Trigger>
             <Select.Content>
               <Select.Item value={EMPTY_TAXONOMY_FILTER}>{$t('exam_papers.filters.all_filieres')}</Select.Item>
-              {#each EXAM_PAPER_FILIERES as filiere (filiere)}
+              {#each EXAM_PAPER_NIVEAUX as filiere (filiere)}
                 <Select.Item value={filiere}>{filiere}</Select.Item>
               {/each}
             </Select.Content>
@@ -436,7 +436,7 @@
           <Select.Root type="single" bind:value={fields.filiere}>
             <Select.Trigger class="w-full">{fields.filiere}</Select.Trigger>
             <Select.Content>
-              {#each EXAM_PAPER_FILIERES as filiere (filiere)}
+              {#each EXAM_PAPER_NIVEAUX as filiere (filiere)}
                 <Select.Item value={filiere}>{filiere}</Select.Item>
               {/each}
             </Select.Content>

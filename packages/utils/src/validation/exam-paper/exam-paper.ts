@@ -8,8 +8,22 @@ import * as z from 'zod';
  * enrolment — it is catalogued by a fixed five-axis taxonomy and read by anyone.
  */
 
-/** CPGE tracks. Closed in practice, but stored as text so a new one needs no migration. */
-export const EXAM_PAPER_FILIERES = [
+/**
+ * The CPGE **niveau** a paper targets — one year of one track, not the track.
+ *
+ * `MPSI` is the first year of the MP filière, `PCSI` the first year shared by PC
+ * and PSI. Four second-year niveaux (`MP`, `MPI`, `PC`, `PSI`) are spelled exactly
+ * like their filière, which is why a niveau can never be derived from a filière
+ * name, nor the reverse. See prd/scolarite/classes-seances-assiduite.md
+ * § Le corollaire for the full taxonomy.
+ *
+ * The persisted column is still `exam_paper.filiere`: renaming it means a
+ * migration and a change to the public `?filiere=` facet of the papers library,
+ * which is a separate job. Only the code-level name is corrected here.
+ *
+ * Closed in practice, but stored as text so a new one needs no migration.
+ */
+export const EXAM_PAPER_NIVEAUX = [
   'MPSI',
   'PCSI',
   'PTSI',
@@ -22,8 +36,8 @@ export const EXAM_PAPER_FILIERES = [
   'ECG',
   'BCPST'
 ] as const;
-export const ZExamPaperFiliere = z.enum(EXAM_PAPER_FILIERES);
-export type TExamPaperFiliere = z.infer<typeof ZExamPaperFiliere>;
+export const ZExamPaperNiveau = z.enum(EXAM_PAPER_NIVEAUX);
+export type TExamPaperNiveau = z.infer<typeof ZExamPaperNiveau>;
 
 export const EXAM_PAPER_MATIERES = [
   'mathematiques',
@@ -68,7 +82,7 @@ const EARLIEST_EXAM_YEAR = 1970;
 
 export const ZExamPaperTaxonomy = z.object({
   matiere: ZExamPaperMatiere,
-  filiere: ZExamPaperFiliere,
+  filiere: ZExamPaperNiveau,
   concours: z.string().min(1).max(80),
   /** A session can be published slightly ahead of the calendar year, hence the +1. */
   annee: z
@@ -119,7 +133,7 @@ export type TExamPaperSort = z.infer<typeof ZExamPaperSort>;
  */
 export const ZExamPaperListQuery = z.object({
   matiere: ZExamPaperMatiere.optional(),
-  filiere: ZExamPaperFiliere.optional(),
+  filiere: ZExamPaperNiveau.optional(),
   concours: z.string().min(1).max(80).optional(),
   annee: z.coerce
     .number()
