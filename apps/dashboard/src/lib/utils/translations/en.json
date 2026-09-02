@@ -1402,6 +1402,8 @@
     "content": "Content",
     "people": "People",
     "scolarite": "Academics",
+    "assessment_grading": "Assignment grading",
+    "averages": "Averages",
     "dashboard": "Dashboard",
     "stats": "Stats",
     "analytics": "Analytics",
@@ -5087,7 +5089,7 @@
     }
   },
   "scolarite": {
-    "heading": "Academics",
+    "heading": "Assignment grading",
     "subtitle": "The grading ledger: assessments sat on paper and the marks reported for them.",
     "kind": {
       "ds": "Written exam",

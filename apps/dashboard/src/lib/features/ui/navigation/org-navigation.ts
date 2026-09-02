@@ -16,6 +16,7 @@ import {
 
 import type { AccountOrg } from '$features/app/types';
 import BotIcon from '@lucide/svelte/icons/bot';
+import CalculatorIcon from '@lucide/svelte/icons/calculator';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import type { Component } from 'svelte';
@@ -176,14 +177,25 @@ export const baseNavConfig: NavItemConfig[] = [
   },
   {
     group: 'scolarite',
-    titleKey: 'org_navigation.scolarite',
+    titleKey: 'org_navigation.assessment_grading',
     path: '/scolarite',
     icon: GraduationCapIcon,
     requiresScolarite: true,
     // The report grid lives at /scolarite/{assessmentId}; its crumb is the
     // assessment title, which only the page load knows.
     supportsDynamicSegment: true,
-    matchPattern: '^/org/[^/]+/scolarite(/.*)?$'
+    nestedRoutes: [{ path: 'moyennes', titleKey: 'org_navigation.averages' }],
+    // Everything under /scolarite except the averages, which is a sibling entry
+    // of its own below.
+    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes)(/.*)?$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.averages',
+    path: '/scolarite/moyennes',
+    icon: CalculatorIcon,
+    requiresScolarite: true,
+    matchPattern: '^/org/[^/]+/scolarite/moyennes/?$'
   },
   {
     group: 'people',

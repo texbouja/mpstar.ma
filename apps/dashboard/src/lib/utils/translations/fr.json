@@ -3036,6 +3036,8 @@
     "content": "Contenu",
     "people": "Personnes",
     "scolarite": "Scolarité",
+    "assessment_grading": "Correction des devoirs",
+    "averages": "Moyennes",
     "dashboard": "Tableau de bord",
     "courses": "Cours",
     "community": "Communauté",
@@ -5087,7 +5089,7 @@
     }
   },
   "scolarite": {
-    "heading": "Scolarité",
+    "heading": "Correction des devoirs",
     "subtitle": "Le registre de notation : les épreuves passées sur copie et les notes qui y sont reportées.",
     "kind": {
       "ds": "Devoir surveillé",
