@@ -2,7 +2,7 @@
 
 ## Status
 
-- **Réflexion et cadrage**, pas encore un plan d'exécution découpé en étapes numérotées. Les lots sont esquissés, les décisions ouvertes sont listées à la fin et attendent un arbitrage.
+- **Réflexion et cadrage**, pas encore un plan d'exécution découpé en étapes numérotées. Les lots sont esquissés ; les quatre décisions qui les bloquaient sont arbitrées (§ Décisions prises), et une seule reste ouverte : les droits d'un ADMIN sur un cours.
 - Se lit après `prd/scolarite/README.md` § **Le cadrage**, qui donne le motif de tout ce qui suit. Ce document en est l'application à l'axe numérique.
 - Écrit à partir d'un inventaire du dépôt, pas d'une page blanche. La conclusion principale est là : **l'essentiel existe déjà**, et ce qui manque tient en trois points.
 
@@ -71,11 +71,11 @@ Facultatif deux fois : le professeur peut ne pas en créer, l'élève peut ne pa
 
 Bonne nouvelle de l'inventaire : `course.metadata.progressionMode` accepte déjà `'free'`, et `progression.ts` sait le lire. **Rien à construire** — il faut seulement s'assurer que les cours de prépa sont créés en mode libre, et probablement en faire le défaut de l'organisation. Voir les décisions ouvertes.
 
-### 4. Le classeur du cours : deux natures, pas un type par usage
+### 4. Le classeur : deux natures, pas un type par usage
 
 Séries d'exercices, sujets de concours, documentations hors scolarité : ce sont trois **usages**, pas trois types de données. Ce sont des fichiers et des liens. Une table par usage donnerait trois schémas identiques et trois écrans à maintenir.
 
-Une table **`course_material`** — le nom est libre dans le dépôt, et c'est le mot de Google Classroom : `course_id`, `section_id` optionnel, `title`, `kind` (`file` | `link`), `position`, la référence au fichier ou l'URL. L'usage se lit dans le titre et le rangement, pas dans le schéma.
+Une table **`class_material`** — le nom est libre dans le dépôt : `cohort_id` (la classe, voir décision 2), `title`, `kind` (`file` | `link`), `position`, la référence au fichier ou l'URL. L'usage se lit dans le titre et le rangement, pas dans le schéma.
 
 À ne pas confondre avec `exam_paper` : la bibliothèque de sujets est un inventaire **structuré et cherchable** par matière, filière, concours et année, avec énoncé et corrigé séparés. Un sujet déposé dans un classeur de cours est un document parmi d'autres. Les deux coexistent, et un professeur choisira selon qu'il veut cataloguer ou simplement distribuer.
 
@@ -96,7 +96,7 @@ Invariant qui en découle : un hôte hors liste **dégrade en lien**, jamais en 
 | Lot | Contenu | Coût attendu |
 | --- | --- | --- |
 | A | La fermeture à l'échéance, la réouverture par élève, et le devoir libre assemblé à partir de l'existant | faible — une colonne, une garde de service, un écran |
-| B | Le classeur du cours : `course_material`, fichiers et liens | moyen — une table, un écran de gestion, un écran de lecture |
+| B | Le classeur de la classe : `class_material`, fichiers et liens | moyen — une table, un écran de gestion, un écran de lecture |
 | C | L'embarquement : liste d'hôtes, carte-lien par défaut, `frame-src` | moyen — surtout de la CSP et des cas limites |
 | D | Généraliser le markdown pré-rendu aux matériaux du classeur | plan à part ; le socle existe (`lesson_resource`) |
 
@@ -114,14 +114,52 @@ L'ordre n'est pas indifférent : A rend le produit utilisable pour les devoirs m
 1. **Aucune note du numérique n'entre au registre ni au bulletin.** Ni un quizz, ni un devoir libre. Le carnet de notes des exercices reste sans autorité.
 2. **Aucun mécanisme numérique n'est obligatoire pour l'élève.** Ni quizz, ni complétion, ni progression verrouillée, ni présence en ligne.
 3. **Aucune surface n'ajoute une tâche récurrente au professeur.** Pas de file « à corriger », pas de relance, pas de compteur de retard.
-4. **`course_material` ne joint jamais `assessment`.** Le classeur d'un cours ignore le registre de notation.
+4. **`class_material` ne joint jamais `assessment`.** Le classeur d'une classe ignore le registre de notation.
 5. **Un hôte non listé dégrade en lien**, jamais en cadre vide.
+6. **Les évaluations ne se partagent pas.** Un support ou un devoir diffusé à plusieurs classes garde ses remises, ses notes et ses appréciations visibles du seul professeur qui l'a publié. Le partage porte sur ce qui est distribué, jamais sur ce qui remonte.
+7. **Rien n'est verrouillé par défaut.** `progressionMode` absent vaut `free`, `lesson.is_unlocked` vaut `true`. Un test fige les deux.
 
-## Décisions ouvertes
+## Décisions prises
 
-À trancher avant d'écrire le lot A. Les signaler plutôt que les trancher seul.
+Arbitrées le 2 septembre 2026. Deux d'entre elles ne demandent aucun code : le dépôt fait déjà ce qu'elles décrivent.
 
-1. **Le mode de progression.** `'free'` au niveau de l'organisation comme défaut, ou réglage laissé par cours ? Le mécanisme existe ; c'est la valeur par défaut qui manque.
-2. **Le classeur : au cours, ou à la classe ?** `course_material` sur `course` est le plus simple et suit les leçons. Mais en prépa la classe est l'unité vivante, et un document « pour la MPSI 1 » n'appartient à aucun cours en particulier. Un classeur de cohorte serait une seconde table, ou une colonne nullable de plus.
-3. **La réouverture d'une remise.** Le professeur seul, ou aussi la scolarité ? La symétrie avec les justificatifs d'absence suggérerait la scolarité, mais l'échéance d'un devoir est une décision pédagogique.
-4. **Les devoirs libres dans le carnet de notes.** Mêlés aux quizz, ou dans une vue à part ? Techniquement ce sont les mêmes lignes ; la question est de lecture.
+### 1. Le verrouillage se règle par leçon, et rien n'est verrouillé par défaut
+
+**Déjà en place, rien à construire.** `computeProgressionAccess` (`packages/utils/src/functions/course-progression.ts`) applique deux verrous indépendants :
+
+- **`teacher_locked`** — `lesson.is_unlocked`, par leçon, défaut `true`. Il agit **dans les deux modes**, donc un professeur peut fermer une leçon précise sans rien imposer au reste du cours. C'est exactement le réglage par leçon demandé.
+- **`progression_blocked`** — ne s'applique qu'en mode `sequential`. Et une leçon dont `completion_policy` vaut `'none'` **ne bloque jamais** la suivante : c'est un second réglage par leçon, cette fois pour dire « celle-ci ne conditionne rien ».
+
+Le défaut est déjà `free` : `course.metadata.progressionMode` est lu partout en `?? 'free'` — dans `services/course/access.ts:23`, `core/services/course/progression.ts:140`, `course.ts:190`, et jusque dans la page de réglages du dashboard. Un cours créé sans rien préciser est libre.
+
+**À faire : rien, sauf vérifier.** Le lot A doit se contenter d'un test qui fige ce comportement, pour qu'un défaut `sequential` ne soit jamais introduit par inadvertance. C'est l'invariant 2 rendu exécutable.
+
+### 2. Le classeur appartient à la classe
+
+`course_material` devient **`class_material`, porté par la cohorte**, pas par le cours. C'est l'unité vivante en prépa : un document « pour la MPSI 1 » n'appartient à aucun cours en particulier, et c'est là que l'élève ira le chercher.
+
+**Le partage à plusieurs classes est une suite, pas ce lot.** Non urgent, et il demande d'abord de nommer ce qu'on partage.
+
+⚠️ **Collision de vocabulaire à trancher avant d'écrire la table.** Le plan scolarité a décidé que **la classe *est* la cohorte** (`prd/scolarite/classes-seances-assiduite.md` § La décision de fond). « Partager avec toutes les classes MPSI » désigne donc un groupement **au-dessus** de la cohorte, et le mot « cohorte » ne peut pas le nommer sans rendre le schéma illisible. Le mot juste est **filière** (MPSI 1 et MPSI 2 sont deux classes d'une même filière), et le dépôt l'emploie déjà : `exam_paper.filiere`. Aucun groupement de cohortes n'existe aujourd'hui — `program` groupe des cours, `tag_assignment` étiquette des cours. Le partage par filière est donc un vrai chantier, à ouvrir plus tard sous ce nom-là.
+
+**Seul le professeur qui publie voit les évaluations.** Un document ou un devoir partagé à plusieurs classes ne partage pas ses remises : les copies, les notes et les appréciations restent visibles du seul auteur. C'est un invariant, pas un réglage — voir l'invariant 6 et la réserve ci-dessous.
+
+### 3. Le cours appartient au tuteur
+
+- **STAFF n'accède à aucun cours.** Déjà garanti : invariants 1 et 2 du plan scolarité, `orgTeamMemberMiddleware` et `courseTeamMemberMiddleware` refusent STAFF, et `progression.ts` l'exclut explicitement de la vue déverrouillée.
+- **ADMIN en lecture seule : ce n'est pas ce que fait le code.** `courseTeamMemberMiddleware` s'appuie sur `isCourseTeamMemberOrOrgAdmin` : **un administrateur d'organisation franchit la garde d'écriture de n'importe quel cours**, au même titre qu'un membre de l'équipe. Il peut modifier les leçons, les exercices, et lire les remises de tout le monde. Ce n'est pas un oubli, c'est le modèle standard « l'admin peut tout dans son organisation » — mais il contredit à la fois la propriété du tuteur et la règle « seul le professeur qui publie voit les évaluations ».
+
+  Restreindre l'ADMIN à la lecture est **une décision de produit, pas un ajustement** : elle touche toutes les routes d'écriture de cours, et il faudrait décider ce qu'il advient d'un cours dont le tuteur quitte l'établissement. À trancher avant le lot B, qui est le premier à créer une surface où la question se pose.
+
+### 4. Un seul carnet de notes, différencié par étiquette
+
+Quizz et devoirs libres se lisent **mêlés**, chaque ligne portant son étiquette. Techniquement ce sont déjà les mêmes lignes : un devoir libre est un `exercise` (décision 1 des décisions de fond), donc il entre dans `services/mark/` sans rien faire.
+
+**Ce qui manque : de quoi étiqueter un exercice.** `tag_assignment` n'étiquette que des cours — sa colonne `course_id` est `NOT NULL` avec une clé étrangère vers `course` et une contrainte d'unicité sur (`tag_id`, `course_id`). Elle ne peut pas porter un exercice sans être défaite.
+
+Deux voies, à trancher au lot A :
+
+- **Une colonne fermée sur `exercise`** — `kind` valant `quiz` ou `homework`. C'est ce que fait déjà le registre avec `assessment.kind`, c'est fiable pour filtrer et trier une colonne de carnet, et cela coûte une colonne.
+- **Des étiquettes libres**, en généralisant `tag_assignment` à d'autres porteurs. Plus souple, nettement plus cher, et une colonne de carnet triée sur du texte libre se dégrade vite.
+
+**Recommandé : la colonne fermée d'abord**, les étiquettes libres par-dessus si le besoin se confirme. L'une n'empêche pas l'autre ; l'inverse n'est pas vrai.
