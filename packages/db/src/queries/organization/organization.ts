@@ -30,6 +30,7 @@ import { PLAN } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TAudienceSortBy, TAudienceSortOrder } from '@cio/utils/validation/organization';
+import { MAX_AUDIENCE_PAGE_SIZE } from '@cio/utils/validation/organization';
 
 export function getOrgIdBySiteName(siteName: string) {
   return db.select().from(schema.organization).where(eq(schema.organization.siteName, siteName)).limit(1);
@@ -655,7 +656,7 @@ type GetOrganizationAudienceOptions = {
 
 export const getOrganizationAudience = async (orgId: string, options: GetOrganizationAudienceOptions = {}) => {
   const page = options.page && options.page > 0 ? options.page : 1;
-  const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 20;
+  const limit = options.limit && options.limit > 0 ? Math.min(options.limit, MAX_AUDIENCE_PAGE_SIZE) : 20;
   const offset = (page - 1) * limit;
   const search = options.search?.trim();
   const sortBy = options.sortBy ?? 'createdAt';

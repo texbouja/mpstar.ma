@@ -3,9 +3,17 @@ import * as z from 'zod';
 export const AudienceSortBy = z.enum(['createdAt', 'name', 'email']);
 export const AudienceSortOrder = z.enum(['asc', 'desc']);
 
+/**
+ * Largest page the audience endpoint will serve. Both the request schema below
+ * and the query that clamps the SQL `LIMIT` read this one constant: they were
+ * two independent numbers, and raising only one left the other silently in
+ * charge.
+ */
+export const MAX_AUDIENCE_PAGE_SIZE = 1000;
+
 export const ZGetAudienceQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(1000).default(20),
+  limit: z.coerce.number().int().min(1).max(MAX_AUDIENCE_PAGE_SIZE).default(20),
   search: z.string().trim().optional(),
   sortBy: AudienceSortBy.default('createdAt'),
   sortOrder: AudienceSortOrder.default('desc')
