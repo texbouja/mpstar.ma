@@ -67,6 +67,7 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 
 - **`session` est pris, et c'est la table d'authentification** (`schema.ts`, `session_id` sur les jetons). Nommer une séance `session` mettrait la table des séances à côté de celle des connexions. **La séance s'appelle `seance`.** Le dépôt a déjà des noms français dans ce domaine — `exam_paper` porte `matiere`, `filiere`, `concours`, `annee`, `epreuve` — donc le précédent existe.
 - **`attendance` est pris**, par `group_attendance` : présent/booléen, par *leçon* de cours, sur un `groupmember`. C'est l'assiduité du LMS, servie par `/courses/[id]/attendance`. Elle **reste en place et n'est jamais jointe** par le nouveau domaine. Les deux assiduités coexistent volontairement : l'une dit « a ouvert la leçon », l'autre « était dans la salle ». Confondre les deux est le risque numéro un de ce plan. La nouvelle table s'appelle **`seance_attendance`**. Ce ne sont pas deux implémentations de la même chose — voir la décision de valeur ci-dessous.
+- **« filière » est employé à tort dans le dépôt.** `EXAM_PAPER_FILIERES` liste des niveaux et des filières pêle-mêle. Dans le nouveau code, **`niveau` et `filiere` sont deux mots distincts** et ne se substituent jamais l'un à l'autre : MPSI est un niveau, MP est une filière. Voir « Le corollaire ».
 - **`matiere` existe comme colonne libre** — `exam_paper.matiere`, un `varchar(60)` saisi à la main pour la bibliothèque de sujets. La nouvelle entité est une **table `subject`**, avec un identifiant. `exam_paper.matiere` n'est **pas** migrée dans ce plan ; la divergence est assumée et doit être consignée dans le commit qui crée `subject`, faute de quoi le prochain lecteur croira à un oubli.
 - **`cohort` est la classe.** Pas de table `classe`. Voir la décision ci-dessous.
 - **Trois choses s'appellent « grille » dans les conversations, deux seulement existent dans le code.** La *grille de report* est l'écran de saisie du TUTOR (§3.1, livré). La *grille de coefficients* est la table `coefficient_grid` (§4.6). La *grille de notation* — le découpage d'un devoir en questions et en points — **n'existe nulle part et ne doit pas être créée** : elle est établie sur le papier par les correcteurs. Employer le mot sans le qualifier dans un commit ou un nom de fichier est une faute.
@@ -82,6 +83,36 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 Ce qu'il faut accepter en connaissance de cause : une cohorte porte un fil d'actualité et des objectifs. Une classe en héritera. Ce n'est pas absurde — une classe avec un fil d'annonces est plutôt un gain — mais c'est un effet de bord, pas une intention, et il doit être écrit dans le commit.
 
 Ce qu'il faut vérifier avant d'écrire la première ligne du lot 4 : qu'une cohorte puisse exister sans cours rattaché. Une classe se constitue en septembre, ses cours viennent après. Si `cohort_course` est requis quelque part dans le parcours de création, le lot 4 commence par lever cette contrainte.
+
+## Le corollaire : une classe porte un niveau, pas une filière
+
+La classe est une cohorte, mais il manquait de dire **ce qu'une classe est une classe de**. La réponse n'est pas « une filière », et la nuance a des conséquences directes sur le schéma.
+
+**Les filières scientifiques au Maroc sont au nombre de cinq** : MP, MPI, PC, PSI, TSI. (BCPST et PT existent ailleurs, pas ici.) Chaque filière dure deux ans, et **chaque année porte un nom qui n'est pas celui de la filière** :
+
+| Filière | Première année | Deuxième année |
+| --- | --- | --- |
+| MP | MPSI | MP |
+| MPI | MPII | MPI |
+| PC | **PCSI** | PC |
+| PSI | **PCSI** | PSI |
+| TSI | TSI 1 | TSI 2 |
+
+Trois choses à en retenir, dans l'ordre d'importance :
+
+1. **MPSI n'est pas une filière, c'est la première année de la filière MP.** Le mot ne désigne jamais un cursus complet. Idem pour MPII, PCSI, TSI 1.
+2. **PCSI est commune à deux filières.** Une classe de PCSI n'a **pas** de filière : la spécialisation en PC ou en PSI n'intervient qu'en deuxième année. Ce n'est pas une donnée manquante qu'on remplira plus tard, c'est une **indétermination réelle** — forcer une filière sur une classe de PCSI serait inventer une information.
+3. **TSI ne nomme pas ses années**, elle les numérote. Le nom de la filière et celui du niveau se confondent, ce qui en fait le cas qui casse toute règle de dérivation naïve.
+
+**Décision : une cohorte porte un `niveau`, et la filière s'en déduit — quand elle se déduit.** Les neuf niveaux possibles sont `MPSI`, `MPII`, `PCSI`, `TSI1` en première année ; `MP`, `MPI`, `PC`, `PSI`, `TSI2` en seconde. Deux constantes dans `packages/utils/src/constants/` — la liste des filières, la liste des niveaux — et une table de correspondance `niveau → filière(s)` où `PCSI` en renvoie **deux**. Pas de table en base : l'ensemble est clos, minuscule et stable depuis des décennies.
+
+**Ce que cela corrige ailleurs :**
+
+- **« Toutes les classes MPSI » est un regroupement par *niveau*, pas par filière.** Le partage d'un classeur évoqué dans `prd/espace-de-cours/README.md` visait la filière — c'était faux, et corrigé là-bas.
+- **`EXAM_PAPER_FILIERES` est un nom trompeur.** La constante (`packages/utils/src/validation/exam-paper/exam-paper.ts:12`) mélange des niveaux (`MPSI`, `PCSI`, `PTSI`) et des filières (`MP`, `PC`, `PSI`, `TSI`, `ECG`, `BCPST`) sous une seule étiquette. Pour une bibliothèque de sujets, une liste plate reste défendable — un sujet vise un niveau donné. **Le nom, lui, ne doit pas se propager.** Même doctrine que `exam_paper.matiere` face à la table `subject` : on ne migre pas, on ne réutilise pas, et on consigne la divergence dans le commit.
+- **Les grilles de coefficients gardent raison de rester libres** (§4.6). Un barème de concours vise une filière, mais une classe de PCSI n'en a pas — une clé étrangère vers la filière aurait rendu ces classes inclassables. Une grille nommée à la main n'a pas ce problème.
+
+**Piège de nommage, à ne pas sous-estimer.** « MPSI 1 » désigne la *première classe de MPSI* — un établissement qui en compte trois a MPSI 1, MPSI 2, MPSI 3. « TSI 1 » désigne la *première année de TSI*. Le même suffixe numérique veut dire deux choses. Ne jamais dériver un niveau ou une année en découpant le nom d'une classe : `cohort.name` est un intitulé libre, `cohort.niveau` est la donnée.
 
 ## La seconde décision de fond : deux natures de coefficient
 
@@ -198,6 +229,8 @@ Les absences restent exclues du numérateur **et** du dénominateur, jamais comp
 ### 4.5 Les écrans de gestion
 
 Deux écrans neufs, sobres : **Matières** (liste, création, renommage, ordre) sous la section Scolarité, et **Classes** qui est une vue de cohortes filtrée et renommée — pas une seconde gestion de cohortes.
+
+L'écran Classes porte le **niveau** de chaque classe : une colonne `niveau` sur `cohort`, nullable (les cohortes existantes n'en ont pas et n'ont pas à en inventer un), choisie dans la liste close des neuf niveaux. La filière s'affiche en dérivé, et **reste vide pour une classe de PCSI** — l'écran doit le montrer comme une indétermination normale, pas comme un champ à remplir. Voir « Le corollaire » ci-dessus.
 
 ### 4.6 Les grilles de coefficients
 

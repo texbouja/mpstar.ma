@@ -138,9 +138,13 @@ Le défaut est déjà `free` : `course.metadata.progressionMode` est lu partout 
 
 `course_material` devient **`class_material`, porté par la cohorte**, pas par le cours. C'est l'unité vivante en prépa : un document « pour la MPSI 1 » n'appartient à aucun cours en particulier, et c'est là que l'élève ira le chercher.
 
-**Le partage à plusieurs classes est une suite, pas ce lot.** Non urgent, et il demande d'abord de nommer ce qu'on partage.
+**Le partage à plusieurs classes est une suite, pas ce lot.** Non urgent, et il dépend d'une colonne que le lot 4 de la scolarité doit poser d'abord.
 
-⚠️ **Collision de vocabulaire à trancher avant d'écrire la table.** Le plan scolarité a décidé que **la classe *est* la cohorte** (`prd/scolarite/classes-seances-assiduite.md` § La décision de fond). « Partager avec toutes les classes MPSI » désigne donc un groupement **au-dessus** de la cohorte, et le mot « cohorte » ne peut pas le nommer sans rendre le schéma illisible. Le mot juste est **filière** (MPSI 1 et MPSI 2 sont deux classes d'une même filière), et le dépôt l'emploie déjà : `exam_paper.filiere`. Aucun groupement de cohortes n'existe aujourd'hui — `program` groupe des cours, `tag_assignment` étiquette des cours. Le partage par filière est donc un vrai chantier, à ouvrir plus tard sous ce nom-là.
+⚠️ **Collision de vocabulaire à trancher avant d'écrire la table.** Le plan scolarité a décidé que **la classe *est* la cohorte** (`prd/scolarite/classes-seances-assiduite.md` § La décision de fond). « Partager avec toutes les classes MPSI » désigne donc un groupement **au-dessus** de la cohorte, que le mot « cohorte » ne peut pas nommer sans rendre le schéma illisible.
+
+Le mot juste est **niveau**, pas filière. MPSI n'est pas une filière : c'est la première année de la filière MP, et « MPSI 1 » et « MPSI 2 » sont deux classes du **même niveau**. La taxonomie complète — cinq filières, neuf niveaux, PCSI commune à deux filières — est posée dans `prd/scolarite/classes-seances-assiduite.md` § Le corollaire, et une cohorte y gagne une colonne `niveau`. Le partage se fera donc **par niveau**, en s'appuyant sur cette colonne, et non sur un groupement nouveau : `program` groupe des cours, `tag_assignment` étiquette des cours, ni l'un ni l'autre ne groupe des classes.
+
+C'est une simplification par rapport à ce que ce document annonçait : il n'y a **pas** de chantier « groupement de classes » à ouvrir. Une fois la colonne `niveau` posée au lot 4 de la scolarité, partager un classeur à toutes les MPSI est un filtre, pas une table.
 
 **Seul le professeur qui publie voit les évaluations.** Un document ou un devoir partagé à plusieurs classes ne partage pas ses remises : les copies, les notes et les appréciations restent visibles du seul auteur. C'est un invariant, pas un réglage — voir l'invariant 6 et la réserve ci-dessous.
 
