@@ -2,9 +2,10 @@
 
 ## Status
 
-- **Réflexion et cadrage**, pas encore un plan d'exécution découpé en étapes numérotées. Les lots sont esquissés ; les quatre décisions qui les bloquaient sont arbitrées (§ Décisions prises), et une seule reste ouverte : les droits d'un ADMIN sur un cours.
+- **Cadrage et décisions.** Les étapes numérotées sont dans **`plan-execution.md`**, à côté de ce fichier ; ce document-ci porte le motif, l'inventaire et les arbitrages, et ne se relit que pour eux.
+- **Toutes les décisions qui bloquaient les lots sont arbitrées** (§ Décisions prises) : les quatre premières le 2 septembre 2026, les deux dernières — les droits de l'ADMIN et la nature d'un exercice — le soir même.
 - Se lit après `prd/scolarite/README.md` § **Le cadrage**, qui donne le motif de tout ce qui suit. Ce document en est l'application à l'axe numérique.
-- Écrit à partir d'un inventaire du dépôt, pas d'une page blanche. La conclusion principale est là : **l'essentiel existe déjà**, et ce qui manque tient en trois points.
+- Écrit à partir d'un inventaire du dépôt, pas d'une page blanche. La conclusion principale est là : **l'essentiel existe déjà**, et ce qui manque tient en quatre points.
 
 ## Le nom : ce n'est pas un LMS
 
@@ -39,11 +40,12 @@ C'est la section utile. Chaque besoin exprimé, en face ce que le dépôt offre 
 
 ## Ce qui manque vraiment
 
-Trois choses. Le reste est de l'assemblage.
+Quatre choses. Le reste est de l'assemblage.
 
 1. **La fermeture à l'échéance.** `exercise.due_by` existe, mais **ne ferme rien** : elle sert uniquement à étiqueter une remise comme faite à l'heure ou en retard (`isSubmissionEarly`, `services/submission/submission.ts:432`). Un élève peut rendre trois semaines après. C'est le manque n° 1 pour les devoirs libres.
 2. **Un support de publication hors leçon.** Tout document est aujourd'hui rattaché à une leçon. Une série d'exercices, un sujet de concours hors bibliothèque, une documentation thématique n'ont pas de place naturelle.
 3. **L'embarquement de page web.** Il n'existe que pour les vidéos, dans le lecteur de leçon.
+4. **La surface du devoir libre.** Le moteur existe — une question `FILE_UPLOAD` fait déjà tout — mais il n'y a aucun chemin qui ne passe pas par l'éditeur de questions. Un professeur qui veut ramasser un DM doit aujourd'hui fabriquer un quizz d'une question. Voir la décision 4 des décisions prises.
 
 ## Les décisions de fond
 
@@ -93,23 +95,28 @@ La conception honnête :
 
 Invariant qui en découle : un hôte hors liste **dégrade en lien**, jamais en cadre vide.
 
-## Les lots, esquissés
+## Les lots
+
+Découpés en étapes numérotées dans **`plan-execution.md`**, à côté de ce fichier.
 
 | Lot | Contenu | Coût attendu |
 | --- | --- | --- |
-| A | La fermeture à l'échéance, la réouverture par élève, et le devoir libre assemblé à partir de l'existant | faible — une colonne, une garde de service, un écran |
-| B | Le classeur de la classe : `class_material`, fichiers et liens | moyen — une table, un écran de gestion, un écran de lecture |
-| C | L'embarquement : liste d'hôtes, carte-lien par défaut, `frame-src` | moyen — surtout de la CSP et des cas limites |
-| D | Généraliser le markdown pré-rendu aux matériaux du classeur | plan à part ; le socle existe (`lesson_resource`) |
+| A | Les droits sur un cours : une garde d'écriture réelle, le carnet qui cesse de fuir, l'ADMIN en lecture seule | moyen — un prédicat scindé, 90 montages classés, 15 écritures à refermer |
+| B | La fermeture à l'échéance, la prolongation par élève, `exercise.kind`, la surface du devoir libre | moyen — deux colonnes, une table d'exception, une garde de service, trois écrans |
+| C | Le classeur de la classe : `class_material`, fichiers et liens | moyen — une table, un écran de gestion, un écran de lecture |
+| D | L'embarquement : liste d'hôtes, carte-lien par défaut, `frame-src` | moyen — surtout de la CSP et des cas limites |
+| E | Généraliser le markdown pré-rendu aux matériaux du classeur | plan à part ; le socle existe (`lesson_resource`) |
 
-L'ordre n'est pas indifférent : A rend le produit utilisable pour les devoirs maison dès la première livraison, et c'est de loin le meilleur rapport valeur/effort du dossier.
+**L'ordre a changé le 3 septembre 2026**, et pas par préférence. L'audit des gardes, mené pour préparer la décision sur l'ADMIN, a trouvé deux défauts ouverts : **quinze routes d'écriture de contenu** — leçons, sections, traductions, exercices — sont accessibles à n'importe quel membre du cours, **élèves compris** ; et **le carnet de notes de la classe est lisible par un élève**, sans filtre. Ce ne sont plus des arbitrages de produit, ce sont des correctifs ; ils passent devant. Voir `plan-execution.md` § Les deux défauts découverts par l'audit.
+
+Le devoir libre suit immédiatement : c'est de loin le meilleur rapport valeur/effort du dossier, et il rend le produit utilisable pour les devoirs maison dès la deuxième livraison.
 
 ## Ce que ce plan ne couvre pas
 
 - **SCORM** — planifié ailleurs, ne rien faire contre, ne rien en attendre.
 - **La refonte de `/lms`** et la vue élève de l'emploi du temps.
 - **Le pipeline markdown généralisé** — plan à part, mais son socle est déjà en production.
-- **La correction en ligne des copies.** Un devoir libre se rend en fichier et se commente ; il ne s'annote pas dans la plateforme. L'annotation de copies est le schéma 2 de la scolarité, bloqué sur une autre décision. Ne pas rapprocher les deux chantiers.
+- **L'annotation des copies dans la plateforme.** Un devoir libre se rend en fichier ; le professeur l'annote **avec ses propres outils** et redépose la copie annotée (décision 4). Aucun annotateur PDF n'entre dans le produit. Et il n'y a plus de chantier voisin où la rattacher : la scolarité a **abandonné** la numérisation et l'annotation le 2 septembre 2026 (`prd/scolarite/README.md` § Le schéma 2), parce que l'établissement traite les copies dehors. Ne pas rouvrir la question par ce côté-ci.
 
 ## Invariants
 
@@ -118,8 +125,11 @@ L'ordre n'est pas indifférent : A rend le produit utilisable pour les devoirs m
 3. **Aucune surface n'ajoute une tâche récurrente au professeur.** Pas de file « à corriger », pas de relance, pas de compteur de retard.
 4. **`class_material` ne joint jamais `assessment`.** Le classeur d'une classe ignore le registre de notation.
 5. **Un hôte non listé dégrade en lien**, jamais en cadre vide.
-6. **Les évaluations ne se partagent pas.** Un support ou un devoir diffusé à plusieurs classes garde ses remises, ses notes et ses appréciations visibles du seul professeur qui l'a publié. Le partage porte sur ce qui est distribué, jamais sur ce qui remonte.
+6. **Les évaluations ne se partagent pas entre professeurs.** Un support ou un devoir diffusé à plusieurs classes garde ses remises, ses notes et ses appréciations visibles du seul professeur qui l'a publié. Le partage porte sur ce qui est distribué, jamais sur ce qui remonte. **Le droit de consultation d'un ADMIN d'organisation n'est pas concerné** : il porte sur l'intégralité du site, copies comprises.
 7. **Rien n'est verrouillé par défaut.** `progressionMode` absent vaut `free`, `lesson.is_unlocked` vaut `true`. Un test fige les deux.
+8. **Un ADMIN d'organisation n'écrit dans aucun cours dont il n'est pas membre d'équipe.** Il **lit tout**, il compose l'équipe, il ne modifie ni leçon, ni exercice, ni matériau. Test obligatoire du lot A, sur le prédicat **et** sur la non-régression de la lecture.
+9. **Une copie et son retour annoté sont privés.** Le fichier déposé par un élève et la copie annotée qui lui revient ne se voient que de trois côtés : **l'élève**, **le professeur du cours**, **l'ADMIN de l'organisation**. Aucun autre élève, aucun professeur étranger au cours, aucune médiathèque, aucun sélecteur de média. C'est le métier qui commande le stockage, et non l'inverse : c'est pour cela que ces fichiers ne deviennent pas des `asset` (voir `plan-execution.md`, arbitrage 7).
+10. **Un devoir libre ne montre jamais de question.** Ni « question 1 sur 1 », ni éditeur de questions à la création. La question `FILE_UPLOAD` est une mécanique interne, pas une surface.
 
 ## Décisions prises
 
@@ -134,13 +144,13 @@ Arbitrées le 2 septembre 2026. Deux d'entre elles ne demandent aucun code : le 
 
 Le défaut est déjà `free` : `course.metadata.progressionMode` est lu partout en `?? 'free'` — dans `services/course/access.ts:23`, `core/services/course/progression.ts:140`, `course.ts:190`, et jusque dans la page de réglages du dashboard. Un cours créé sans rien préciser est libre.
 
-**À faire : rien, sauf vérifier.** Le lot A doit se contenter d'un test qui fige ce comportement, pour qu'un défaut `sequential` ne soit jamais introduit par inadvertance. C'est l'invariant 2 rendu exécutable.
+**À faire : rien, sauf vérifier.** Le lot B doit se contenter d'un test qui fige ce comportement, pour qu'un défaut `sequential` ne soit jamais introduit par inadvertance. C'est l'invariant 2 rendu exécutable.
 
 ### 2. Le classeur appartient à la classe
 
 `course_material` devient **`class_material`, porté par les classes**, pas par le cours. C'est l'unité vivante en prépa : un document « pour la MPSI 1 » n'appartient à aucun cours en particulier, et c'est là que l'élève ira le chercher.
 
-**Le partage à plusieurs classes n'est plus une suite : c'est le cas normal.** Les DS d'un centre sont communs à toutes les classes d'un niveau, et publier un corrigé doit être un seul geste. Le lot B naît donc avec une table de liaison, pas avec une colonne unique qu'on élargirait plus tard. Le sélecteur propose « toutes les MPSI » comme **filtre sur `cohort.niveau`**, résolu au moment du choix — ce sont les classes qui sont enregistrées, jamais le filtre.
+**Le partage à plusieurs classes n'est plus une suite : c'est le cas normal.** Les DS d'un centre sont communs à toutes les classes d'un niveau, et publier un corrigé doit être un seul geste. Le lot C naît donc avec une table de liaison, pas avec une colonne unique qu'on élargirait plus tard. Le sélecteur propose « toutes les MPSI » comme **filtre sur `cohort.niveau`**, résolu au moment du choix — ce sont les classes qui sont enregistrées, jamais le filtre.
 
 Ce que cela suppose du lot 4 de la scolarité : la colonne `cohort.niveau` et la table `class_teacher`, qui définit « ses classes » pour un professeur. Sans la seconde, la valeur par défaut du sélecteur n'est adossée à aucune donnée.
 
@@ -152,22 +162,51 @@ C'est une simplification par rapport à ce que ce document annonçait : il n'y a
 
 **Seul le professeur qui publie voit les évaluations.** Un document ou un devoir partagé à plusieurs classes ne partage pas ses remises : les copies, les notes et les appréciations restent visibles du seul auteur. C'est un invariant, pas un réglage — voir l'invariant 6 et la réserve ci-dessous.
 
-### 3. Le cours appartient au tuteur
+### 3. Le cours appartient à son auteur : l'ADMIN lit, il n'écrit pas
+
+**Tranché : un ADMIN d'organisation n'a qu'un droit de lecture sur les cours.** Le motif est une règle, pas un réglage — **seul le créateur du contenu en est le propriétaire**. Elle valait déjà pour ce qui remonte (invariant 6 : les évaluations n'appartiennent qu'au professeur qui a publié) ; elle vaut désormais aussi pour ce qui est publié.
 
 - **STAFF n'accède à aucun cours.** Déjà garanti : invariants 1 et 2 du plan scolarité, `orgTeamMemberMiddleware` et `courseTeamMemberMiddleware` refusent STAFF, et `progression.ts` l'exclut explicitement de la vue déverrouillée.
-- **ADMIN en lecture seule : ce n'est pas ce que fait le code.** `courseTeamMemberMiddleware` s'appuie sur `isCourseTeamMemberOrOrgAdmin` : **un administrateur d'organisation franchit la garde d'écriture de n'importe quel cours**, au même titre qu'un membre de l'équipe. Il peut modifier les leçons, les exercices, et lire les remises de tout le monde. Ce n'est pas un oubli, c'est le modèle standard « l'admin peut tout dans son organisation » — mais il contredit à la fois la propriété du tuteur et la règle « seul le professeur qui publie voit les évaluations ».
+- **ADMIN : le code fait aujourd'hui le contraire.** `isCourseTeamMemberOrOrgAdmin` (`packages/db/src/queries/group/group.ts:194`) résout en une seule requête **deux populations à la fois** — les membres d'équipe du cours et les ADMIN de l'organisation. `courseTeamMemberMiddleware` s'appuie dessus, et **34 montages de routes** s'appuient sur ce middleware. Un administrateur franchit donc la garde d'écriture de n'importe quel cours. Ce n'est pas un oubli : c'est le modèle SaaS standard « l'admin peut tout dans son organisation ». Il ne convient pas à un établissement où le contenu est le travail personnel d'un professeur.
 
-  Restreindre l'ADMIN à la lecture est **une décision de produit, pas un ajustement** : elle touche toutes les routes d'écriture de cours, et il faudrait décider ce qu'il advient d'un cours dont le tuteur quitte l'établissement. À trancher avant le lot B, qui est le premier à créer une surface où la question se pose.
+**Le travail que cela demande — c'est le lot A, pas un ajustement.** Le prédicat unique se scinde en deux :
 
-### 4. Un seul carnet de notes, différencié par étiquette
+- `isCourseTeamMember` — membre d'équipe du cours (ADMIN ou TUTOR **du groupe**) : c'est la garde d'**écriture** ;
+- `isCourseTeamMemberOrOrgAdmin` — conservé tel quel, mais réservé aux gardes de **lecture**.
 
-Quizz et devoirs libres se lisent **mêlés**, chaque ligne portant son étiquette. Techniquement ce sont déjà les mêmes lignes : un devoir libre est un `exercise` (décision 1 des décisions de fond), donc il entre dans `services/mark/` sans rien faire.
+Puis chacun des 49 montages est classé lecture ou écriture, un par un. Les appels hors middleware sont à traiter au même titre : `services/submission/submission.ts:357`, `services/exercise/video-recording.ts:188`, `services/agent/run-state.ts:53`, `routes/course/course.ts:87`, `routes/course/exercise.ts:246`, et les gardes « auteur ou équipe » de la communauté et du fil d'actualité.
 
-**Ce qui manque : de quoi étiqueter un exercice.** `tag_assignment` n'étiquette que des cours — sa colonne `course_id` est `NOT NULL` avec une clé étrangère vers `course` et une contrainte d'unicité sur (`tag_id`, `course_id`). Elle ne peut pas porter un exercice sans être défaite.
+**Ce que l'ADMIN garde**, et ce n'est pas une concession : la **composition de l'équipe d'un cours**. C'est un acte d'administration, pas un acte de contenu — et c'est la réponse à la question qui restait ouverte : un cours dont le tuteur quitte l'établissement se **transmet** à un autre professeur par un geste explicite et tracé, il n'est pas repris d'office.
 
-Deux voies, à trancher au lot A :
+**Ce que l'ADMIN voit : tout.** Le droit de consultation porte sur **l'intégralité du site** — le contenu, les exercices, les remises, les notes, les appréciations. Ce lot ne retire rien à la lecture ; il ne retire que l'écriture. *(Rectification du 3 septembre 2026 : une première rédaction lui refusait la vue des copies en s'appuyant sur l'invariant 6. C'était une extension non demandée, et une lecture fausse de cet invariant — voir ci-dessous.)*
 
-- **Une colonne fermée sur `exercise`** — `kind` valant `quiz` ou `homework`. C'est ce que fait déjà le registre avec `assessment.kind`, c'est fiable pour filtrer et trier une colonne de carnet, et cela coûte une colonne.
-- **Des étiquettes libres**, en généralisant `tag_assignment` à d'autres porteurs. Plus souple, nettement plus cher, et une colonne de carnet triée sur du texte libre se dégrade vite.
+**Ce que l'invariant 6 dit, et ce qu'il ne dit pas.** Il règle le partage **entre professeurs** : un support diffusé à plusieurs classes ne diffuse pas ce qui remonte, pour qu'un professeur ne lise pas les copies d'un collègue. Un administrateur n'est pas un professeur voisin, c'est le responsable de l'établissement ; son droit de consultation est d'un autre ordre et n'entre pas en conflit avec cette règle.
 
-**Recommandé : la colonne fermée d'abord**, les étiquettes libres par-dessus si le besoin se confirme. L'une n'empêche pas l'autre ; l'inverse n'est pas vrai.
+**Et ce qu'il faut dire honnêtement** : un ADMIN peut s'ajouter lui-même à l'équipe d'un cours, et retrouver ainsi l'écriture. La règle fixe la **posture par défaut** et laisse une **trace** ; elle ne bâtit pas un mur contre le propriétaire de l'organisation. Annoncer l'inverse serait promettre une garantie que ce modèle de droits ne peut pas tenir.
+
+### 4. Un seul carnet de notes, deux natures d'exercice
+
+Quizz et devoirs libres se lisent **mêlés**, chaque ligne portant sa nature. Techniquement ce sont déjà les mêmes lignes : un devoir libre est un `exercise` (décision 1 des décisions de fond), donc il entre dans `services/mark/` sans rien faire.
+
+**Ce qui manque : de quoi distinguer les deux.** `tag_assignment` n'étiquette que des cours — sa colonne `course_id` est `NOT NULL` avec une clé étrangère vers `course` et une contrainte d'unicité sur (`tag_id`, `course_id`). Elle ne peut pas porter un exercice sans être défaite.
+
+**Retenu : une colonne fermée `kind` sur `exercise`**, deux valeurs — `quiz` et `homework`, « Quizz » et « Devoir libre » à l'écran. C'est ce que fait déjà le registre avec `assessment.kind`, c'est fiable pour trier une colonne de carnet, et cela coûte une colonne. Les étiquettes libres — généraliser `tag_assignment` à d'autres porteurs — restent possibles par-dessus si le besoin se confirme. L'inverse ne l'était pas : une colonne de carnet triée sur du texte libre se dégrade vite.
+
+**Sur le recyclage des types de la plateforme d'origine.** Ils sont effectivement hors de propos ici : `COURSE_TYPE` vaut `SELF_PACED`, `LIVE_CLASS`, `COMPLIANCE`, `PUBLIC`, et aucun ne décrit un cours de prépa. Mais ils typent un **cours**, pas un exercice, et ils portent **262 sites de logique** — parcours de conformité, catalogue public, complétion. Les recycler ferait dire à une colonne, sur toute la plateforme, autre chose que son nom. Le recyclage se fait donc **au bon niveau**, `exercise.kind`, et le ménage côté cours est un autre geste, petit : **masquer le sélecteur de type à la création** (`new-course-modal.svelte`) et créer en `SELF_PACED`. Un cours de prépa n'est aucun des quatre ; il n'a pas à choisir.
+
+**Ce que « reprogrammer la logique » veut dire**, nature par nature :
+
+- **Quizz — rien à construire.** C'est l'exercice actuel : des questions, des tentatives, un seuil, une correction automatique. Le nom dit déjà la mécanique, et elle existe.
+- **Devoir libre — trois moments, et aucun formulaire de quizz.** Le tuteur **publie un document** (l'énoncé : PDF ou markdown pré-rendu) ; les élèves **déposent des fichiers** en retour ; l'**évaluation vient après coup**, note et appréciation, et **reste facultative** — une remise jamais corrigée est un état terminal normal (décision 1).
+
+Le moteur est déjà là : une question `FILE_UPLOAD`, `due_by`, la fermeture du lot B, la correction manuelle et `submission.feedback`. **Ce qui est à reprogrammer, c'est la surface** — et c'est là que se joue la règle des minutes. Créer un devoir libre ne doit pas passer par l'éditeur de questions : un énoncé, une échéance, un dépôt attendu. La question `FILE_UPLOAD` est créée **implicitement** et n'apparaît jamais comme « question 1 sur 1 », ni au professeur, ni à l'élève — dont l'écran est le document, le dépôt et l'état de sa remise.
+
+Un devoir libre reste donc un `exercise` dans le schéma et cesse d'en être un à l'écran. C'est exactement le compromis cherché : aucune table dupliquée, aucune ergonomie empruntée.
+
+**Comment un devoir libre se corrige, et pourquoi cela confirme la décision.** Un DL est souvent un **sujet d'une vingtaine de questions** — c'est-à-dire, sur le papier, un devoir de la même forme qu'un DS, corrigé avec moins de rigueur. Le détail de cette correction **ne remonte jamais dans la plateforme** : il vit dans les **annotations portées sur la copie**, faites hors de l'application, et rendues à l'élève par un **dépôt de la copie annotée**.
+
+Ce qui compte donc dans le produit : **une note sur 20 et une appréciation globale**, plus **un fichier en retour** — la copie annotée. Trois champs, et c'est tout. Pas de barème à saisir : la note reportée est sur 20, comme au registre.
+
+C'est la meilleure justification de l'invariant 9. Modéliser les vingt questions coûterait au professeur vingt saisies pour une information qu'il a déjà écrite à la main sur la copie — la règle des minutes, dans sa forme la plus coûteuse. Le retour annoté transporte le détail bien mieux qu'un formulaire, et gratuitement.
+
+

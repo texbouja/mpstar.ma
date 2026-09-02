@@ -8,6 +8,7 @@
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
   - **la classe et la matière passent avant les nouveaux modules**, parce que rien de ce qui suit ne tient sans elles.
 - **Révision du 2 septembre 2026 au soir** : l'égalité `classe = cohorte` était trop serrée. Les DS communs, les professeurs à plusieurs classes et les activités hors de ses propres classes ne rentraient pas. La classe devient une **cohorte spécialisée**, et un public est un **ensemble de classes** — voir la décision de fond, réécrite.
+- **Arbitrages du 2 septembre 2026 au soir**, sur les esquisses de plan : **le trimestre entre au lot 4** (le conseil de classe et le bulletin se tiennent par trimestre) ; **le retard disparaît** — passé un délai l'accès à la salle est refusé, et cela compte comme une absence ; **le bulletin n'est pas implémenté ici, son API suffit** et devient le lot 7. Les trois sections concernées ont été réécrites.
 - Deux décisions de plus, prises le même jour sur des précisions d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin ; **la note brute n'est pas sur 20**, elle vaut le total que le correcteur a fixé et c'est l'harmonisation qui la ramène sur 20. Voir les deux sections « décision de fond » ci-dessous.
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
@@ -30,16 +31,18 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | Constitue ses classes pour l'année | Classes (les cohortes, renommées à l'écran) | 4 |
 | Déclare ses matières et leurs coefficients | Matières | 4 |
 | Planifie un DS de maths **commun à toutes les MPSI** le 12 octobre | Correction des devoirs, avec matière et classes visées | 4 |
-| Publie le corrigé de ce DS en un geste, pour tout le niveau | Classeur — public multi-classes (`prd/espace-de-cours`) | B |
+| Publie le corrigé de ce DS en un geste, pour tout le niveau | Classeur — public multi-classes (`prd/espace-de-cours`) | C |
 | Harmonise un devoir noté sur 107, une fois les copies corrigées | Épreuve — total réel et cibles ; notes en trois colonnes | 4 |
 | Accorde des points à un élève qui a réclamé | Grille de report — la note brute s'amende, tout se recalcule | 4 |
 | Lit la moyenne d'un élève **en maths**, celle de **sa classe**, et son rang | Moyennes — lecture par matière | 4 |
-| Classe les élèves au conseil de classe, selon le barème d'un concours | Moyennes — lecture générale, grille au choix | 4 |
+| Découpe l'année en trimestres | Trimestres — trois lignes, deux dates chacune | 4 |
+| Classe les élèves au conseil de classe **du trimestre**, selon le barème d'un concours | Moyennes — lecture générale, grille au choix, trimestre au choix | 4 |
 | Pose l'emploi du temps de MPSI 1 pour le trimestre | Emploi du temps — grille hebdomadaire par classe | 5 |
 | Un professeur consulte ses propres créneaux | Emploi du temps — vue professeur | 5 |
 | Le professeur fait l'appel en début de séance | Assiduité — l'appel, une classe en un écran | 6 |
 | La scolarité reçoit un certificat et régularise | Assiduité — vue globale filtrée, dossier d'un élève | 6 |
 | La scolarité voit qui décroche | Assiduité — récapitulatif par classe | 6 |
+| Sort les bulletins du trimestre | *Aucun écran* — la lecture existe, le document viendra plus tard | 7 |
 
 La dernière ligne est la raison d'être du module. Un service de scolarité ne compte pas les absences pour compter : il les compte pour repérer l'élève qui glisse. Tout écran d'assiduité qui n'aboutit pas à cette lecture-là a manqué sa cible, quelle que soit la justesse de ses tables.
 
@@ -47,22 +50,23 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 
 | Lot | Contenu | Dépend de |
 | --- | --- | --- |
-| 4 | La classe, la matière, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
+| 4 | La classe, la matière, le trimestre, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
 | 4bis | `class_teacher` — l'affectation d'un professeur à une classe pour une matière | lot 4 |
 | 5 | L'emploi du temps — la séance | lot 4 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
+| 7 | L'API du bulletin — une lecture, aucun écran | lots 4 et 6 |
 
 ## Ce que ce plan ne couvre pas, et pourquoi
 
 Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « prévoir le coup » dans les migrations de ce plan.
 
-- **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise. Leur contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière** ; plus les **absences de la période, justifiées et non justifiées comptées séparément**. Ce second point fait du lot 6 une dépendance du bulletin, et non plus un simple enrichissement. Voir les décisions sur les coefficients et sur les deux assiduités.
+- **Le bulletin comme document.** Tranché le 2 septembre 2026 au soir : **le bulletin n'est pas implémenté dans ce plan d'exécution ; en préparer l'API suffit.** La maquette, la mise en page, la sortie PDF et la question du gel (§ la note brute n'est pas sur 20) ne sont pas décidées, et rien ne presse tant que le document ne sort pas. Ce qui entre dans ce plan, c'est le **lot 7** : une lecture qui rend exactement ce que le bulletin portera, et rien de plus. Son contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière** ; plus les **absences du trimestre, justifiées et non justifiées comptées séparément**. Ce second point fait du lot 6 une dépendance du lot 7, et non plus un simple enrichissement. Voir les décisions sur les coefficients, sur les deux assiduités et sur le trimestre.
 - **Le détail d'une grille de notation.** Le découpage d'un devoir en questions et en points, c'est-à-dire ce que le correcteur applique sur le papier. Il n'entre pas dans le produit — voir la décision sur l'harmonisation. Ne pas prévoir de table `question`, ni de colonne pour un barème détaillé : **seul le total des points est retenu**.
 - **Le colloscope.** Une colle est à la fois une séance et une épreuve ; l'articulation des deux ne se tranche qu'une fois les deux tables posées. Reprendre après le lot 6.
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
 - **La semaine type et les semaines A/B.** Voir la décision de récurrence au lot 5 : ce plan matérialise des séances, il n'embarque pas de moteur de règles.
 - **L'emploi du temps vu par l'élève.** Grande valeur, mais c'est une surface LMS et non dashboard ; à traiter avec la refonte de `/lms`.
-- **Le schéma 2** (numérisation, code-barres, annotation) — inchangé, toujours bloqué sur « qui frappe le code-barres ».
+- **La numérisation, les codes-barres et l'annotation de copies** — **abandonnés** le 2 septembre 2026, pas reportés : l'établissement les traite déjà hors de la plateforme. Le schéma 2 se réduit à une saisie manuelle par le STAFF (`README.md` § Le schéma 2). Rien à prévoir ici, et rien à rouvrir.
 
 ## Vocabulaire : collisions à éviter
 
@@ -75,7 +79,8 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 - **`cohort` est la classe.** Pas de table `classe`. Voir la décision ci-dessous.
 - **Trois choses s'appellent « grille » dans les conversations, deux seulement existent dans le code.** La *grille de report* est l'écran de saisie du TUTOR (§3.1, livré). La *grille de coefficients* est la table `coefficient_grid` (§4.6). La *grille de notation* — le découpage d'un devoir en questions et en points — **n'existe nulle part et ne doit pas être créée** : elle est établie sur le papier par les correcteurs. Employer le mot sans le qualifier dans un commit ou un nom de fichier est une faute.
 - **`scheme` est pris**, par `assessment.scheme` — le schéma de correction, 1 ou 2. Une grille de coefficients ne s'appelle donc **ni** `weighting_scheme`, **ni** `coefficient_scheme` : deux « schémas » sans rapport dans le même domaine seraient illisibles. Retenu : **`coefficient_grid`** et `coefficient_grid_entry`.
-- **Noms retenus** : tables `subject`, `coefficient_grid`, `coefficient_grid_entry`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Les grilles restent dans le domaine `assessment` existant — elles ne servent qu'à lire le registre. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
+- **`term` est un mot faible, `trimestre` est un mot trop précis.** La période de scolarité s'appelle **`academic_term`** : `term` seul se confond avec les termes de recherche et les durées, et `trimestre` inscrirait un compte de trois dans le schéma alors que la table n'en impose aucun. L'écran, lui, dit « Trimestre ». Voir la cinquième décision de fond.
+- **Noms retenus** : tables `subject`, `academic_term`, `coefficient_grid`, `coefficient_grid_entry`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Les grilles restent dans le domaine `assessment` existant — elles ne servent qu'à lire le registre. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
 
 ## La décision de fond : la classe est une cohorte **spécialisée**
 
@@ -209,7 +214,22 @@ C'est la même asymétrie que celle qui sépare le carnet de notes numérique du
 Deux conséquences, qui corrigent le lot 6 tel qu'il était écrit :
 
 1. **Le statut relevé et la justification sont deux actes séparés, par deux personnes, à deux moments.** Le professeur constate ce qu'il voit en séance ; le certificat médical arrive plus tard, chez la scolarité. Un statut `excused` posé à l'appel dirait la même chose que les colonnes de justification, et les deux divergeraient — voir §6.1.
-2. **Le décompte est celui d'une période.** Un bulletin couvre un trimestre, donc l'agrégation est bornée par des dates. La notion de période reste à poser au lot des bulletins ; le lot 6 se contente de savoir filtrer par dates.
+2. **Le décompte est celui d'une période.** Un bulletin couvre un trimestre, donc l'agrégation est bornée par des dates. La période n'attend plus le lot des bulletins : voir la cinquième décision de fond, elle est posée au lot 4.
+
+## La cinquième décision de fond : le trimestre est l'unité de temps de la scolarité
+
+Précision d'usage rapportée le 2 septembre 2026 au soir, et elle déplace une table d'un lot à l'autre : **le conseil de classe et le bulletin se tiennent par trimestre**. Ce n'est donc pas une commodité de filtrage qu'on ajouterait plus tard — c'est le cadre dans lequel toutes les lectures de ce plan ont un sens.
+
+Sans lui, la lecture générale du §4.4 — celle qui sert aux bourses de mérite — classerait les élèves sur **l'année entière écoulée à ce jour**, et personne ne s'en apercevrait : le nombre s'affiche, il est simplement faux au regard de l'usage. Un défaut silencieux vaut qu'on pose la table tout de suite.
+
+**La table `academic_term`**, au lot 4 : `organization_id`, `name` (« Trimestre 1 »), `starts_on`, `ends_on` (dates, bornes incluses), `position`, horodatages d'usage. Unicité sur (`organization_id`, `name`).
+
+- **Le nom de la table est neutre, l'écran dit « Trimestre ».** `term` seul est trop faible dans un dépôt où le mot sert déjà à parler de recherche et de durée ; `trimestre` fixerait un compte de trois dans le schéma, alors qu'un centre qui travaille en semestres n'a aucune raison d'être refusé par une table. Le mot d'usage est en français à l'écran, comme « Classes » l'est pour les cohortes.
+- **Les trimestres d'une organisation ne se chevauchent pas.** Vérifié dans le service, pas par une contrainte d'exclusion : deux périodes qui se recouvrent feraient compter deux fois la même note et la même absence. Test obligatoire.
+- **Rien n'est rattaché à un trimestre par une clé étrangère.** Une épreuve appartient au trimestre dans lequel tombe son `held_on` ; une absence, à celui dans lequel tombe le `starts_at` de sa séance. C'est l'invariant 9 appliqué au temps : la période est un intervalle, l'appartenance se lit, elle ne se stocke pas. Une colonne `term_id` deviendrait fausse dès qu'on corrigerait une date.
+- **Ce qui tombe hors de toute période est visible, pas silencieux.** Une épreuve hors trimestre n'entre dans aucun bulletin ; les écrans la montrent comme telle, avec de quoi la corriger — même doctrine qu'une épreuve sans matière au §4.2.
+
+**Le sélecteur de trimestre est un élément d'écran, pas un paramètre d'URL qu'on oublie.** La page des moyennes s'ouvre sur le trimestre courant — celui dont l'intervalle contient la date du jour — et non sur « tout ». Si aucune période ne contient la date du jour, elle s'ouvre sur la dernière close, et le dit.
 
 ## Invariants
 
@@ -226,10 +246,26 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 9. **Rien de dérivé n'est persisté** — ni note harmonisée, ni moyenne, ni rang, ni classement général. Seuls le brut et les paramètres (total, cibles, coefficients, grille) sont en base ; tout le reste se recalcule à la lecture. Mémoriser un classement reviendrait à figer un nombre dont la grille aura changé.
 10. **L'harmonisation préserve l'ordre.** Pour un même devoir, le classement sur les notes harmonisées est identique au classement sur les notes brutes. Test obligatoire du lot 4, ex æquo compris.
 11. **Aucune moyenne ne porte sur des notes brutes.** Toute moyenne, toute pondération et tout classement multi-devoirs part de l'harmonisée.
+12. **Toute lecture de bulletin est bornée par un trimestre.** Aucune moyenne de matière, aucun classement général, aucun compte d'absences n'est rendu sur « toute l'année » par défaut. Et aucune ligne n'est rattachée à une période par une clé étrangère : l'appartenance se lit sur les dates.
+13. **Il n'existe pas d'état « en retard ».** `seance_attendance.status` a deux valeurs. Aucune colonne, aucun écran, aucun compte ne mesure des minutes de retard.
 
 ## Lot 4 — La classe et la matière
 
 Le lot le plus ingrat et le plus rentable : il ne crée presque aucun écran neuf, et sans lui les deux suivants n'ont pas d'unité à laquelle se rattacher.
+
+### 4.0 Le trimestre — la première étape du lot
+
+**Le geste.** En septembre, la scolarité découpe l'année : trois périodes, deux dates chacune. Elle n'y revient plus, sauf pour corriger une date de fin.
+
+**L'écran.** *Scolarité → Trimestres*, sous la même section que Matières. Un tableau de trois lignes, édité **en place** : nom, début, fin. Une création, un renommage, une suppression. Un chevauchement est **refusé au moment de l'enregistrement**, avec un message qui nomme la période en conflit — pas un avertissement qu'on peut ignorer.
+
+**Ce que l'API doit rendre.** Une liste ordonnée de `{ id, name, startsOn, endsOn }` pour l'organisation, et le fait dérivé dont tous les autres écrans ont besoin : **quel trimestre contient aujourd'hui**. Ce dernier est calculé par le service, jamais recalculé dans chaque page — sinon trois écrans finiront par ne pas s'accorder sur la période courante.
+
+**Les couches.** `packages/utils/src/validation/assessment/` pour `ZCreateAcademicTerm` et `ZUpdateAcademicTerm` (les dates vont par paire, `starts_on <= ends_on`, refusé sinon) ; `packages/db/src/queries/assessment/` pour la table ; le service porte la règle de non-chevauchement, parce qu'elle interroge les autres lignes et n'est donc pas exprimable en validation ; écriture sous `assessment:plan`, la même paire ADMIN + STAFF que la planification d'épreuve.
+
+**Le test.** Trois périodes contiguës passent ; une quatrième qui recouvre la deuxième, même d'un seul jour, échoue ; une période dont la fin précède le début est refusée en validation. Et la fonction « trimestre courant » rend `null` — pas une exception, pas la première période — quand aucune ne contient la date du jour.
+
+**Pourquoi en premier.** C'est le plus petit écran du lot, et tout le reste s'y adosse : la page des moyennes, le récapitulatif d'assiduité et l'API du bulletin s'ouvrent tous sur une période. Livré en dernier, il obligerait à réécrire trois lectures déjà faites.
 
 ### 4.1 La table `subject`
 
@@ -258,7 +294,7 @@ Sur un DS commun, la grille peut donc porter plusieurs centaines de lignes. Elle
 
 ### 4.4 Les moyennes — deux lectures, pas une
 
-`/scolarite/moyennes` gagne un filtre par classe et se scinde en deux lectures qui ne se mélangent jamais.
+`/scolarite/moyennes` gagne un filtre par classe **et un sélecteur de trimestre**, puis se scinde en deux lectures qui ne se mélangent jamais. Le trimestre borne les trois lectures ci-dessous : une moyenne de matière, un rang et un classement général portent sur une période, jamais sur « tout ce qui existe » (invariant 12).
 
 **La lecture par devoir — trois colonnes, jamais deux.** Pour une épreuve : la **note brute** telle que le correcteur l'a écrite (`53/107`), la **note harmonisée** sur 20 (§4.7), et le **rang**. Les trois ensemble, toujours : la brute seule n'est pas comparable, l'harmonisée seule cache ce qui a été corrigé, et sans le rang le lecteur de prépa n'a pas ce qu'il cherche.
 
@@ -272,7 +308,9 @@ Les absences restent exclues du numérateur **et** du dénominateur, jamais comp
 
 ### 4.5 Les écrans de gestion
 
-Deux écrans neufs, sobres : **Matières** (liste, création, renommage, ordre) sous la section Scolarité, et **Classes** qui est une vue de cohortes filtrée et renommée — pas une seconde gestion de cohortes.
+Trois écrans neufs, sobres : **Matières** (liste, création, renommage, ordre) sous la section Scolarité, **Trimestres** (nom, date de début, date de fin — trois lignes pour une année, un refus net si deux périodes se recouvrent), et **Classes** qui est une vue de cohortes filtrée et renommée — pas une seconde gestion de cohortes.
+
+L'écran Trimestres est le plus petit du lot et il se livre en premier : sans lui, la page des moyennes n'a pas de quoi se borner, et on prendrait l'habitude de la lire sur l'année.
 
 L'écran Classes porte le **niveau** de chaque classe : une colonne `niveau` sur `cohort`, nullable (les cohortes existantes n'en ont pas et n'ont pas à en inventer un), choisie dans la liste close des neuf niveaux. La filière s'affiche en dérivé, et **reste vide pour une classe de PCSI** — l'écran doit le montrer comme une indétermination normale, pas comme un champ à remplir. Voir « Le corollaire » ci-dessus.
 
@@ -334,6 +372,8 @@ Puis la réclamation, qui est le vrai test de l'architecture : reprendre la meil
 
 Puis le conseil de classe, sur des données réelles : deux grilles de coefficients différentes sur la même classe doivent produire **deux classements différents**, sans qu'aucune note ni aucun rang par matière ne bouge. Si le classement par matière change en changeant de grille, l'invariant 8 est rompu.
 
+Puis le trimestre : poser trois périodes, en tenter une quatrième qui chevauche la deuxième — refus attendu, avec un message qui dit laquelle. Déplacer le `held_on` d'une épreuve d'un trimestre à l'autre et vérifier que les deux moyennes se déplacent avec elle, sans qu'aucune donnée n'ait été rattachée à la main. Vérifier enfin qu'une épreuve datée hors de toute période reste lisible et signalée, jamais silencieusement absente.
+
 ## Lot 5 — L'emploi du temps
 
 ### 5.1 La décision de récurrence
@@ -377,15 +417,18 @@ Poser une semaine réelle pour une classe, la dupliquer sur un mois, la lire en 
 
 Deux volets qui ne se recouvrent pas.
 
-**Ce que le professeur constate**, en séance : `seance_id`, `profile_id` (l'élève), `status`, `minutes_late` (nullable), `recorded_by_profile_id`, `recorded_at`.
+**Ce que le professeur constate**, en séance : `seance_id`, `profile_id` (l'élève), `status`, `recorded_by_profile_id`, `recorded_at`.
 
 **Ce que la scolarité régularise**, plus tard : `is_justified` (booléen, faux par défaut), `justification_reason` (texte — le type de justificatif), `justified_by_profile_id`, `justified_at`.
 
-**`status` vaut `present`, `absent` ou `late` — pas `excused`.** C'était l'erreur de la première rédaction, et elle vient de loin : `excused` mélange un constat et une décision. Le professeur ne sait pas, à 8 h, si l'absence sera justifiée ; le certificat arrive le surlendemain, chez quelqu'un d'autre. Garder `excused` donnerait **deux manières de dire la même chose** — un statut posé à l'appel et un booléen posé à la régularisation — qui divergeraient dès la première correction, sans qu'aucune ne fasse autorité. Le constat et l'excuse sont deux actes, deux auteurs, deux moments : deux colonnes.
+**`status` vaut `present` ou `absent`. Deux valeurs, pas quatre.**
 
-C'est aussi ce qui rend le bulletin calculable sans ambiguïté : absences justifiées = `status = 'absent' AND is_justified`, non justifiées = `status = 'absent' AND NOT is_justified`. Aucune requête n'a à arbitrer entre deux sources.
+- **Pas de `excused`** — c'était l'erreur de la première rédaction, et elle vient de loin : `excused` mélange un constat et une décision. Le professeur ne sait pas, à 8 h, si l'absence sera justifiée ; le certificat arrive le surlendemain, chez quelqu'un d'autre. Garder `excused` donnerait **deux manières de dire la même chose** — un statut posé à l'appel et un booléen posé à la régularisation — qui divergeraient dès la première correction, sans qu'aucune ne fasse autorité. Le constat et l'excuse sont deux actes, deux auteurs, deux moments : deux colonnes.
+- **Pas de `late` non plus, et pas de `minutes_late`.** Tranché le 2 septembre 2026 au soir : **le retard n'existe pas comme état**. La règle de l'établissement est matérielle — passé un délai, l'accès à la salle est refusé — donc un retardataire est **dans la salle** (il n'y a rien à consigner) ou **dehors**, et il est alors absent, comme les autres absents. Consigner des minutes de retard ferait relever au professeur une donnée que la règle a déjà tranchée à la porte, et lui demanderait un chronomètre : c'est la règle des minutes, appliquée à la colonne d'une table.
 
-À confirmer avant d'écrire le bulletin, pas maintenant : **si les retards y figurent aussi**, et comptés comment. `late` et `minutes_late` sont relevés dès ce lot ; ce qu'on en publie est une décision de bulletin.
+C'est aussi ce qui rend le bulletin calculable sans ambiguïté : absences justifiées = `status = 'absent' AND is_justified`, non justifiées = `status = 'absent' AND NOT is_justified`. Aucune requête n'a à arbitrer entre deux sources, et **la question « les retards figurent-ils au bulletin » ne se pose plus** — il n'y a pas de retard à publier.
+
+La voie de croissance existe si un centre change de règle d'accès : ajouter une valeur au statut est une migration d'enum. Ne pas la préparer, et surtout **ne pas garder une colonne `minutes_late` vide** en prévision — une colonne toujours nulle finit par être remplie au hasard par le premier écran qui la voit.
 
 Unicité sur (`seance_id`, `profile_id`) — rejouer un appel corrige, il ne duplique pas. C'est le comportement déjà retenu pour le report des notes ; s'en tenir au même contrat.
 
@@ -401,7 +444,7 @@ Unicité sur (`seance_id`, `profile_id`) — rejouer un appel corrige, il ne dup
 
 **L'appel — le professeur.** Il ouvre sa séance, la classe s'affiche en liste, tout le monde présent par défaut, on marque les exceptions et on valide en une fois. Aucune notion de justification n'apparaît ici : ce n'est pas son acte, et l'afficher l'inviterait à trancher ce qu'il ne sait pas encore. Cet écran doit se tenir sur un téléphone — l'appel se fait debout, en début d'heure.
 
-**La vue globale — la scolarité.** Toutes les absences de l'organisation, avec des filtres **par date (une période), par classe et par élève**. Sur chaque ligne, les deux champs de régularisation : la **case « justifiée »** et le **texte du type de justificatif** (certificat médical, courrier des parents…). C'est l'écran de travail quotidien du STAFF, celui où arrive le certificat qu'on vient de déposer à l'accueil.
+**La vue globale — la scolarité.** Toutes les absences de l'organisation, avec des filtres **par trimestre — ou par dates libres à l'intérieur —, par classe et par élève**. Sur chaque ligne, les deux champs de régularisation : la **case « justifiée »** et le **texte du type de justificatif** (certificat médical, courrier des parents…). C'est l'écran de travail quotidien du STAFF, celui où arrive le certificat qu'on vient de déposer à l'accueil.
 
 **Le dossier d'un élève** : la même chose, resserrée sur une personne — ses absences, leur état, ses justificatifs. C'est la vue qu'on ouvre quand une famille appelle.
 
@@ -413,7 +456,41 @@ Les trois derniers écrans lisent la même agrégation bornée par des dates ; c
 
 Faire un appel réel en TUTOR, régulariser en STAFF, vérifier qu'un TUTOR ne peut pas justifier et qu'un STAFF ne peut pas marquer. Lire le récapitulatif et vérifier qu'il désigne bien l'élève le plus absent.
 
-Puis la lecture qui ira au bulletin : sur une période et une classe, les deux comptes — justifiées et non justifiées — doivent être **séparés et exacts**, et justifier une absence doit faire basculer l'unité d'un compte à l'autre sans changer le total. Vérifier enfin que l'assiduité de leçon d'un cours n'a **aucun effet** sur ces chiffres : ouvrir une leçon ne rend personne présent en séance.
+Puis la lecture qui ira au bulletin : sur un trimestre et une classe, les deux comptes — justifiées et non justifiées — doivent être **séparés et exacts**, et justifier une absence doit faire basculer l'unité d'un compte à l'autre sans changer le total. Vérifier enfin que l'assiduité de leçon d'un cours n'a **aucun effet** sur ces chiffres : ouvrir une leçon ne rend personne présent en séance.
+
+## Lot 7 — L'API du bulletin
+
+**Aucun écran, aucun PDF, aucune maquette.** Le bulletin comme document attend une décision de mise en page et une décision sur le gel, et aucune des deux n'est prise. Ce lot livre la **lecture** : le jour où la maquette est arbitrée, il ne reste qu'à dessiner.
+
+C'est aussi le meilleur moment pour l'écrire — les deux sources sont fraîches, et une lecture qui compose les moyennes du lot 4 avec les absences du lot 6 est le seul test qui prouve que les deux modules s'accordent.
+
+### 7.1 Ce que la lecture rend
+
+Une route, un type, sous la capacité `assessment:aggregate` (ADMIN et STAFF). Pour **une classe et un trimestre**, un objet par élève :
+
+- **une ligne par matière** : la moyenne de l'élève sur les notes **harmonisées** du trimestre, pondérée par le seul `assessment.coefficient` ; la **moyenne de la classe** dans cette matière ; le **rang** de l'élève dans cette matière ;
+- **deux comptes d'absences** sur le trimestre : justifiées et non justifiées, **séparés** ;
+- **rien d'autre.** Ni moyenne générale, ni coefficient de matière, ni total d'absences additionné, ni appréciation. Les trois premiers sont des décisions déjà prises (les deux natures de coefficient, invariant 8) ; la quatrième n'existe nulle part en base et ne s'invente pas ici.
+
+Une matière **sans aucune note** sur le trimestre rend une ligne **vide**, pas une ligne à zéro. C'est la même règle que l'absence exclue du numérateur et du dénominateur : ne pas savoir n'est pas valoir zéro.
+
+### 7.2 Ce que la lecture n'écrit pas
+
+**Rien.** Pas de table `bulletin`, pas de colonne d'horodatage d'édition, pas de cache. Tout se recalcule à l'appel — invariant 9.
+
+Le **gel** reste la question ouverte, et elle appartient au document, pas à l'API : figer un bulletin, ce sera prendre une empreinte de cette lecture et la ranger quelque part, pas ajouter une colonne aujourd'hui. Écrire l'API comme une fonction pure des données à l'instant de l'appel est précisément ce qui laisse les deux voies ouvertes.
+
+### 7.3 La chaîne habituelle
+
+Validation → requêtes → service → route → enregistrement → build → types front. La route est en lecture seule ; le service compose les agrégations existantes des domaines `assessment` et `attendance-seance` **sans les joindre en SQL** : deux lectures, une composition en mémoire. L'invariant 1 tient — le domaine de séance ne joint toujours pas le numérique, et le domaine du registre ne joint pas les séances.
+
+Les types front sont posés même sans écran : c'est ce qui rend le lot vérifiable et ce qui évitera, le jour de la maquette, de redécouvrir la forme des données.
+
+### Point d'arrêt 7
+
+Éprouver sur des données réelles : un élève d'une classe, un trimestre, la lecture complète. Comparer chaque ligne à ce que la page des moyennes affiche pour la même matière et le même trimestre — **les deux doivent dire exactement le même nombre**. Une divergence ici signifie que deux calculs coexistent, et il faut en supprimer un.
+
+Puis les cas qui font les vrais bulletins : un élève arrivé en cours de trimestre, une matière sans note, un élève sans aucune absence, et une épreuve datée hors trimestre qui ne doit apparaître nulle part.
 
 ## Vérification, à chaque point d'arrêt
 
