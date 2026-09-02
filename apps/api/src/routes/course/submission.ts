@@ -13,12 +13,14 @@ import {
 } from '@api/services/submission';
 
 import { Hono } from '@api/utils/hono';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 export const submissionRouter = new Hono()
-  .get('/for-grading', courseTeamMemberMiddleware, async (c) => {
+  .get('/for-grading', courseGate(COURSE_GATE.READ), async (c) => {
     try {
       const courseId = c.req.param('courseId')!;
       const data = await listSubmissionsForGrading(courseId);

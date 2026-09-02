@@ -1,5 +1,7 @@
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
@@ -15,7 +17,7 @@ import { getCourseAiTutorSettingsView, updateCourseAiTutorOverrideService } from
  * Mounted at /course/:courseId/ai-tutor.
  */
 export const courseAiTutorRouter = new Hono()
-  .get('/', authMiddleware, courseTeamMemberMiddleware, async (c) => {
+  .get('/', authMiddleware, courseGate(COURSE_GATE.READ), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const courseId = c.req.param('courseId') as string;

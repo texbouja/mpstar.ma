@@ -40,6 +40,8 @@ import { complianceRouter } from '@api/routes/course/compliance';
 import { contentRouter } from '@api/routes/course/content';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-team-member-or-automation-key';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { enrollInCourse } from '@api/services/course/invite';
@@ -391,7 +393,7 @@ export const courseRouter = new Hono()
   .delete(
     '/:courseId',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseDeleteParam),
     async (c) => {
       try {
@@ -475,7 +477,7 @@ export const courseRouter = new Hono()
   .get(
     '/:courseId/analytics',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.READ),
     zValidator('param', ZCourseProgressParam),
     async (c) => {
       try {

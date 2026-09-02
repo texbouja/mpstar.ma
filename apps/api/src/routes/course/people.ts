@@ -15,7 +15,8 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { ZCourseUserAnalyticsParam, ZCourseUserAnalyticsQuery } from '@cio/utils/validation/course';
-import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { getUserCourseAnalytics } from '@cio/core/services/course/course';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
@@ -26,7 +27,7 @@ export const membersRouter = new Hono()
    * Gets all course members for a course
    * Requires authentication and course team membership (admin/tutor role)
    */
-  .get('/', courseTeamMemberMiddleware, zValidator('param', ZCourseMembersParam), async (c) => {
+  .get('/', courseGate(COURSE_GATE.READ), zValidator('param', ZCourseMembersParam), async (c) => {
     try {
       const { courseId } = c.req.valid('param');
       const members = await listCourseMembers(courseId);
@@ -50,7 +51,7 @@ export const membersRouter = new Hono()
    */
   .post(
     '/',
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseMembersParam),
     zValidator('json', ZAddCourseMembers),
     async (c) => {
@@ -79,7 +80,7 @@ export const membersRouter = new Hono()
    */
   .put(
     '/:memberId',
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseMembersMemberParam),
     zValidator('json', ZUpdateCourseMember),
     async (c) => {
@@ -106,22 +107,27 @@ export const membersRouter = new Hono()
    * Deletes a course member
    * Requires authentication and course team membership (admin/tutor role)
    */
-  .delete('/:memberId', courseTeamMemberMiddleware, zValidator('param', ZCourseMembersMemberParam), async (c) => {
-    try {
-      const { courseId, memberId } = c.req.valid('param');
-      const member = await deleteMember(courseId, memberId);
+  .delete(
+    '/:memberId',
+    courseGate(COURSE_GATE.ADMINISTER),
+    zValidator('param', ZCourseMembersMemberParam),
+    async (c) => {
+      try {
+        const { courseId, memberId } = c.req.valid('param');
+        const member = await deleteMember(courseId, memberId);
 
-      return c.json(
-        {
-          success: true,
-          data: member
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete course member');
+        return c.json(
+          {
+            success: true,
+            data: member
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete course member');
+      }
     }
-  })
+  )
   /**
    * POST /course/:courseId/members/:memberId/reset-progress
    * Clears all learner progress for a course member while keeping them enrolled.
@@ -129,7 +135,7 @@ export const membersRouter = new Hono()
    */
   .post(
     '/:memberId/reset-progress',
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZResetCourseMemberProgressParam),
     async (c) => {
       try {
@@ -156,7 +162,7 @@ export const membersRouter = new Hono()
    */
   .get(
     '/:userId/analytics',
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.READ),
     zValidator('param', ZCourseUserAnalyticsParam),
     zValidator('query', ZCourseUserAnalyticsQuery),
     async (c) => {

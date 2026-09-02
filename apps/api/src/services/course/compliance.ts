@@ -20,14 +20,14 @@ import {
 } from '@cio/db/queries/course';
 import { db } from '@cio/db/drizzle';
 
-import { ROLE } from '@cio/utils/constants';
+import { courseDataScope } from '@cio/utils/constants';
 import type {
   TCourseComplianceExtend,
   TCourseComplianceReset,
   TCourseComplianceWaive
 } from '@cio/utils/validation/course/compliance';
 import type { TCourseCompletionRecord } from '@cio/db/types';
-import { getUserCourseRole } from '@cio/db/queries/group';
+import { getCourseAccess } from '@cio/db/queries/group';
 import { evaluateCourseCertification } from './completion';
 
 type ComplianceStatus =
@@ -111,9 +111,12 @@ async function assertCourseComplianceHistoryAccess(
     return;
   }
 
-  const roleId = await getUserCourseRole(courseId, currentProfileId);
+  // A compliance record is per-student data: its scope follows the access
+  // matrix rather than the group role alone, so the organization's admin reads
+  // it like the course's teachers do.
+  const access = await getCourseAccess(courseId, currentProfileId);
 
-  if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) {
+  if (courseDataScope(access) !== 'all') {
     throw new AppError('You do not have permission to view this learner', ErrorCodes.VALIDATION_ERROR, 403);
   }
 }

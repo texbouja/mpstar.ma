@@ -46,7 +46,10 @@ import { Hono } from '@api/utils/hono';
 import { ZLessonDownloadContent } from '@cio/utils/validation/course';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { lessonCommentAuthorOrTeamMiddleware } from '@api/middlewares/lesson-comment-author-or-team';
 import { notifyCourseSessionUpdateService } from '@api/services/course/notify-session';
 import { generateLessonPdf } from '@api/utils/lesson';
 import { handleError } from '@api/utils/errors';
@@ -183,7 +186,7 @@ export const lessonRouter = new Hono()
   .post(
     '/:lessonId/notify-session-update',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZLessonGetParam),
     async (c) => {
       try {
@@ -256,7 +259,7 @@ export const lessonRouter = new Hono()
   .put(
     '/comment/:commentId',
     authMiddleware,
-    courseMemberMiddleware,
+    lessonCommentAuthorOrTeamMiddleware,
     zValidator('param', ZLessonCommentGetParam),
     zValidator('json', ZLessonCommentUpdate),
     async (c) => {
@@ -274,7 +277,7 @@ export const lessonRouter = new Hono()
   .delete(
     '/comment/:commentId',
     authMiddleware,
-    courseMemberMiddleware,
+    lessonCommentAuthorOrTeamMiddleware,
     zValidator('param', ZLessonCommentGetParam),
     async (c) => {
       try {

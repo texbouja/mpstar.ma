@@ -13,7 +13,8 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
-import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
@@ -22,7 +23,7 @@ export const invitesRouter = new Hono()
    * GET /course/:courseId/invites
    * Lists secure invites for a course (team/admin only)
    */
-  .get('/', authMiddleware, courseTeamMemberMiddleware, zValidator('param', ZCourseInviteParam), async (c) => {
+  .get('/', authMiddleware, courseGate(COURSE_GATE.ADMINISTER), zValidator('param', ZCourseInviteParam), async (c) => {
     try {
       const { courseId } = c.req.valid('param');
       const invites = await listStudentInvites(courseId);
@@ -45,7 +46,7 @@ export const invitesRouter = new Hono()
   .post(
     '/',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseInviteParam),
     zValidator('json', ZCreateCourseInvite),
     async (c) => {
@@ -75,7 +76,7 @@ export const invitesRouter = new Hono()
   .post(
     '/:inviteId/revoke',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseInviteRevokeParam),
     async (c) => {
       try {
@@ -102,7 +103,7 @@ export const invitesRouter = new Hono()
   .get(
     '/:inviteId/audit',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseInviteAuditParam),
     async (c) => {
       try {

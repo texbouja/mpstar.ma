@@ -36,6 +36,7 @@ import {
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { courseGate } from '@api/middlewares/course-gate';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-member-or-automation-key';
@@ -43,7 +44,7 @@ import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/cour
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
-import { ContentType } from '@cio/utils/constants';
+import { COURSE_GATE, ContentType } from '@cio/utils/constants';
 import { zValidator } from '@hono/zod-validator';
 
 export const exerciseRouter = new Hono()
@@ -89,7 +90,7 @@ export const exerciseRouter = new Hono()
       return handleError(c, error, 'Failed to fetch exercise submissions overview');
     }
   })
-  .post('/:exerciseId/notify', authMiddleware, courseTeamMemberMiddleware, async (c) => {
+  .post('/:exerciseId/notify', authMiddleware, courseGate(COURSE_GATE.ADMINISTER), async (c) => {
     try {
       const courseId = c.req.param('courseId')!;
       const exerciseId = c.req.param('exerciseId')!;
@@ -100,7 +101,7 @@ export const exerciseRouter = new Hono()
       return handleError(c, error, 'Failed to notify students');
     }
   })
-  .get('/:exerciseId/notify/:jobId', authMiddleware, courseTeamMemberMiddleware, async (c) => {
+  .get('/:exerciseId/notify/:jobId', authMiddleware, courseGate(COURSE_GATE.READ), async (c) => {
     try {
       const jobId = c.req.param('jobId')!;
       const pollCount = Number.parseInt(c.req.query('pollCount') ?? '0', 10) || 0;

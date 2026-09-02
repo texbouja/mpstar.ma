@@ -496,11 +496,38 @@ Plan à part. Le socle existe (`lesson_resource`, `exam_paper_resource`) ; il s'
 
 ### Les 34 montages de `courseTeamMemberMiddleware`
 
-Tous restent des gardes d'équipe et deviennent stricts. Seule leur nature change (l'ADMIN d'organisation n'y passe plus), pas leur emplacement : `invite.ts` (4), `lesson.ts:84,102,183` (3), `compliance.ts` (4), `ai-tutor.ts` (2), `course.ts:325,391,475` (3), `newsfeed.ts:58,76,114` (3), `content.ts:45,57` (2), `exercise.ts:91,102` (2), `submission.ts` (5), `people.ts` (6), plus `course.ts:286` et `content.ts:14` en variante clé d'automatisation.
+**Corrigé le 3 septembre 2026, pendant l'étape A.6.** La première rédaction les classait tous en écriture. C'était faux, et la bascule stricte l'a montré aussitôt : un administrateur d'organisation se serait retrouvé incapable d'inviter quelqu'un dans un cours, de traiter une échéance de conformité ou de retirer un cours du catalogue. **Écrire, ici, ne veut pas dire « modifier une ligne » mais « être l'auteur du contenu ».** Tout ce qui écrit sans toucher au contenu — les personnes, les invitations, les notifications, le catalogue — relève de l'administration, où l'ADMIN a sa place.
 
-**Deux exceptions à ne pas durcir**, parce qu'elles sont des lectures que l'ADMIN doit conserver :
+La règle qui départage, et qui vaut pour toute route future :
 
-- `course.ts:475` — `GET /:courseId/analytics` ;
-- `people.ts:29` et `people.ts:157` — la liste des personnes et les statistiques d'un élève.
+> **WRITE** si la route crée, modifie ou supprime **ce que le professeur a écrit** — leçons, sections, exercices, ressources, annonces, contenu, notes des copies.
+> **ADMINISTER** si elle écrit **autre chose que du contenu** : des personnes, des invitations, un statut de conformité, une notification, l'existence même du cours.
+> **READ** pour toute lecture.
 
-`people.ts:51,80,109,130` restent en écriture : c'est par elles que l'ADMIN compose l'équipe d'un cours, et il y a droit **en tant qu'ADMIN**. Le prédicat strict les refuserait ; ces quatre-là gardent donc `isCourseTeamMemberOrOrgAdmin`. C'est la seule écriture qu'un ADMIN non membre conserve, et c'est délibéré (décision 3 du cadrage : la transmission d'un cours est un acte d'administration).
+| Fichier | Montages | Classe |
+| --- | --- | --- |
+| `invite.ts` | les 4 | **A** — inviter et révoquer, c'est gérer des personnes |
+| `compliance.ts` | les 4 | **A** — reporter, prolonger ou lever une obligation vise une personne |
+| `people.ts:51,80,109,130` | 4 | **A** — dont la transmission d'un cours |
+| `course.ts:391` | `DELETE /:courseId` | **A** — retirer un cours du catalogue de l'organisation |
+| `lesson.ts:183`, `exercise.ts:91` | 2 | **A** — prévenir les élèves n'est pas publier |
+| `people.ts:29,157`, `course.ts:475`, `ai-tutor.ts:18`, `submission.ts:21`, `exercise.ts:102` | 6 | **R** — listes, statistiques, réglages lus, file de correction |
+| `lesson.ts:84,102` | ressources de leçon | **W** |
+| `course.ts:325`, `course.ts:286` | le cours et sa page d'accueil | **W** |
+| `content.ts:45,57` + `content.ts:14` | contenu et réordonnancement | **W** |
+| `newsfeed.ts:58,76,114` | les annonces du cours | **W** |
+| `ai-tutor.ts:29` | le réglage du tuteur IA | **W** |
+| `submission.ts:31,49,61,79` | corriger, annoter, supprimer une copie | **W** — noter est l'acte du professeur, pas de l'administrateur |
+| `exercise.ts` (3 à clé) | création et mise à jour | **W** |
+
+Après reclassement : **25 montages en écriture stricte, 15 en administration, 8 en lecture**, plus les deux commentaires de leçon passés en « auteur ou équipe ».
+
+### Les deux commentaires de leçon
+
+`lesson.ts:256,274` étaient sous garde de membre et les services ne recevaient **aucun demandeur** : n'importe quel élève pouvait réécrire ou effacer le commentaire d'un camarade, ou celui du professeur. C'était un troisième défaut de la même famille que le premier, trouvé par l'audit et confirmé à l'étape A.6.
+
+Refermé par `lessonCommentAuthorOrTeamMiddleware`, sur le motif de `routes/community/middlewares/comment-author-or-team.ts` : l'auteur, ou quiconque peut administrer le cours. Modérer les mots d'un autre n'est pas écrire du contenu, d'où la porte **ADMINISTER** et non **WRITE**.
+
+### `compliance.ts:40` — vérifié, il ne fuyait pas
+
+`assertCourseComplianceHistoryAccess` contrôlait déjà « soi-même, sinon ADMIN ou TUTOR du cours ». Un seul point à aligner : il lisait le rôle de groupe, donc refusait l'ADMIN d'organisation. Il consulte désormais `courseDataScope`, comme le carnet — la lecture s'élargit à qui y a droit, elle ne se restreint pour personne.

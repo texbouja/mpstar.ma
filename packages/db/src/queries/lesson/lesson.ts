@@ -258,6 +258,28 @@ export async function createLessonComment(data: TNewLessonComment): Promise<TLes
   }
 }
 
+/**
+ * The course membership that wrote a comment, or `null` when the comment does
+ * not exist. Used by the author-or-team guard: editing someone else's comment
+ * is moderation, and moderation is not open to every course member.
+ */
+export async function getLessonCommentAuthorGroupMemberId(commentId: number): Promise<string | null | undefined> {
+  try {
+    const [row] = await db
+      .select({ groupmemberId: schema.lessonComment.groupmemberId })
+      .from(schema.lessonComment)
+      .where(eq(schema.lessonComment.id, commentId))
+      .limit(1);
+
+    return row ? row.groupmemberId : undefined;
+  } catch (error) {
+    console.error('getLessonCommentAuthorGroupMemberId error:', error);
+    throw new Error(
+      `Failed to read lesson comment author "${commentId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 export async function updateLessonComment(commentId: number, comment: string): Promise<TLessonComment | null> {
   try {
     const [updated] = await db

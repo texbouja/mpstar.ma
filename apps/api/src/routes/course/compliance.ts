@@ -16,27 +16,34 @@ import {
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
-import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { COURSE_GATE } from '@cio/utils/constants';
+import { courseGate } from '@api/middlewares/course-gate';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 export const complianceRouter = new Hono()
-  .get('/', authMiddleware, courseTeamMemberMiddleware, zValidator('param', ZCourseComplianceParam), async (c) => {
-    try {
-      const { courseId } = c.req.valid('param');
-      const data = await getCourseComplianceOverview(courseId);
+  .get(
+    '/',
+    authMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
+    zValidator('param', ZCourseComplianceParam),
+    async (c) => {
+      try {
+        const { courseId } = c.req.valid('param');
+        const data = await getCourseComplianceOverview(courseId);
 
-      return c.json(
-        {
-          success: true,
-          data
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch course compliance overview');
+        return c.json(
+          {
+            success: true,
+            data
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch course compliance overview');
+      }
     }
-  })
+  )
   .get(
     '/learners/:profileId',
     authMiddleware,
@@ -63,7 +70,7 @@ export const complianceRouter = new Hono()
   .post(
     '/reset',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseComplianceParam),
     zValidator('json', ZCourseComplianceReset),
     async (c) => {
@@ -87,7 +94,7 @@ export const complianceRouter = new Hono()
   .post(
     '/extend',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseComplianceParam),
     zValidator('json', ZCourseComplianceExtend),
     async (c) => {
@@ -111,7 +118,7 @@ export const complianceRouter = new Hono()
   .post(
     '/waive',
     authMiddleware,
-    courseTeamMemberMiddleware,
+    courseGate(COURSE_GATE.ADMINISTER),
     zValidator('param', ZCourseComplianceParam),
     zValidator('json', ZCourseComplianceWaive),
     async (c) => {
