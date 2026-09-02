@@ -5,7 +5,8 @@
     isOrgAdmin,
     isFreePlan,
     isStudentLimitReached,
-    canAccessScolarite
+    canAccessScolarite,
+    isOrgTeamMember
   } from '$lib/utils/store/org';
   import * as Collapsible from '@cio/ui/base/collapsible';
   import * as Sidebar from '@cio/ui/base/sidebar';
@@ -25,7 +26,8 @@
       {
         students: $isStudentLimitReached
       },
-      $canAccessScolarite
+      $canAccessScolarite,
+      $isOrgTeamMember
     )
   );
 </script>

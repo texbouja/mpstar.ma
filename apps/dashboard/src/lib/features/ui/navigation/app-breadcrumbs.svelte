@@ -5,14 +5,22 @@
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import { buttonVariants } from '@cio/ui/base/button';
   import { page } from '$app/state';
-  import { currentOrgPath, currentOrg, isOrgAdmin, canAccessScolarite } from '$lib/utils/store/org';
+  import { currentOrgPath, currentOrg, isOrgAdmin, canAccessScolarite, isOrgTeamMember } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { getOrgNavigationItems } from './org-navigation';
   import { generateBreadcrumbs } from './breadcrumb';
   import OrgSwitcher from '../sidebar/org-sidebar/org-switcher.svelte';
 
   const navItems = $derived(
-    getOrgNavigationItems($currentOrgPath, $currentOrg, $isOrgAdmin, $t, page.url.pathname, $canAccessScolarite)
+    getOrgNavigationItems(
+      $currentOrgPath,
+      $currentOrg,
+      $isOrgAdmin,
+      $t,
+      page.url.pathname,
+      $canAccessScolarite,
+      $isOrgTeamMember
+    )
   );
 
   const breadcrumbs = $derived(

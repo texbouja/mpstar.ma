@@ -20,7 +20,7 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import CompassIcon from '@lucide/svelte/icons/compass';
   import AwardIcon from '@lucide/svelte/icons/award';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canAccessScolarite, canWriteCourseContent, currentOrg, isFreePlan } from '$lib/utils/store/org';
   import { AI_CHAT_MODEL_STORAGE_KEY } from '$features/ai-assistant/utils/constants';
   import type { TCourseType } from '@cio/db/types';
   import {
@@ -46,6 +46,25 @@
   let selectedTemplateId: CourseTemplateId | null = $state(null);
   let selectedModel: AgentModelId = $state(DEFAULT_PICKER_MODEL_ID);
   const paidModelIds = UI_PICKER_MODEL_IDS.filter((id) => !AGENT_MODELS[id].isFree);
+
+  // This home is a course composer, so it only means something to a member who
+  // may write course content. A STAFF lands here after signing in or accepting
+  // an invite; send them once to the section they actually hold — scolarité.
+  let hasRoutedToScolarite = false;
+
+  $effect(() => {
+    if (hasRoutedToScolarite) return;
+
+    const { roleId, siteName } = $currentOrg;
+
+    // roleId 0 is "membership not loaded yet", not "no capability".
+    if (roleId === 0 || !siteName) return;
+
+    if ($canWriteCourseContent || !$canAccessScolarite) return;
+
+    hasRoutedToScolarite = true;
+    goto(resolve(`/org/${siteName}/scolarite`, {}));
+  });
 
   function isAgentModelId(value: unknown): value is AgentModelId {
     return typeof value === 'string' && (UI_PICKER_MODEL_IDS as readonly string[]).includes(value);

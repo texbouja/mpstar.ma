@@ -48,6 +48,13 @@ export interface NavItemConfig {
   path: string;
   icon?: Component;
   requiresAdmin?: boolean;
+  /**
+   * Hidden unless the user is ADMIN or TUTOR — the same predicate
+   * `orgTeamMemberMiddleware` applies. Set it on every item whose page is
+   * backed by a team-member route, so a STAFF is never offered a link that
+   * answers 403.
+   */
+  requiresOrgTeamMember?: boolean;
   /** Hidden unless the user holds one of the scolarité capabilities (ADMIN, STAFF or TUTOR). */
   requiresScolarite?: boolean;
   /** Hidden unless this deployment has an AI provider key configured. */
@@ -124,6 +131,7 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.exam_papers',
     path: '/sujets',
     icon: FileTextIcon,
+    requiresOrgTeamMember: true,
     // The editor lives at /sujets/{examPaperId}; its crumb is the paper's title,
     // which only the page load knows.
     supportsDynamicSegment: true,
@@ -163,6 +171,7 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.widgets',
     path: '/widgets',
     icon: LandingPageIcon,
+    requiresOrgTeamMember: true,
     matchPattern: '^(/org/[^/]+/widgets(/.*)?|/widgets/[^/]+(/.*)?)$'
   },
   {
@@ -195,6 +204,7 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.audience',
     path: '/audience',
     icon: PeopleIcon,
+    requiresOrgTeamMember: true,
     upgradeResource: 'students',
     matchPattern: '^/org/[^/]+/audience(/.*)?$' // Matches nested routes
   },
@@ -315,13 +325,18 @@ export function getOrgNavigationItems(
   isOrgAdmin: boolean | null,
   t: (key: string) => string,
   pagePathname: string,
-  canAccessScolarite = false
+  canAccessScolarite = false,
+  isOrgTeamMember: boolean | null = false
 ): NavItem[] {
   const items: NavItem[] = [];
 
   for (const config of baseNavConfig) {
     // Skip admin-only items if user is not admin
     if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
+      continue;
+    }
+
+    if (config.requiresOrgTeamMember && !isOrgTeamMember) {
       continue;
     }
 
@@ -412,7 +427,8 @@ export function getOrgNavigationGroups(
   t: (key: string) => string,
   pagePathname: string,
   limitsReached: Partial<Record<PlanLimitResource, boolean>> = {},
-  canAccessScolarite = false
+  canAccessScolarite = false,
+  isOrgTeamMember: boolean | null = false
 ): NavGroup[] {
   const pathnameOnly = pagePathname.split('?')[0];
   const groupedMap = new Map<string | null, NavItem[]>();
@@ -423,6 +439,10 @@ export function getOrgNavigationGroups(
 
   for (const config of baseNavConfig) {
     if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
+      continue;
+    }
+
+    if (config.requiresOrgTeamMember && !isOrgTeamMember) {
       continue;
     }
 

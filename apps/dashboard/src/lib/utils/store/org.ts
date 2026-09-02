@@ -90,10 +90,13 @@ export const isOrgTeamMember = derived(currentOrg, ($currentOrg) => {
 });
 
 /**
- * Scolarité capabilities, mirrored from the API's capability matrix
+ * Capabilities, mirrored from the API's capability matrix
  * (`@cio/utils/constants`). The dashboard checks the same predicate the routes
  * do, so a STAFF sees exactly what a STAFF can call — never a named role.
  */
+export const canWriteCourseContent = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.COURSE_CONTENT_WRITE)
+);
 export const canPlanAssessments = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_PLAN)
 );
