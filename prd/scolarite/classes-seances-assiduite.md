@@ -7,6 +7,7 @@
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
   - **la classe et la matière passent avant les nouveaux modules**, parce que rien de ce qui suit ne tient sans elles.
+- Une troisième décision, prise le même jour sur une précision d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin. Voir « La seconde décision de fond ».
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
 ## Le défaut qu'on répare, nommé
@@ -28,7 +29,8 @@ Ce que le service de scolarité fait, dans l'ordre où il le fait. Chaque lot ci
 | Constitue ses classes pour l'année | Classes (les cohortes, renommées à l'écran) | 4 |
 | Déclare ses matières et leurs coefficients | Matières | 4 |
 | Planifie un DS de maths en MPSI 1 le 12 octobre | Correction des devoirs, avec classe et matière | 4 |
-| Lit la moyenne d'un élève **en maths**, et celle de **sa classe** | Moyennes, à deux axes | 4 |
+| Lit la moyenne d'un élève **en maths**, celle de **sa classe**, et son rang | Moyennes — lecture par matière | 4 |
+| Classe les élèves au conseil de classe, selon le barème d'un concours | Moyennes — lecture générale, grille au choix | 4 |
 | Pose l'emploi du temps de MPSI 1 pour le trimestre | Emploi du temps — grille hebdomadaire par classe | 5 |
 | Un professeur consulte ses propres créneaux | Emploi du temps — vue professeur | 5 |
 | Le professeur fait l'appel en début de séance | Assiduité — l'appel, une classe en un écran | 6 |
@@ -41,7 +43,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 
 | Lot | Contenu | Dépend de |
 | --- | --- | --- |
-| 4 | La classe et la matière — le registre reprend ces deux axes | lots 1–3 |
+| 4 | La classe, la matière, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
 | 5 | L'emploi du temps — la séance | lot 4 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
 
@@ -49,7 +51,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 
 Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « prévoir le coup » dans les migrations de ce plan.
 
-- **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise.
+- **Les bulletins.** Ils deviennent possibles à la fin du lot 4 (moyenne par matière et par classe) et souhaitables à la fin du lot 6 (l'assiduité y figure). Ils demandent une décision de maquette et de sortie PDF qui n'est pas prise. Leur contenu, lui, est déjà connu et ne se rediscutera pas : **une ligne par matière** — moyenne de l'élève, moyenne de la classe, rang dans la matière — **ni moyenne générale, ni coefficient de matière**. Voir la décision sur les coefficients ci-dessous.
 - **Le colloscope.** Une colle est à la fois une séance et une épreuve ; l'articulation des deux ne se tranche qu'une fois les deux tables posées. Reprendre après le lot 6.
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
 - **La semaine type et les semaines A/B.** Voir la décision de récurrence au lot 5 : ce plan matérialise des séances, il n'embarque pas de moteur de règles.
@@ -64,7 +66,8 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 - **`attendance` est pris**, par `group_attendance` : présent/booléen, par *leçon* de cours, sur un `groupmember`. C'est l'assiduité du LMS, servie par `/courses/[id]/attendance`. Elle **reste en place et n'est jamais jointe** par le nouveau domaine. Les deux assiduités coexistent volontairement : l'une dit « a ouvert la leçon », l'autre « était dans la salle ». Confondre les deux est le risque numéro un de ce plan. La nouvelle table s'appelle **`seance_attendance`**.
 - **`matiere` existe comme colonne libre** — `exam_paper.matiere`, un `varchar(60)` saisi à la main pour la bibliothèque de sujets. La nouvelle entité est une **table `subject`**, avec un identifiant. `exam_paper.matiere` n'est **pas** migrée dans ce plan ; la divergence est assumée et doit être consignée dans le commit qui crée `subject`, faute de quoi le prochain lecteur croira à un oubli.
 - **`cohort` est la classe.** Pas de table `classe`. Voir la décision ci-dessous.
-- **Noms retenus** : tables `subject`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
+- **`scheme` est pris**, par `assessment.scheme` — le schéma de correction, 1 ou 2. Une grille de coefficients ne s'appelle donc **ni** `weighting_scheme`, **ni** `coefficient_scheme` : deux « schémas » sans rapport dans le même domaine seraient illisibles. Retenu : **`coefficient_grid`** et `coefficient_grid_entry`.
+- **Noms retenus** : tables `subject`, `coefficient_grid`, `coefficient_grid_entry`, `seance`, `seance_attendance` ; domaines `subject`, `timetable`, `attendance-seance` pour `queries/`, `services/`, `routes/`, `validation/`. Les grilles restent dans le domaine `assessment` existant — elles ne servent qu'à lire le registre. Le domaine s'appelle `attendance-seance` et non `attendance` parce que `apps/api/src/services/attendance/` est déjà l'assiduité de leçon.
 
 ## La décision de fond : la classe est une cohorte
 
@@ -75,6 +78,23 @@ Le README avait déjà cette rubrique et elle a évité des dégâts. Elle s'all
 Ce qu'il faut accepter en connaissance de cause : une cohorte porte un fil d'actualité et des objectifs. Une classe en héritera. Ce n'est pas absurde — une classe avec un fil d'annonces est plutôt un gain — mais c'est un effet de bord, pas une intention, et il doit être écrit dans le commit.
 
 Ce qu'il faut vérifier avant d'écrire la première ligne du lot 4 : qu'une cohorte puisse exister sans cours rattaché. Une classe se constitue en septembre, ses cours viennent après. Si `cohort_course` est requis quelque part dans le parcours de création, le lot 4 commence par lever cette contrainte.
+
+## La seconde décision de fond : deux natures de coefficient
+
+Précision d'usage rapportée le 2 septembre 2026. Un seul mot recouvre deux objets qui n'ont ni la même portée, ni la même durée de vie, ni le même lecteur. Les confondre produirait un bulletin faux et un conseil de classe impraticable.
+
+**1. Le coefficient de devoir** — à l'intérieur d'une matière, il pèse les épreuves les unes contre les autres dans la moyenne trimestrielle de cette matière. Un DS de quatre heures ne pèse pas comme une colle. **C'est l'usage principal et quotidien** : le coefficient varie bien plus devoir par devoir que matière par matière. Il existe déjà — `assessment.coefficient`, posé au lot 2 — et c'est le seul que le bulletin emploie.
+
+**2. Le coefficient de matière** — il pèse les matières les unes contre les autres pour produire une moyenne générale et un classement global. En prépa il ne vient pas de l'établissement : **chaque concours a le sien** (CNC, Mines-Ponts, Centrale…), donc il n'y en a pas un mais plusieurs, et aucun n'est la vérité. Le centre s'en sert pour attribuer les bourses de mérite et les prises en charge de frais, en conseil de classe.
+
+Ce qui en découle, et qui commande le lot 4 :
+
+- **Le bulletin ne porte pas de moyenne générale, ni aucun coefficient de matière.** Il porte une ligne par matière : la moyenne de l'élève, la moyenne de la classe, son rang dans la matière. C'est l'usage des prépas, pas une limitation à corriger — ne pas « améliorer » le bulletin en y ajoutant une générale.
+- **Un coefficient de matière n'appartient donc pas à la matière.** Une colonne sur `subject` donnerait une valeur là où plusieurs coexistent. Il vit dans une **grille nommée**, qu'on choisit, duplique et modifie — c'est une table, §4.6.
+- **La moyenne générale est un outil du STAFF, pas un document.** Elle se calcule à la demande, avec la grille choisie à cet instant, et ne s'écrit nulle part. Changer de grille ne réécrit rien : c'est une lecture, pas un enregistrement.
+- **L'ergonomie est le vrai livrable.** Une grille se compare à une autre en quelques secondes, sinon le conseil de classe retourne au tableur. La souplesse prime sur la contrainte : aucune grille n'est « celle de l'établissement », aucune n'est obligatoire.
+
+Cette décision **remplace la conclusion du §4.1** telle qu'elle était écrite (« ne pas anticiper la table de liaison »). Sa prémisse tenait — le coefficient de matière n'est pas une colonne de `subject` — mais le besoin n'est plus hypothétique : il est établi, daté, et c'est lui qui rend le conseil de classe possible.
 
 ## Invariants
 
@@ -87,6 +107,8 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 5. **Aucune ligne `groupmember` n'est créée par ce plan.** Les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
 7. **`exam_paper.matiere` n'est pas touchée.** Aucune migration de ce plan ne l'écrit ni ne la lit.
+8. **Aucun coefficient de matière n'entre dans une moyenne par matière.** La moyenne d'une matière est pondérée par le seul `assessment.coefficient`. Une grille n'intervient que dans la lecture générale, jamais en deçà.
+9. **Aucune moyenne générale n'est persistée.** Elle se recalcule à chaque lecture, à partir de la grille choisie. Aucune colonne, aucune table de ce plan ne la stocke — la mémoriser reviendrait à figer un classement dont la grille aura changé.
 
 ## Lot 4 — La classe et la matière
 
@@ -96,7 +118,7 @@ Le lot le plus ingrat et le plus rentable : il ne crée presque aucun écran neu
 
 `organization_id`, `name`, `short_name` (l'étiquette de la grille d'emploi du temps — « Maths », pas « Mathématiques »), `position` pour l'ordre d'affichage, les horodatages d'usage. Unicité sur (`organization_id`, `name`).
 
-Pas de coefficient sur la matière : le coefficient vit sur l'épreuve, et une matière peut peser différemment selon la classe. Si le besoin d'un coefficient par matière et par classe apparaît, il appellera une table de liaison — ne pas l'anticiper ici.
+**Pas de colonne `coefficient` sur `subject`.** Le coefficient de devoir vit sur l'épreuve (`assessment.coefficient`) ; le coefficient de matière vit dans une grille nommée (§4.6), parce qu'il y en a plusieurs à la fois — un par concours, plus ceux que le centre se donne. Une colonne ici forcerait à en élire un, et le premier conseil de classe le contredirait.
 
 ### 4.2 `assessment` reprend ses deux axes
 
@@ -108,17 +130,46 @@ Nullables, et c'est un choix à défendre : des épreuves existent déjà en pro
 
 Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, faute de mieux. Avec `cohort_id`, la grille s'ouvre **sur la classe de l'épreuve**, avec l'ajout d'un élève hors classe resté possible. C'est la correction d'un pis-aller, pas une fonctionnalité neuve — le dire ainsi dans le commit.
 
-### 4.4 Les moyennes à deux axes
+### 4.4 Les moyennes — deux lectures, pas une
 
-`/scolarite/moyennes` gagne un filtre par classe et une colonne par matière. La moyenne générale reste pondérée par coefficient, les absences toujours exclues et non comptées zéro (comportement du lot 3, ne pas le changer).
+`/scolarite/moyennes` gagne un filtre par classe et se scinde en deux lectures qui ne se mélangent jamais.
+
+**La lecture par matière — celle du bulletin, celle qui compte.** Pour une classe et une matière : la moyenne de chaque élève, pondérée par le seul coefficient des épreuves ; la **moyenne de la classe** ; le **rang** de l'élève dans la matière. Une ligne par matière, et rien qui les additionne.
+
+**La lecture générale — celle du conseil de classe.** Un sélecteur de grille (§4.6), vide par défaut. Grille choisie, la page affiche une moyenne générale et un classement global ; grille changée, tout se recalcule sans rien écrire. C'est la lecture qui sert aux bourses de mérite et aux prises en charge.
+
+Les absences restent exclues du numérateur **et** du dénominateur, jamais comptées zéro — comportement du lot 3, ne pas le changer. Une matière absente de la grille est traitée de la même façon : **exclue du calcul, pas pondérée à zéro**. Deux choses différentes, et la seconde fausserait la moyenne au lieu de l'ignorer.
+
+**Ce qui disparaît ici, et pourquoi ce n'est pas une régression.** `studentAverages` (`apps/dashboard/src/lib/features/assessment/utils/assessment-utils.ts`) calcule aujourd'hui **une seule moyenne pondérée sur toutes les épreuves de l'organisation**, matières confondues. Elle était juste tant qu'une épreuve n'avait pas de matière ; elle devient un mélange de maths et de philo dès que `subject_id` existe. Elle doit être remplacée, pas étendue — et le commit doit dire que ce nombre-là n'a jamais eu de sens en prépa, faute de quoi le prochain lecteur le rétablira.
 
 ### 4.5 Les écrans de gestion
 
 Deux écrans neufs, sobres : **Matières** (liste, création, renommage, ordre) sous la section Scolarité, et **Classes** qui est une vue de cohortes filtrée et renommée — pas une seconde gestion de cohortes.
 
+### 4.6 Les grilles de coefficients
+
+Deux tables, dans le domaine `assessment`.
+
+**`coefficient_grid`** — la grille nommée : `organization_id`, `name` (« CNC — filière MP », « Bourses internes »), `position`, horodatages d'usage. Unicité sur (`organization_id`, `name`). Pas de colonne `is_default`, pas de grille « officielle » : aucune n'est la vérité, et en désigner une inviterait à la traiter comme telle.
+
+**`coefficient_grid_entry`** — le poids d'une matière dans une grille : `grid_id` (FK, cascade), `subject_id` (FK), `coefficient` (double précision, non nul). Unicité sur (`grid_id`, `subject_id`). Une matière **sans ligne** est exclue du calcul de cette grille — c'est ainsi qu'un barème de concours ignore les matières qu'il ne note pas, sans qu'on ait à saisir des zéros.
+
+**Écriture sous `assessment:plan`** — la même paire ADMIN + STAFF que la planification d'épreuve. Pas de capacité neuve : une grille est un paramètre d'agrégation, pas un monde à part. Le consigner dans le commit, sinon la matrice paraîtra incomplète.
+
+**L'ergonomie est la fonctionnalité**, pas un habillage. Le minimum utile en conseil de classe :
+
+- éditer les coefficients **en place**, dans le tableau, sans page de formulaire ;
+- **dupliquer une grille** pour en dériver une variante — c'est ainsi qu'on obtient « CNC — MP » à partir de « CNC — PSI » ;
+- **basculer d'une grille à l'autre** depuis la page des moyennes, avec recalcul immédiat et aucune écriture ;
+- **supprimer** une grille sans toucher à une seule note, puisqu'aucun classement n'est persisté (invariant 9).
+
+Barre d'enregistrement par `Page.SettingsActions`, dernier enfant de `Page.Root`. Aucune chaîne en dur : `en.json`, puis `fr.json` à la main (`pnpm translate` ne fonctionne pas sur ce VPS).
+
 ### Point d'arrêt 4
 
-Éprouver dans l'application : créer deux matières, rattacher une épreuve existante, en créer une neuve, vérifier que la grille s'ouvre sur la classe et que les moyennes se lisent par matière. Une épreuve laissée non rattachée doit rester lisible partout.
+Éprouver dans l'application : créer deux matières, rattacher une épreuve existante, en créer une neuve, vérifier que la grille de report s'ouvre sur la classe et que les moyennes se lisent par matière — avec la moyenne de classe et le rang. Une épreuve laissée non rattachée doit rester lisible partout.
+
+Puis le conseil de classe, sur des données réelles : deux grilles de coefficients différentes sur la même classe doivent produire **deux classements différents**, sans qu'aucune note ni aucun rang par matière ne bouge. Si le classement par matière change en changeant de grille, l'invariant 8 est rompu.
 
 ## Lot 5 — L'emploi du temps
 
