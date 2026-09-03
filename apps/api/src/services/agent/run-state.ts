@@ -12,7 +12,7 @@ import {
   updateAgentRun,
   type AgentRunInstruction
 } from '@cio/db/queries/agent';
-import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { isCourseTeamMember } from '@cio/db/queries/group';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import type { TAiAgentRun, TAiAgentRunEvent, TAiAgentRunStatus, TAiAgentRunStep } from '@cio/db/types';
 import { QUEUE_NAMES, enqueueAgentCourseGenerationRun, getQueue, isRedisConfigured } from '@cio/jobs';
@@ -50,7 +50,9 @@ async function assertCourseRunAccess(courseId: string, userId: string, orgId: st
     throw new AppError('Course does not belong to this organization', 'COURSE_ORG_MISMATCH', 403);
   }
 
-  const hasCourseAccess = await isCourseTeamMemberOrOrgAdmin(courseId, userId);
+  // The agent authors course content, so this is a write gate: an
+  // organization admin who holds no team row on the course does not pass it.
+  const hasCourseAccess = await isCourseTeamMember(courseId, userId);
 
   if (!hasCourseAccess) {
     throw new AppError('You must be a course team member to manage agent runs', 'NOT_COURSE_TEAM_MEMBER', 403);

@@ -41,7 +41,7 @@ import { buildStudentAgentTools } from '@api/services/agent/student-tools';
 import { parseAndStoreDocument } from '@cio/core/services/agent/document';
 import { generateCourseMeta } from '@api/services/agent/title-generation';
 import { generateFieldText } from '@api/services/agent/text-generation';
-import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { isCourseTeamMember, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { getChatConversation } from '@cio/db/queries/agent';
 import {
   AgentRole,
@@ -134,7 +134,9 @@ const agentCoreRouter = new Hono()
         throw new AppError('Conversation ID is required', 'CONVERSATION_ID_REQUIRED', 400);
       }
 
-      const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
+      // Feeding a document to the authoring agent produces course content, so
+      // the strict gate applies: the course's team, not the organization's admin.
+      const isTeamMember = await isCourseTeamMember(courseId, user.id);
       if (!isTeamMember) {
         throw new AppError('You must be a course team member to upload documents', 'NOT_COURSE_TEAM_MEMBER', 403);
       }
