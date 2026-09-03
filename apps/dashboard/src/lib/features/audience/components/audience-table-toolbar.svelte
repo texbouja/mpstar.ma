@@ -13,6 +13,8 @@
     sortBy: OrganizationAudienceSortBy;
     sortOrder: OrganizationAudienceSortOrder;
     onSortChange: (sortBy: OrganizationAudienceSortBy, sortOrder: OrganizationAudienceSortOrder) => void;
+    /** False for a role that reads the audience but does not enrol into courses. */
+    canAssignCourses: boolean;
     onOpenAssign: () => void;
   }
 
@@ -23,6 +25,7 @@
     sortBy,
     sortOrder,
     onSortChange,
+    canAssignCourses,
     onOpenAssign
   }: Props = $props();
 
@@ -54,7 +57,7 @@
 </script>
 
 <Page.BodyHeader>
-  {#if hasSelection}
+  {#if hasSelection && canAssignCourses}
     <div class="flex items-center gap-3 rounded-md border px-4 py-2">
       <span class="ui:text-muted-foreground text-sm">
         {$t('audience.selected_count', { count: selectedCount })}

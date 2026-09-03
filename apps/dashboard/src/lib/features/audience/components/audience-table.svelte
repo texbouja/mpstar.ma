@@ -22,6 +22,11 @@
     inviteActionEmail: string | null;
     deletingMemberId: string | null;
     canDeleteMembers: boolean;
+    /**
+     * A learner's page shows their course analytics, which stays a team-member
+     * route. Without it the name is plain text, not a link that redirects away.
+     */
+    canViewMemberDetail: boolean;
     onResendInvite: (email: string) => void;
     onRevokeInvite: (email: string) => void;
     onDeleteRow: (row: OrganizationAudienceMember) => void;
@@ -38,13 +43,17 @@
     inviteActionEmail,
     deletingMemberId,
     canDeleteMembers,
+    canViewMemberDetail,
     onResendInvite,
     onRevokeInvite,
     onDeleteRow
   }: Props = $props();
 
   function memberHref(row: OrganizationAudienceMember): string | null {
+    if (!canViewMemberDetail) return null;
+
     if (!row.profileId) return null;
+
     return resolve(`${window.location.pathname}/${row.profileId}`, {});
   }
 </script>

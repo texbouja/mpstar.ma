@@ -5,7 +5,7 @@
   import { orgApi } from '$features/org/api/org.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { Empty } from '@cio/ui/custom/empty';
-  import { isOrgAdmin } from '$lib/utils/store/org';
+  import { canEnrollInCourses, isOrgAdmin, isOrgTeamMember } from '$lib/utils/store/org';
   import type {
     OrganizationAudience,
     OrganizationAudienceMember,
@@ -220,6 +220,7 @@
   sortBy={query.sortBy}
   sortOrder={query.sortOrder}
   onSortChange={handleSortChange}
+  canAssignCourses={$canEnrollInCourses}
   onOpenAssign={() => (assignModalOpen = true)}
 />
 
@@ -236,6 +237,7 @@
       {inviteActionEmail}
       {deletingMemberId}
       canDeleteMembers={$isOrgAdmin === true}
+      canViewMemberDetail={$isOrgTeamMember === true}
       onResendInvite={handleResendInvite}
       onRevokeInvite={handleRevokeInvite}
       onDeleteRow={openDeleteConfirmation}

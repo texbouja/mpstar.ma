@@ -5,6 +5,7 @@
   import { Label } from '@cio/ui/base/label';
   import { t } from '$lib/utils/functions/translations';
   import { orgApi } from '$features/org/api/org.svelte';
+  import { canEnrollInCourses } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -67,9 +68,9 @@
     try {
       const result = await orgApi.importAudienceMembers({
         recipientCsv,
-        allCourses: courseAccessMode === 'all',
+        allCourses: $canEnrollInCourses && courseAccessMode === 'all',
         allCohorts: cohortAccessMode === 'all',
-        courseIds: courseAccessMode === 'select' ? [...selectedCourseIds] : undefined,
+        courseIds: $canEnrollInCourses && courseAccessMode === 'select' ? [...selectedCourseIds] : undefined,
         cohortIds: cohortAccessMode === 'select' ? [...selectedCohortIds] : undefined,
         sendEmail
       });
@@ -96,36 +97,44 @@
     placeholder={$t('audience.import.emails_placeholder')}
   />
 
-  <div class="space-y-3">
-    <Label class="text-sm font-medium">{$t('audience.import.course_access')}</Label>
-    <RadioGroup.Root bind:value={courseAccessMode} class="space-y-2">
-      <div class="flex items-center gap-2">
-        <RadioGroup.Item value="none" id="course-none" />
-        <Label for="course-none" class="font-normal">{$t('audience.import.no_courses')}</Label>
-      </div>
-      <div class="flex items-center gap-2">
-        <RadioGroup.Item value="all" id="course-all" />
-        <Label for="course-all" class="font-normal">{$t('audience.import.all_courses')}</Label>
-      </div>
-      <div class="flex items-center gap-2">
-        <RadioGroup.Item value="select" id="course-select" />
-        <Label for="course-select" class="font-normal">{$t('audience.import.select_courses')}</Label>
-      </div>
-    </RadioGroup.Root>
+  <!--
+    Picking courses is a second right. The scolarité enrols a pupil into a
+    class, and the class carries its own courses; the route refuses course ids
+    from a role without COURSE_ENROLL, so this section is absent rather than
+    disabled.
+  -->
+  {#if $canEnrollInCourses}
+    <div class="space-y-3">
+      <Label class="text-sm font-medium">{$t('audience.import.course_access')}</Label>
+      <RadioGroup.Root bind:value={courseAccessMode} class="space-y-2">
+        <div class="flex items-center gap-2">
+          <RadioGroup.Item value="none" id="course-none" />
+          <Label for="course-none" class="font-normal">{$t('audience.import.no_courses')}</Label>
+        </div>
+        <div class="flex items-center gap-2">
+          <RadioGroup.Item value="all" id="course-all" />
+          <Label for="course-all" class="font-normal">{$t('audience.import.all_courses')}</Label>
+        </div>
+        <div class="flex items-center gap-2">
+          <RadioGroup.Item value="select" id="course-select" />
+          <Label for="course-select" class="font-normal">{$t('audience.import.select_courses')}</Label>
+        </div>
+      </RadioGroup.Root>
 
-    {#if courseAccessMode === 'select'}
-      <MultiSelectList
-        class="ml-6"
-        listClass="max-h-40"
-        heading={$t('audience.assign.select_courses')}
-        emptyMessage={$t('audience.import.select_courses_placeholder')}
-        items={courses.map((c) => ({ id: c.id, label: c.title || c.id }))}
-        isSelected={(id) => selectedCourseIds.has(id)}
-        onToggle={toggleCourse}
-        namePrefix="import-course"
-      />
-    {/if}
-  </div>
+      {#if courseAccessMode === 'select'}
+        <MultiSelectList
+          class="ml-6"
+          listClass="max-h-40"
+          heading={$t('audience.assign.select_courses')}
+          emptyMessage={$t('audience.import.select_courses_placeholder')}
+          items={courses.map((c) => ({ id: c.id, label: c.title || c.id }))}
+          isSelected={(id) => selectedCourseIds.has(id)}
+          onToggle={toggleCourse}
+          namePrefix="import-course"
+        />
+      {/if}
+    </div>
+  {/if}
 
   <div class="space-y-3">
     <Label class="text-sm font-medium">{$t('audience.import.cohort_access')}</Label>

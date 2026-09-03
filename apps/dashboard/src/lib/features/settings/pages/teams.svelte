@@ -4,7 +4,7 @@
   import CopyIcon from '@lucide/svelte/icons/copy';
 
   import { profile } from '$lib/utils/store/user';
-  import { getAppOrigin, isFreePlan, currentOrg } from '$lib/utils/store/org';
+  import { getAppOrigin, isFreePlan, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
   import { orgApi } from '$features/org/api/org.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -103,62 +103,69 @@
 </script>
 
 <Field.Group class="w-full max-w-3xl! px-2">
-  <Field.Set>
-    <Field.Legend>{$t('course.navItem.people.teams.add')}</Field.Legend>
-    <Field.Description class="mb-5">{$t('course.navItem.people.teams.add_team')}</Field.Description>
+  <!--
+    Composing the team is an act of administration. Every route behind this
+    form — the invite, the link invite, the removal — is orgAdmin, so a TUTOR
+    or a STAFF was being offered a form that answers 403. Absent, not disabled.
+  -->
+  {#if $isOrgAdmin}
+    <Field.Set>
+      <Field.Legend>{$t('course.navItem.people.teams.add')}</Field.Legend>
+      <Field.Description class="mb-5">{$t('course.navItem.people.teams.add_team')}</Field.Description>
 
-    <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-start">
-      <Field.Field class="min-w-0">
-        <Input
-          placeholder={$t('course.navItem.people.teams.placeholder')}
-          bind:value={emailsStr}
-          class="w-full"
-          disabled={$isFreePlan}
-        />
-        {#if errorMessage}
-          <Field.Error>{errorMessage}</Field.Error>
-        {/if}
-      </Field.Field>
+      <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-start">
+        <Field.Field class="min-w-0">
+          <Input
+            placeholder={$t('course.navItem.people.teams.placeholder')}
+            bind:value={emailsStr}
+            class="w-full"
+            disabled={$isFreePlan}
+          />
+          {#if errorMessage}
+            <Field.Error>{errorMessage}</Field.Error>
+          {/if}
+        </Field.Field>
 
-      <div class="w-full lg:w-64">
-        <Select.Root type="single" bind:value={role} disabled={$isFreePlan}>
-          <Select.Trigger id="invite-role" class="ui:w-full ui:max-w-none">
-            <p>{role ? $t(ROLE_LABEL[role]) : $t('course.navItem.people.teams.select_role')}</p>
-          </Select.Trigger>
-          <Select.Content>
-            {#each ORG_TEAM_INVITE_ROLES as invitableRole (invitableRole)}
-              <Select.Item value={invitableRole.toString()}>{$t(ROLE_LABEL[invitableRole])}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
+        <div class="w-full lg:w-64">
+          <Select.Root type="single" bind:value={role} disabled={$isFreePlan}>
+            <Select.Trigger id="invite-role" class="ui:w-full ui:max-w-none">
+              <p>{role ? $t(ROLE_LABEL[role]) : $t('course.navItem.people.teams.select_role')}</p>
+            </Select.Trigger>
+            <Select.Content>
+              {#each ORG_TEAM_INVITE_ROLES as invitableRole (invitableRole)}
+                <Select.Item value={invitableRole.toString()}>{$t(ROLE_LABEL[invitableRole])}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
 
-        <Button
-          variant="link"
-          size="sm"
-          class="h-auto justify-start"
-          onclick={onCopyInviteLink}
-          loading={orgApi.isLoading}
-          disabled={orgApi.isLoading || $isFreePlan}
-        >
-          <CopyIcon size={14} />
-          {$t('course.navItem.people.teams.link_invite.copy_invite_link')}
-        </Button>
+          <Button
+            variant="link"
+            size="sm"
+            class="h-auto justify-start"
+            onclick={onCopyInviteLink}
+            loading={orgApi.isLoading}
+            disabled={orgApi.isLoading || $isFreePlan}
+          >
+            <CopyIcon size={14} />
+            {$t('course.navItem.people.teams.link_invite.copy_invite_link')}
+          </Button>
+        </div>
+
+        <div class="lg:self-start">
+          <Button
+            variant="default"
+            onclick={onSendInvite}
+            loading={orgApi.isLoading}
+            disabled={orgApi.isLoading || $isFreePlan}
+          >
+            {$t('course.navItem.people.teams.send_invite')}
+          </Button>
+        </div>
       </div>
+    </Field.Set>
 
-      <div class="lg:self-start">
-        <Button
-          variant="default"
-          onclick={onSendInvite}
-          loading={orgApi.isLoading}
-          disabled={orgApi.isLoading || $isFreePlan}
-        >
-          {$t('course.navItem.people.teams.send_invite')}
-        </Button>
-      </div>
-    </div>
-  </Field.Set>
-
-  <Field.Separator />
+    <Field.Separator />
+  {/if}
 
   <Field.Set>
     <Field.Legend>{$t('course.navItem.people.teams.members')}</Field.Legend>
