@@ -7,6 +7,7 @@
 - Reste ouvert au lot A, et assumé : toutes les surfaces d'édition passent désormais par `RoleBasedSecurity`, mais une page qui afficherait une commande hors de ce composant n'est pas couverte. À vérifier à l'usage plutôt qu'à la lecture.
 - **Lot B livré et déployé le 3 septembre 2026** (`8ba6c52`) : le schéma (migrations 0014 et 0015), l'API du devoir libre, la fermeture à l'échéance, la prolongation, la correction en trois champs, les écrans de création, du professeur et de l'élève, la nature remontée au carnet, la porte de plan. **Deux manques connus**, qui ne ferment aucune porte mais se verront à l'usage : le bouton de dépôt de l'élève n'est pas encore câblé sur l'écran du devoir (la chaîne existe, la commande manque), et la liste des remises n'affiche ni le nom de l'élève ni le lien vers sa copie.
 - **Lot D décidé et posé** : `EMBEDDABLE_HOSTS`, `resolveEmbedRendering`, le `frame-src` aligné et un test qui compare les deux listes. Le composant qui rend la carte-lien ou le cadre suivra avec le lot C, son premier porteur.
+- **Lot F ouvert le 3 septembre 2026**, après une visite du site compte par compte : le lot A a fermé les routes, il n'a pas assaini les écrans. Un rôle se voit encore proposer des commandes que l'API refuse. **Passe STAFF livrée** ; TUTOR, ADMIN et élève restent à visiter. Voir § Lot F.
 - **Lot C non commencé, et c'est délibéré.** Il s'appuie sur `cohort.niveau` et `class_teacher`, que les lots 4 et 4bis de la scolarité n'ont pas encore livrés. Écrire ses écrans maintenant reviendrait à bâtir sur des tables inexistantes ; l'arbitrage 10 le disait déjà.
 - **Aucun des deux lots n'a été éprouvé dans l'application avec des sessions réelles.** Les constructions passent, 213 tests passent, le déploiement est sain — ce qui ne remplace pas un professeur qui crée un devoir et un élève qui le rend.
 - Se lit après `README.md` de ce dossier (le cadrage et les décisions) et après `prd/scolarite/README.md` § **Le cadrage**. Ce document ne rediscute aucune décision : il les exécute.
@@ -454,6 +455,67 @@ Dépend des lots 4 et 4bis de la scolarité (`cohort.niveau`, `class_teacher`). 
 ## Lot E — Le markdown généralisé
 
 Plan à part. Le socle existe (`lesson_resource`, `exam_paper_resource`) ; il s'agit de l'étendre à un troisième porteur, pas de construire une chaîne.
+
+---
+
+## Lot F — L'écran suit la matrice, rôle par rôle
+
+**Ouvert le 3 septembre 2026**, après une visite du site avec plusieurs comptes. Le lot A a fermé les routes ; il n'a pas assaini les surfaces. Un rôle continue donc de se voir proposer des commandes que l'API refuse, et de ne pas se voir proposer celles qui sont les siennes.
+
+**La méthode : un rôle à la fois, et l'inventaire avant la correction.** Corriger au fur et à mesure des découvertes produirait des correctifs justes et aucune garantie — c'est le même raisonnement qu'au lot A. Chaque passe part donc de la barre latérale complète, entrée par entrée, avec en face la garde de la route qui sert la page.
+
+**Ce que ce lot ne fait pas.** Il ne construit rien de neuf et n'ouvre aucune route qui n'existe pas. Une entrée manquante parce que la fonctionnalité n'est pas écrite — l'emploi du temps, l'appel par séance — n'est pas un défaut d'écran : c'est du travail non fait, et il reste aux lots 5 et 6 de la scolarité.
+
+### F.1 STAFF — livré le 3 septembre 2026
+
+**Le geste.** La scolarité inscrit les élèves de l'établissement, tient le registre et les moyennes. Elle n'entre dans aucun cours, ne compose aucune équipe, et ne règle pas l'organisation.
+
+**Ce que la visite a trouvé**, et qui était vrai des trois côtés à la fois :
+
+| Entrée | Avant | Après |
+| --- | --- | --- |
+| Cours | visible — `/organization/courses` est en `orgMember` | cachée : la matrice donne `staff` ✗ partout sur un cours |
+| Médias | visible | cachée : la médiathèque porte le matériel de l'équipe |
+| People (audience) | **cachée**, parce qu'elle répondait 403 depuis le 2 septembre | visible, et elle fonctionne |
+| Réglages → Organisation, Équipe, Page d'accueil, Authentification | visibles, et toutes servies par des routes `orgAdmin` | cachées hors ADMIN |
+| Cohortes, Communauté, Tableau de bord, Statistiques | visibles | inchangées — décidé le 3 septembre, ce sont ses classes et son établissement |
+
+**La décision de fond : deux droits, pas un.** Ouvrir l'audience au STAFF sans ouvrir les cours avec elle demandait de séparer ce que `orgTeamMemberMiddleware` tenait ensemble. Deux capacités neuves, dans le harnais du lot 1 de la scolarité :
+
+- **`AUDIENCE_MANAGE`** — lire les élèves de l'organisation et en inviter. ADMIN, TUTOR **et STAFF**.
+- **`COURSE_ENROLL`** — mettre un élève dans un cours qu'on a choisi soi-même. ADMIN et TUTOR seulement.
+
+La ligne qui les sépare est celle du métier : **la scolarité inscrit un élève dans une classe, et la classe porte ses cours.** Elle n'atteint jamais un cours de son propre chef. C'est pourquoi l'affectation aux cohortes reste ouverte au STAFF sur l'écran d'invitation, et l'affectation aux cours en disparaît.
+
+**L'écran d'invitation d'élève n'était pas à construire.** `/audience/import` existe — émails, cours, cohortes, envoi du courriel — servi par `POST /organization/audience/import`. Il était simplement fermé. La passe l'ouvre et lui retire sa section « cours » pour qui n'a pas `COURSE_ENROLL` ; **la route refuse les identifiants de cours** plutôt que de les ignorer en silence.
+
+**Ce qui a été assaini, et où :**
+
+- `packages/utils/src/constants/capabilities.ts` — les deux capacités et leurs titulaires.
+- `apps/api/src/routes/organization/organization.ts` — les quatre routes d'audience passent en `orgCapabilityMiddleware(AUDIENCE_MANAGE)`, `assign-courses` en `COURSE_ENROLL`, et `import` refuse un choix de cours sans cette capacité.
+- `apps/dashboard/src/lib/utils/store/org.ts` — `canManageAudience` et `canEnrollInCourses`, sur le modèle des dérivés de la scolarité.
+- `org-navigation.ts` — les prédicats de rôle se regroupent en un **`NavViewer`** nommé, et un seul `isVisibleToViewer` sert les deux constructeurs. Ils avaient déjà divergé : le fil d'Ariane filtrait les sous-entrées sur la clé d'IA, la barre latérale non.
+- `teams.svelte` — le formulaire d'invitation d'équipe n'apparaît qu'à un ADMIN. **Absent, pas grisé**, comme au lot A.
+- `audience-table.svelte` — le nom d'un élève cesse d'être un lien pour qui ne peut pas lire ses statistiques de cours, au lieu de mener à une redirection muette.
+
+**Ce que la passe n'a pas pris.** La suppression d'un élève de l'organisation (`DELETE /organization/audience/:memberId`) reste `orgAdmin`. C'est un geste destructeur, et rien dans la visite ne demandait de l'ouvrir ; à rediscuter avec le lot 4 de la scolarité, où l'élève entre dans une classe.
+
+**Ce qui manque encore au STAFF, et qui n'est pas un défaut d'écran** : l'emploi du temps et l'appel par séance — la vraie nouveauté de son métier. Ni schéma, ni API, ni écran. `apps/api/src/routes/course/attendance.ts` ne les couvre pas : c'est l'assiduité de la leçon, la commodité du LMS, montée sur `courseMemberMiddleware` et sans autorité. Ce sont les lots 5 et 6 de `prd/scolarite/classes-seances-assiduite.md`, et ils dépendent du lot 4.
+
+### Point d'arrêt F.1
+
+Avec un compte STAFF, dans l'application déployée :
+
+1. La barre latérale ne propose plus Cours, Médias, ni les quatre réglages d'administration, et propose People.
+2. People liste les élèves ; le nom d'un élève n'est pas un lien.
+3. « Inviter » ouvre l'écran d'import **sans section « accès aux cours »**, avec la section « accès aux cohortes ».
+4. À l'API directement, avec la session du STAFF : `POST /organization/audience/import` avec un `courseIds` non vide doit répondre **403**.
+5. `/org/{slug}/settings/teams` atteint par l'URL ne montre aucun formulaire d'invitation.
+6. Avec un compte TUTOR : rien de son parcours n'a changé, People et l'affectation aux cours comprises.
+
+### F.2 et suivants — à faire
+
+Les autres rôles n'ont pas encore été visités : **TUTOR**, **ADMIN**, **élève**. Même méthode, une passe par rôle.
 
 ---
 
