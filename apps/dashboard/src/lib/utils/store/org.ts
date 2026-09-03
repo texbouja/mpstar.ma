@@ -117,6 +117,14 @@ export const canManageAudience = derived(currentOrg, ($currentOrg) =>
 export const canEnrollInCourses = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.COURSE_ENROLL)
 );
+/**
+ * Holding the school's classes — the cohorts bearing a niveau, never the cohorts
+ * in general. Deliberately narrower than the cohort screens, which stay with the
+ * teaching team.
+ */
+export const canManageClasses = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.CLASS_MANAGE)
+);
 /** Whether the "Scolarité" section is reachable at all — any of the three ledger capabilities. */
 export const canAccessScolarite = derived(
   [canPlanAssessments, canReportMarks, canAggregateAssessments],

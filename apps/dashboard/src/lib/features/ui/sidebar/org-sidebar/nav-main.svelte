@@ -7,6 +7,7 @@
     isStudentLimitReached,
     canAccessScolarite,
     canManageAudience,
+    canManageClasses,
     isOrgTeamMember
   } from '$lib/utils/store/org';
   import * as Collapsible from '@cio/ui/base/collapsible';
@@ -21,7 +22,8 @@
     isOrgAdmin: $isOrgAdmin,
     isOrgTeamMember: $isOrgTeamMember,
     canAccessScolarite: $canAccessScolarite,
-    canManageAudience: $canManageAudience
+    canManageAudience: $canManageAudience,
+    canManageClasses: $canManageClasses
   });
 
   const groups = $derived(

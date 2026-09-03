@@ -2,7 +2,7 @@
 
 ## Status
 
-- Plan d'exécution. Non implémenté.
+- Plan d'exécution. **Lot 4 livré le 4 septembre 2026**, et pas encore éprouvé dans l'application : le point d'arrêt 4 reste entier. Lots 5 à 7 non commencés.
 - Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés. **Son § « Le cadrage » se lit d'abord** : il donne le motif de tout ce qui suit, et notamment de la prééminence de la scolarité sur le numérique.
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
@@ -314,7 +314,7 @@ Les absences restent exclues du numérateur **et** du dénominateur, jamais comp
 
 **Ce qui disparaît ici, et pourquoi ce n'est pas une régression.** `studentAverages` (`apps/dashboard/src/lib/features/assessment/utils/assessment-utils.ts`) calcule aujourd'hui **une seule moyenne pondérée sur toutes les épreuves de l'organisation**, matières confondues. Elle était juste tant qu'une épreuve n'avait pas de matière ; elle devient un mélange de maths et de philo dès que `subject_id` existe. Elle doit être remplacée, pas étendue — et le commit doit dire que ce nombre-là n'a jamais eu de sens en prépa, faute de quoi le prochain lecteur le rétablira.
 
-### 4.5 Les écrans de gestion
+### 4.5 Les écrans de gestion — **livrés le 4 septembre 2026**
 
 Trois écrans neufs, sobres : **Matières** (liste, création, renommage, ordre) sous la section Scolarité, **Trimestres** (nom, date de début, date de fin — trois lignes pour une année, un refus net si deux périodes se recouvrent), et **Classes** qui est une vue de cohortes filtrée et renommée — pas une seconde gestion de cohortes.
 
@@ -333,7 +333,7 @@ Ce lot est donc ce qui rend ce droit écrivable, et il doit le livrer avec l'éc
 
 **L'égalité classe = cohorte a été réexaminée le 3 septembre 2026 et confirmée.** L'objection était sérieuse : une cohorte existe pour porter des cours, et le STAFF n'a rien sur un cours. Elle ne tient pas — l'inscription passe par la classe et la classe porte ses cours, ce qui est l'indirection voulue. Une table `classe` séparée reste écartée pour les deux raisons des §§ « La décision de fond » et « la cohorte dynamique » : elle dupliquerait l'appartenance (`class_student` et `cohort_member` à synchroniser), et `class_teacher` — le seul argument sérieux en sa faveur — est **déjà** une table à part, qu'une table `classe` ne ferait que rebrancher.
 
-### 4.6 Les grilles de coefficients
+### 4.6 Les grilles de coefficients — **livrées le 4 septembre 2026**
 
 Deux tables, dans le domaine `assessment`.
 
@@ -352,7 +352,7 @@ Deux tables, dans le domaine `assessment`.
 
 Barre d'enregistrement par `Page.SettingsActions`, dernier enfant de `Page.Root`. Aucune chaîne en dur : `en.json`, puis `fr.json` à la main (`pnpm translate` ne fonctionne pas sur ce VPS).
 
-### 4.7 L'harmonisation
+### 4.7 L'harmonisation — **livrée le 4 septembre 2026**
 
 Trois colonnes sur `assessment`, aucune table neuve.
 

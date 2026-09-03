@@ -63,3 +63,22 @@ type GoalsOverviewResponse = InferResponseType<GoalsOverviewRequest>;
 type GoalsOverviewSuccess = Extract<GoalsOverviewResponse, { success: true }>;
 export type GoalsOverview = GoalsOverviewSuccess['data'];
 export type GoalsOverviewRow = GoalsOverview['goals'][number];
+
+/**
+ * The classes — the cohorts bearing a niveau, read through their own routes.
+ * A class is not a second cohort management: what these types carry is the list,
+ * the roster, and nothing about courses, newsfeed or goals.
+ */
+export type ListClassesRequest = typeof classroomio.cohort.classes.$get;
+export type ListClassesSuccess = Extract<InferResponseType<ListClassesRequest>, { success: true }>;
+export type ListClassesData = ListClassesSuccess['data'];
+export type ClassItem = ListClassesData[number];
+
+export type GetClassRequest = (typeof classroomio.cohort.classes)[':cohortId']['$get'];
+type GetClassSuccess = Extract<InferResponseType<GetClassRequest>, { success: true }>;
+export type ClassDetail = GetClassSuccess['data'];
+export type ClassStudent = ClassDetail['students'][number];
+
+export type AddClassStudentsRequest = (typeof classroomio.cohort.classes)[':cohortId']['students']['$post'];
+export type RemoveClassStudentRequest =
+  (typeof classroomio.cohort.classes)[':cohortId']['students'][':profileId']['$delete'];

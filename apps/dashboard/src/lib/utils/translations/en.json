@@ -1428,7 +1428,8 @@
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
     "exam_papers": "Exam papers",
-    "coefficient_grids": "Coefficient grids"
+    "coefficient_grids": "Coefficient grids",
+    "classes": "Classes"
   },
   "pricing": {
     "plan_names": {
@@ -4572,6 +4573,12 @@
       "deleted": "Grid deleted",
       "fetch_failed": "Could not load the coefficient grids",
       "save_failed": "Could not save the grid"
+    },
+    "class": {
+      "students_added": "Students added to the class",
+      "student_removed": "Student removed from the class",
+      "fetch_failed": "Could not load the classes",
+      "save_failed": "Could not save the class roster"
     }
   },
   "specialization": {
@@ -5368,6 +5375,41 @@
       "delete": {
         "title": "Delete this grid?",
         "description": "Deleting \"{name}\" removes its weights and nothing else. No mark, no average and no ranking is stored, so every other reading stays as it was."
+      }
+    },
+    "classes": {
+      "heading": "Classes",
+      "subtitle": "The school's classes and who sits in them. A class is a cohort bearing a niveau — the groupings that carry no niveau are not classes and are not listed here.",
+      "table": {
+        "name": "Class",
+        "niveau": "Niveau",
+        "filiere": "Filière",
+        "students": "Students"
+      },
+      "actions": {
+        "open": "Open",
+        "add_students": "Add students",
+        "remove_student": "Remove"
+      },
+      "roster": {
+        "student": "Student",
+        "email": "Email",
+        "count": "{count} students",
+        "empty": "Nobody sits in this class yet.",
+        "removal_is_not_deletion": "Removing a student takes them out of this class only. Their marks, their profile and their place in the organization are untouched."
+      },
+      "picker": {
+        "title": "Add students",
+        "description": "Pick students from the organization's audience. Inviting someone new is done from People.",
+        "search": "Search by name or email",
+        "loading": "Loading…",
+        "empty": "No matching student.",
+        "seat": "Add",
+        "seated": "Added"
+      },
+      "empty": {
+        "title": "No class yet",
+        "description": "A cohort becomes a class the day it is given a niveau, in its own settings. Nothing here invents one for the cohorts that already exist."
       }
     }
   },

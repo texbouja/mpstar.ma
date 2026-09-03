@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
@@ -122,6 +122,57 @@ export interface TSearchOrgCohort {
   description: string | null;
   status: string;
   updatedAt: string | null;
+}
+
+/** One class as the scolarité lists them: a cohort bearing a niveau, and its size. */
+export interface ClassRow {
+  id: string;
+  name: string;
+  niveau: string;
+  studentCount: number;
+}
+
+/**
+ * The organization's **classes** — the cohorts where `niveau` is set, and only
+ * those.
+ *
+ * The filter is the whole point: a centre also keeps cohorts that are plain
+ * groupings (a certification batch, say), and the scolarité has no business in
+ * them. Ordering by niveau then name is how a list of classes is read on paper.
+ */
+export async function listClassesByOrg(organizationId: string): Promise<ClassRow[]> {
+  try {
+    const rows = await db
+      .select({
+        id: schema.cohort.id,
+        name: schema.cohort.name,
+        niveau: schema.cohort.niveau,
+        studentCount: sql<number>`
+          COALESCE(
+            (SELECT COUNT(*)::int
+             FROM ${schema.cohortMember}
+             WHERE ${and(
+               eq(schema.cohortMember.cohortId, schema.cohort.id),
+               eq(schema.cohortMember.roleId, ROLE.STUDENT)
+             )}),
+            0
+          )
+        `.as('studentCount')
+      })
+      .from(schema.cohort)
+      .where(and(eq(schema.cohort.organizationId, organizationId), isNotNull(schema.cohort.niveau)))
+      .orderBy(asc(schema.cohort.niveau), asc(schema.cohort.name));
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      niveau: row.niveau ?? '',
+      studentCount: Number(row.studentCount || 0)
+    }));
+  } catch (error) {
+    console.error('listClassesByOrg error:', error);
+    throw new Error(`Failed to list the classes of org "${organizationId}"`);
+  }
 }
 
 export async function searchOrgCohorts(orgId: string, search: string, limit: number): Promise<TSearchOrgCohort[]> {

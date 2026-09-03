@@ -602,6 +602,12 @@
       "deleted": "Grille supprimée",
       "fetch_failed": "Impossible de charger les grilles de coefficients",
       "save_failed": "Impossible d'enregistrer la grille"
+    },
+    "class": {
+      "students_added": "Élèves ajoutés à la classe",
+      "student_removed": "Élève retiré de la classe",
+      "fetch_failed": "Impossible de charger les classes",
+      "save_failed": "Impossible d'enregistrer la liste de la classe"
     }
   },
   "explore": {
@@ -3121,7 +3127,8 @@
     "upgrade_students": "{studentCount} sur {studentLimit} étudiants",
     "upgrade_left": "Il reste {count}",
     "exam_papers": "Sujets",
-    "coefficient_grids": "Grilles de coefficients"
+    "coefficient_grids": "Grilles de coefficients",
+    "classes": "Classes"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - MPStar",
@@ -5368,6 +5375,41 @@
       "delete": {
         "title": "Supprimer cette grille ?",
         "description": "Supprimer « {name} » retire ses poids, et rien d'autre. Aucune note, aucune moyenne et aucun classement n'est enregistré : toutes les autres lectures restent ce qu'elles étaient."
+      }
+    },
+    "classes": {
+      "heading": "Classes",
+      "subtitle": "Les classes de l'établissement et qui y siège. Une classe est une cohorte qui porte un niveau — les groupes sans niveau n'en sont pas et ne figurent pas ici.",
+      "table": {
+        "name": "Classe",
+        "niveau": "Niveau",
+        "filiere": "Filière",
+        "students": "Élèves"
+      },
+      "actions": {
+        "open": "Ouvrir",
+        "add_students": "Ajouter des élèves",
+        "remove_student": "Retirer"
+      },
+      "roster": {
+        "student": "Élève",
+        "email": "Courriel",
+        "count": "{count} élèves",
+        "empty": "Personne ne siège encore dans cette classe.",
+        "removal_is_not_deletion": "Retirer un élève le sort de cette classe, et de rien d'autre. Ses notes, son profil et sa place dans l'organisation restent intacts."
+      },
+      "picker": {
+        "title": "Ajouter des élèves",
+        "description": "Choisissez des élèves dans le public de l'organisation. Inviter quelqu'un de nouveau se fait depuis People.",
+        "search": "Rechercher par nom ou courriel",
+        "loading": "Chargement…",
+        "empty": "Aucun élève correspondant.",
+        "seat": "Ajouter",
+        "seated": "Ajouté"
+      },
+      "empty": {
+        "title": "Aucune classe pour l'instant",
+        "description": "Une cohorte devient une classe le jour où on lui donne un niveau, dans ses réglages. Rien ici n'en invente un pour les cohortes qui existent déjà."
       }
     }
   },

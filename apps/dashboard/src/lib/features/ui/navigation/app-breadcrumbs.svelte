@@ -11,6 +11,7 @@
     isOrgAdmin,
     canAccessScolarite,
     canManageAudience,
+    canManageClasses,
     isOrgTeamMember
   } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
@@ -22,7 +23,8 @@
     isOrgAdmin: $isOrgAdmin,
     isOrgTeamMember: $isOrgTeamMember,
     canAccessScolarite: $canAccessScolarite,
-    canManageAudience: $canManageAudience
+    canManageAudience: $canManageAudience,
+    canManageClasses: $canManageClasses
   });
 
   const navItems = $derived(getOrgNavigationItems($currentOrgPath, $currentOrg, $t, page.url.pathname, viewer));

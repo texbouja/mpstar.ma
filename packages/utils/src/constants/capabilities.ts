@@ -25,6 +25,22 @@ export const CAPABILITY = {
    * picked itself.
    */
   COURSE_ENROLL: 'course:enroll',
+  /**
+   * Hold the school's **classes** — the cohorts bearing a `niveau`, and only
+   * those. The scolarité's own object: it opens a class, reads it, and decides
+   * who sits in it.
+   *
+   * Deliberately narrower than the cohort team predicate it sits beside. It does
+   * **not** carry: a cohort without a niveau (that is a plain grouping, not a
+   * class), deleting a class (destructive), naming who teaches it (that is
+   * `class_teacher`, lot 4bis), attaching a course to it (that is
+   * COURSE_ENROLL), nor its newsfeed and goals, which are teaching.
+   *
+   * This capability was written once before the `niveau` column existed and
+   * immediately undone, because it would have granted every cohort of the
+   * organization. See prd/espace-de-cours/plan-execution.md § F.1 corrigé.
+   */
+  CLASS_MANAGE: 'class:manage',
   ORG_BILLING: 'org:billing'
 } as const;
 
@@ -38,6 +54,7 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.ASSESSMENT_AGGREGATE,
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.COURSE_ENROLL,
+    CAPABILITY.CLASS_MANAGE,
     CAPABILITY.ORG_BILLING
   ],
   [ROLE.TUTOR]: [
@@ -46,7 +63,12 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.COURSE_ENROLL
   ],
-  [ROLE.STAFF]: [CAPABILITY.ASSESSMENT_PLAN, CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.AUDIENCE_MANAGE],
+  [ROLE.STAFF]: [
+    CAPABILITY.ASSESSMENT_PLAN,
+    CAPABILITY.ASSESSMENT_AGGREGATE,
+    CAPABILITY.AUDIENCE_MANAGE,
+    CAPABILITY.CLASS_MANAGE
+  ],
   [ROLE.STUDENT]: []
 };
 

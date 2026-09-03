@@ -20,6 +20,7 @@ import CalculatorIcon from '@lucide/svelte/icons/calculator';
 import CalendarRangeIcon from '@lucide/svelte/icons/calendar-range';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import ScaleIcon from '@lucide/svelte/icons/scale';
+import UsersRoundIcon from '@lucide/svelte/icons/users-round';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import type { Component } from 'svelte';
@@ -66,6 +67,12 @@ export interface NavItemConfig {
    * Wider than `requiresOrgTeamMember`: the scolarité holds it too.
    */
   requiresAudienceManage?: boolean;
+  /**
+   * Hidden unless the user holds CLASS_MANAGE — the classes, meaning the cohorts
+   * bearing a niveau. Narrower than the cohorts entry, which stays with the
+   * teaching team.
+   */
+  requiresClassManagement?: boolean;
   /** Hidden unless this deployment has an AI provider key configured. */
   requiresAiAssistant?: boolean;
   disableWhenNotAdmin?: boolean;
@@ -100,6 +107,7 @@ export interface NavViewer {
   isOrgTeamMember: boolean | null;
   canAccessScolarite: boolean;
   canManageAudience: boolean;
+  canManageClasses: boolean;
 }
 
 /**
@@ -115,6 +123,8 @@ function isVisibleToViewer(config: NavItemConfig, viewer: NavViewer): boolean {
   if (config.requiresScolarite && !viewer.canAccessScolarite) return false;
 
   if (config.requiresAudienceManage && !viewer.canManageAudience) return false;
+
+  if (config.requiresClassManagement && !viewer.canManageClasses) return false;
 
   if (config.requiresAiAssistant && !instanceCapabilities.aiAssistantEnabled) return false;
 
@@ -236,9 +246,9 @@ export const baseNavConfig: NavItemConfig[] = [
     // assessment title, which only the page load knows.
     supportsDynamicSegment: true,
     nestedRoutes: [{ path: 'moyennes', titleKey: 'org_navigation.averages' }],
-    // Everything under /scolarite except the averages, the terms, the subjects
-    // and the coefficient grids, which are sibling entries of their own below.
-    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres|/grilles)(/.*)?$'
+    // Everything under /scolarite except the averages, the terms, the subjects,
+    // the coefficient grids and the classes, which are sibling entries below.
+    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres|/grilles|/classes)(/.*)?$'
   },
   {
     group: 'scolarite',
@@ -263,6 +273,16 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: BookOpenIcon,
     requiresScolarite: true,
     matchPattern: '^/org/[^/]+/scolarite/matieres/?$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.classes',
+    path: '/scolarite/classes',
+    icon: UsersRoundIcon,
+    // Its own capability: the scolarité holds the classes, and only those. The
+    // cohorts entry stays with the teaching team.
+    requiresClassManagement: true,
+    matchPattern: '^/org/[^/]+/scolarite/classes/?$'
   },
   {
     group: 'scolarite',
