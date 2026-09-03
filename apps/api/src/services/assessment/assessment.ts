@@ -8,6 +8,7 @@ import {
   listCohortsForAssessments,
   listOrgResultsWithStudent,
   listResultsByAssessmentWithStudent,
+  listStudentsInCohorts,
   listSubjects,
   setAssessmentCohorts,
   updateAssessment,
@@ -161,6 +162,26 @@ export async function listAssessmentsService(organizationId: string): Promise<As
     subjectName: assessment.subjectId ? (subjectNameById.get(assessment.subjectId) ?? null) : null,
     cohorts: cohortsByAssessment.get(assessment.id) ?? []
   }));
+}
+
+/**
+ * The students the report grid opens on: the union of the classes this paper
+ * targets.
+ *
+ * Empty when the paper targets no class — the grid then falls back to whoever
+ * already has a mark, which is what it always did. This is the correction of a
+ * stopgap (the grid used to open on the whole organization), not a new feature.
+ */
+export async function listAssessmentRosterService(
+  assessmentId: string,
+  organizationId: string
+): Promise<{ profileId: string; studentName: string }[]> {
+  await requireAssessmentInOrg(assessmentId, organizationId);
+
+  const cohorts = await listCohortsForAssessments([assessmentId]);
+  const cohortIds = (cohorts.get(assessmentId) ?? []).map((cohort) => cohort.cohortId);
+
+  return listStudentsInCohorts(cohortIds);
 }
 
 export async function listAssessmentResultsService(

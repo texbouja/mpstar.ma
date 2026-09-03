@@ -62,8 +62,23 @@
     coefficient: '1',
     scheme: '1' as '1' | '2',
     isAnonymous: false,
-    subjectId: NO_SUBJECT
+    subjectId: NO_SUBJECT,
+    pointsTotal: '20',
+    harmonizedMin: '',
+    harmonizedMax: ''
   });
+
+  /**
+   * The targets go together. Kept as a derived guard rather than a validation
+   * message, because the save button is what should refuse — one target alone is
+   * not a typo to correct, it is an unfinished thought.
+   */
+  const targetsAreCoherent = $derived(
+    (fields.harmonizedMin.trim() === '' && fields.harmonizedMax.trim() === '') ||
+      (fields.harmonizedMin.trim() !== '' &&
+        fields.harmonizedMax.trim() !== '' &&
+        Number(fields.harmonizedMin) < Number(fields.harmonizedMax))
+  );
 
   const subjectOptions = $derived([
     { value: NO_SUBJECT, label: $t('scolarite.fields.subject_none') },
@@ -109,6 +124,9 @@
     fields.scheme = '1';
     fields.isAnonymous = false;
     fields.subjectId = NO_SUBJECT;
+    fields.pointsTotal = '20';
+    fields.harmonizedMin = '';
+    fields.harmonizedMax = '';
     selectedCohortIds.clear();
   }
 
@@ -130,6 +148,9 @@
     fields.scheme = String(assessment.scheme) === '2' ? '2' : '1';
     fields.isAnonymous = assessment.isAnonymous;
     fields.subjectId = assessment.subjectId ?? NO_SUBJECT;
+    fields.pointsTotal = String(assessment.pointsTotal);
+    fields.harmonizedMin = assessment.harmonizedMin === null ? '' : String(assessment.harmonizedMin);
+    fields.harmonizedMax = assessment.harmonizedMax === null ? '' : String(assessment.harmonizedMax);
 
     selectedCohortIds.clear();
     for (const cohort of assessment.cohorts) {
@@ -158,7 +179,10 @@
       scheme: scheme as 1 | 2,
       isAnonymous: scheme === 2 ? fields.isAnonymous : false,
       subjectId: fields.subjectId === NO_SUBJECT ? null : fields.subjectId,
-      cohortIds: [...selectedCohortIds]
+      cohortIds: [...selectedCohortIds],
+      pointsTotal: Number(fields.pointsTotal) || 20,
+      harmonizedMin: fields.harmonizedMin.trim() === '' ? null : Number(fields.harmonizedMin),
+      harmonizedMax: fields.harmonizedMax.trim() === '' ? null : Number(fields.harmonizedMax)
     };
 
     const saved =
@@ -362,6 +386,46 @@
         />
       </div>
 
+      <InputField
+        label={$t('scolarite.fields.points_total')}
+        type="number"
+        min="1"
+        step="1"
+        bind:value={fields.pointsTotal}
+        helperMessage={$t('scolarite.fields.points_total_help')}
+        errorMessage={assessmentApi.errors.pointsTotal}
+      />
+
+      <!-- The targets are edited after the marks are in: one cannot judge the
+           class's showing before the copies are corrected. Hence they live on
+           this form for an existing paper, not only at creation. -->
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('scolarite.fields.harmonization')}</p>
+        <div class="grid grid-cols-2 gap-4">
+          <InputField
+            label={$t('scolarite.fields.harmonized_min')}
+            type="number"
+            min="0"
+            max="20"
+            step="0.5"
+            bind:value={fields.harmonizedMin}
+          />
+          <InputField
+            label={$t('scolarite.fields.harmonized_max')}
+            type="number"
+            min="0"
+            max="20"
+            step="0.5"
+            bind:value={fields.harmonizedMax}
+          />
+        </div>
+        <p class="ui:text-muted-foreground text-sm">
+          {targetsAreCoherent
+            ? $t('scolarite.fields.harmonization_help')
+            : $t('scolarite.fields.harmonization_incoherent')}
+        </p>
+      </div>
+
       <div class="space-y-2">
         <p class="text-sm font-medium">{$t('scolarite.fields.scheme')}</p>
         <Select.Root type="single" bind:value={fields.scheme}>
@@ -380,7 +444,9 @@
 
     <Dialog.Footer>
       <Button variant="secondary" onclick={() => handleOpenChange(false)}>{$t('scolarite.actions.cancel')}</Button>
-      <Button onclick={handleSubmit} loading={assessmentApi.isLoading}>{$t('scolarite.actions.save')}</Button>
+      <Button onclick={handleSubmit} loading={assessmentApi.isLoading} disabled={!targetsAreCoherent}>
+        {$t('scolarite.actions.save')}
+      </Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

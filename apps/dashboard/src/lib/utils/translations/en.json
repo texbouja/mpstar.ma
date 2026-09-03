@@ -1427,7 +1427,8 @@
     "upgrade_students": "{studentCount} of {studentLimit} students",
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
-    "exam_papers": "Exam papers"
+    "exam_papers": "Exam papers",
+    "coefficient_grids": "Coefficient grids"
   },
   "pricing": {
     "plan_names": {
@@ -4562,6 +4563,15 @@
       "deleted": "Subject deleted",
       "fetch_failed": "Could not load the subjects",
       "save_failed": "Could not save the subject"
+    },
+    "grid": {
+      "created": "Grid created",
+      "updated": "Grid renamed",
+      "duplicated": "Grid duplicated",
+      "saved": "Coefficients saved",
+      "deleted": "Grid deleted",
+      "fetch_failed": "Could not load the coefficient grids",
+      "save_failed": "Could not save the grid"
     }
   },
   "specialization": {
@@ -5198,7 +5208,14 @@
       "classes": "Classes that sat this paper",
       "classes_empty": "No class yet. A cohort becomes a class once you give it a level in its settings.",
       "classes_all_niveau": "Every {niveau}",
-      "classes_clear_niveau": "Clear {niveau}"
+      "classes_clear_niveau": "Clear {niveau}",
+      "points_total": "Total points",
+      "points_total_help": "The paper's real total: 107, 63, whatever the marker set. Marks are entered on that scale and brought back to 20 when read.",
+      "harmonization": "Harmonization",
+      "harmonized_min": "Lowest mark / 20",
+      "harmonized_max": "Highest mark / 20",
+      "harmonization_help": "Leave both empty and marks are simply scaled to 20. Set both, once the copies are marked, to spread the class between those two.",
+      "harmonization_incoherent": "Both targets go together: either set the lowest and the highest, or neither. The lowest must stay below the highest."
     },
     "modal": {
       "create_title": "New assessment",
@@ -5231,15 +5248,37 @@
         "expired": "Invitation expired",
         "revoked": "Invitation revoked"
       },
-      "invalid_marks": "A mark must be between 0 and 20: {names}",
-      "nothing_to_save": "Enter at least one mark or comment first."
+      "invalid_marks": "A mark must be between 0 and {total}: {names}",
+      "nothing_to_save": "Enter at least one mark or comment first.",
+      "mark_out_of": "Mark / {total}"
     },
     "averages": {
       "heading": "Averages",
-      "subtitle": "Each student's mean, weighted by the coefficient of every assessment. Absences are left out, not counted as zero.",
-      "weighted_mean": "Weighted mean",
-      "empty_title": "Nothing to aggregate yet",
-      "empty_description": "Averages appear once marks have been reported."
+      "subtitle": "The three readings of the ledger, bounded by a term: per paper, per subject, and general once a coefficient grid is named. Absences are left out, not counted as zero.",
+      "term": "Term",
+      "no_term": "No term",
+      "no_term_warning": "The year is not cut into terms yet. Add them under Academics → Terms: an average is read inside a period, never over the whole year.",
+      "term_bounds": "From {from} to {to}",
+      "class": "Class",
+      "all_classes": "All classes",
+      "grid": "Coefficient grid",
+      "no_grid": "No grid",
+      "student": "Student",
+      "average": "Average",
+      "rank": "Rank",
+      "raw": "Raw mark",
+      "harmonized_mark": "Harmonized / 20",
+      "harmonized": "Harmonized",
+      "out_of": "Out of {total}",
+      "class_average": "Class average: {value}",
+      "by_subject": "By subject",
+      "by_assessment": "By assessment",
+      "general": "General average",
+      "general_no_grid": "Pick a coefficient grid to read a general average. None is authoritative: switching grids changes the ranking and touches no mark.",
+      "empty": {
+        "title": "Nothing to aggregate yet",
+        "description": "The readings appear once marks have been reported inside this term."
+      }
     },
     "terms": {
       "heading": "Terms",
@@ -5299,6 +5338,36 @@
       "delete": {
         "title": "Delete this subject?",
         "description": "Deleting \"{name}\" removes it from the list. Assessments already attached to it keep their marks and lose their subject."
+      }
+    },
+    "grids": {
+      "heading": "Coefficient grids",
+      "subtitle": "The weight of each subject in a general average. A school keeps several at once — one per competitive exam, plus its own — and none of them is authoritative.",
+      "absent_is_excluded": "A subject left blank is excluded from this grid, not weighted at zero: the other subjects keep their average untouched.",
+      "excluded": "Excluded",
+      "actions": {
+        "create": "New grid",
+        "duplicate": "Duplicate",
+        "delete": "Delete"
+      },
+      "table": {
+        "subject": "Subject",
+        "coefficient": "Coefficient"
+      },
+      "create": {
+        "title": "New grid",
+        "description": "Name the grid after what it serves: a competitive exam, an internal scholarship board.",
+        "name": "Name",
+        "name_placeholder": "e.g. CNC — MP track"
+      },
+      "empty": {
+        "title": "No grid yet",
+        "description": "Create a grid to weigh subjects in a general average. Several may coexist; none of them is the truth.",
+        "description_readonly": "No coefficient grid has been set up for this organization yet."
+      },
+      "delete": {
+        "title": "Delete this grid?",
+        "description": "Deleting \"{name}\" removes its weights and nothing else. No mark, no average and no ranking is stored, so every other reading stays as it was."
       }
     }
   },

@@ -88,3 +88,25 @@ export interface SubjectDraft {
   name: string;
   shortName: string;
 }
+
+/** The coefficient grids — aggregation parameters, none of them authoritative. */
+export type ListGridsRequest = typeof classroomio.assessment.grids.$get;
+export type ListGridsSuccess = Extract<InferResponseType<ListGridsRequest>, { success: true }>;
+export type CoefficientGridItem = ListGridsSuccess['data'][number];
+
+export type CreateGridRequest = typeof classroomio.assessment.grids.$post;
+export type UpdateGridRequest = (typeof classroomio.assessment.grids)[':gridId']['$put'];
+export type DuplicateGridRequest = (typeof classroomio.assessment.grids)[':gridId']['duplicate']['$post'];
+export type SetGridEntriesRequest = (typeof classroomio.assessment.grids)[':gridId']['entries']['$put'];
+export type DeleteGridRequest = (typeof classroomio.assessment.grids)[':gridId']['$delete'];
+
+/** The three readings of the ledger, bounded by a term and possibly a class. */
+export type BulletinRequest = typeof classroomio.assessment.bulletin.$get;
+export type BulletinSuccess = Extract<InferResponseType<BulletinRequest>, { success: true }>;
+export type Bulletin = BulletinSuccess['data'];
+export type BulletinAssessmentReading = Bulletin['perAssessment'][number];
+export type BulletinSubjectReading = Bulletin['perSubject'][number];
+
+/** The students of the classes a paper targets — what the report grid opens on. */
+export type AssessmentRosterRequest = (typeof classroomio.assessment)[':assessmentId']['roster']['$get'];
+export type AssessmentRosterSuccess = Extract<InferResponseType<AssessmentRosterRequest>, { success: true }>;

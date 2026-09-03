@@ -39,7 +39,7 @@
         {$t(assessmentKindLabelKey(data.assessment.kind))} · {data.assessment.heldOn} · {$t(
           'scolarite.table.coefficient'
         )}
-        {data.assessment.coefficient}
+        {data.assessment.coefficient} · {$t('scolarite.averages.out_of', { total: data.assessment.pointsTotal })}
       </Page.Subtitle>
     </Page.HeaderContent>
     <Page.Action>
@@ -58,6 +58,8 @@
           bind:hasUnsavedChanges
           assessmentId={data.assessment.id}
           initialResults={data.initialResults}
+          pointsTotal={data.assessment.pointsTotal}
+          cohortStudents={data.cohortStudents}
         />
       {/key}
     {/snippet}

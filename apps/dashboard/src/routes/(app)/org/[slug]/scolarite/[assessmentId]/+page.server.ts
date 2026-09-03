@@ -1,4 +1,8 @@
-import type { ListAssessmentResultsSuccess, ListAssessmentsSuccess } from '$features/assessment/utils/types';
+import type {
+  AssessmentRosterSuccess,
+  ListAssessmentResultsSuccess,
+  ListAssessmentsSuccess
+} from '$features/assessment/utils/types';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
 import { error, redirect } from '@sveltejs/kit';
@@ -12,10 +16,13 @@ export const load = async ({ parent, cookies, params }) => {
 
   const headers = getApiHeaders(cookies, orgId);
 
-  const [listResult, resultsResult] = await Promise.all([
+  const [listResult, resultsResult, rosterResult] = await Promise.all([
     safeServerApi<ListAssessmentsSuccess>(() => classroomio.assessment.$get(undefined, headers)),
     safeServerApi<ListAssessmentResultsSuccess>(() =>
       classroomio.assessment[':assessmentId'].results.$get({ param: { assessmentId: params.assessmentId } }, headers)
+    ),
+    safeServerApi<AssessmentRosterSuccess>(() =>
+      classroomio.assessment[':assessmentId'].roster.$get({ param: { assessmentId: params.assessmentId } }, headers)
     )
   ]);
 
@@ -36,6 +43,9 @@ export const load = async ({ parent, cookies, params }) => {
   return {
     assessment,
     initialResults: resultsResult.body.data,
+    // Empty when the paper targets no class: the grid then falls back to
+    // whoever already has a mark, as it always did.
+    cohortStudents: rosterResult.ok ? rosterResult.body.data : [],
     orgSlug: params.slug,
     // The breadcrumb resolver reads this for the dynamic segment.
     breadcrumb: assessment.title

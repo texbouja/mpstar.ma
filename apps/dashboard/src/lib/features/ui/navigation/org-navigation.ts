@@ -19,6 +19,7 @@ import BotIcon from '@lucide/svelte/icons/bot';
 import CalculatorIcon from '@lucide/svelte/icons/calculator';
 import CalendarRangeIcon from '@lucide/svelte/icons/calendar-range';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
+import ScaleIcon from '@lucide/svelte/icons/scale';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import type { Component } from 'svelte';
@@ -235,9 +236,9 @@ export const baseNavConfig: NavItemConfig[] = [
     // assessment title, which only the page load knows.
     supportsDynamicSegment: true,
     nestedRoutes: [{ path: 'moyennes', titleKey: 'org_navigation.averages' }],
-    // Everything under /scolarite except the averages, the terms and the
-    // subjects, which are sibling entries of their own below.
-    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres)(/.*)?$'
+    // Everything under /scolarite except the averages, the terms, the subjects
+    // and the coefficient grids, which are sibling entries of their own below.
+    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres|/grilles)(/.*)?$'
   },
   {
     group: 'scolarite',
@@ -262,6 +263,14 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: BookOpenIcon,
     requiresScolarite: true,
     matchPattern: '^/org/[^/]+/scolarite/matieres/?$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.coefficient_grids',
+    path: '/scolarite/grilles',
+    icon: ScaleIcon,
+    requiresScolarite: true,
+    matchPattern: '^/org/[^/]+/scolarite/grilles/?$'
   },
   {
     group: 'people',

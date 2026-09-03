@@ -23,10 +23,24 @@
   interface Props {
     assessmentId: string;
     initialResults: AssessmentResultItem[];
+    /** The paper's real total. Marks are entered on this scale, not on 20. */
+    pointsTotal: number;
+    /**
+     * The students of the classes this paper targets. The grid opens on their
+     * union rather than on the whole organization; adding someone from outside
+     * stays possible through the roster picker.
+     */
+    cohortStudents: { profileId: string; studentName: string }[];
     hasUnsavedChanges?: boolean;
   }
 
-  let { assessmentId, initialResults, hasUnsavedChanges = $bindable(false) }: Props = $props();
+  let {
+    assessmentId,
+    initialResults,
+    pointsTotal,
+    cohortStudents,
+    hasUnsavedChanges = $bindable(false)
+  }: Props = $props();
 
   let rows = $state<ReportGridRow[]>([]);
   /** What the grid held when it was last loaded or saved — a separate copy, never the same objects as `rows`. */
@@ -37,9 +51,32 @@
   let rosterResults = $state<OrganizationAudienceMember[]>([]);
   let isRosterLoading = $state(false);
 
+  /**
+   * Seeds the grid with the reported marks, then adds a blank line for every
+   * student of the targeted classes who has none yet.
+   *
+   * This is the correction of a stopgap, not a new feature: before
+   * `assessment_cohort`, the grid could only open on whoever already had a mark,
+   * and a class had to be typed in one student at a time.
+   */
   function seed(results: AssessmentResultItem[]) {
-    rows = toReportGridRows(results);
-    savedRows = toReportGridRows(results);
+    const reported = toReportGridRows(results);
+    const reportedIds = new Set(reported.map((row) => row.profileId));
+    const missing = cohortStudents
+      .filter((student) => !reportedIds.has(student.profileId))
+      .map((student) => ({
+        profileId: student.profileId,
+        studentName: student.studentName,
+        valueText: '',
+        comment: ''
+      }));
+
+    const all = [...reported, ...missing].sort((first, second) =>
+      first.studentName.localeCompare(second.studentName, 'fr')
+    );
+
+    rows = all;
+    savedRows = all.map((row) => ({ ...row }));
   }
 
   untrack(() => {
@@ -79,10 +116,10 @@
   export async function handleSave() {
     // Only what the tutor actually touched: replaying an untouched line would
     // hand someone else's mark to whoever pressed Save.
-    const { results, invalidRows } = toReportPayload(dirtyRows);
+    const { results, invalidRows } = toReportPayload(dirtyRows, pointsTotal);
 
     if (invalidRows.length > 0) {
-      snackbar.error(t.get('scolarite.report.invalid_marks', { names: invalidRows.join(', ') }));
+      snackbar.error(t.get('scolarite.report.invalid_marks', { total: pointsTotal, names: invalidRows.join(', ') }));
       return;
     }
 
@@ -122,7 +159,9 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>{$t('scolarite.report.student')}</Table.Head>
-            <Table.Head class="w-32">{$t('scolarite.report.mark')}</Table.Head>
+            <Table.Head class="w-32">
+              {$t('scolarite.report.mark_out_of', { total: pointsTotal })}
+            </Table.Head>
             <Table.Head>{$t('scolarite.report.comment')}</Table.Head>
           </Table.Row>
         </Table.Header>

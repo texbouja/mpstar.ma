@@ -593,6 +593,15 @@
       "deleted": "Matière supprimée",
       "fetch_failed": "Impossible de charger les matières",
       "save_failed": "Impossible d'enregistrer la matière"
+    },
+    "grid": {
+      "created": "Grille créée",
+      "updated": "Grille renommée",
+      "duplicated": "Grille dupliquée",
+      "saved": "Coefficients enregistrés",
+      "deleted": "Grille supprimée",
+      "fetch_failed": "Impossible de charger les grilles de coefficients",
+      "save_failed": "Impossible d'enregistrer la grille"
     }
   },
   "explore": {
@@ -3111,7 +3120,8 @@
     "upgrade_now": "Mettre à niveau maintenant",
     "upgrade_students": "{studentCount} sur {studentLimit} étudiants",
     "upgrade_left": "Il reste {count}",
-    "exam_papers": "Sujets"
+    "exam_papers": "Sujets",
+    "coefficient_grids": "Grilles de coefficients"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - MPStar",
@@ -5198,7 +5208,14 @@
       "classes": "Classes qui composent",
       "classes_empty": "Aucune classe pour l'instant. Une cohorte devient une classe dès qu'on lui donne un niveau dans ses réglages.",
       "classes_all_niveau": "Toutes les {niveau}",
-      "classes_clear_niveau": "Retirer les {niveau}"
+      "classes_clear_niveau": "Retirer les {niveau}",
+      "points_total": "Total de points",
+      "points_total_help": "Le total réel du devoir : 107, 63, ce que le correcteur a fixé. Les notes se saisissent sur cette échelle et sont ramenées sur 20 à la lecture.",
+      "harmonization": "Harmonisation",
+      "harmonized_min": "Note la plus basse / 20",
+      "harmonized_max": "Note la plus haute / 20",
+      "harmonization_help": "Laissez les deux vides et les notes sont simplement ramenées sur 20. Posez les deux, une fois les copies corrigées, pour étaler la classe entre ces bornes.",
+      "harmonization_incoherent": "Les deux cibles vont ensemble : posez la plus basse et la plus haute, ou aucune. La plus basse doit rester inférieure à la plus haute."
     },
     "modal": {
       "create_title": "Nouvelle épreuve",
@@ -5231,15 +5248,37 @@
         "expired": "Invitation expirée",
         "revoked": "Invitation révoquée"
       },
-      "invalid_marks": "Une note doit être comprise entre 0 et 20 : {names}",
-      "nothing_to_save": "Saisissez au moins une note ou une appréciation."
+      "invalid_marks": "Une note doit être comprise entre 0 et {total} : {names}",
+      "nothing_to_save": "Saisissez au moins une note ou une appréciation.",
+      "mark_out_of": "Note / {total}"
     },
     "averages": {
       "heading": "Moyennes",
-      "subtitle": "La moyenne de chaque élève, pondérée par le coefficient de chaque épreuve. Les absences sont écartées, pas comptées comme des zéros.",
-      "weighted_mean": "Moyenne pondérée",
-      "empty_title": "Rien à agréger pour le moment",
-      "empty_description": "Les moyennes apparaissent une fois des notes reportées."
+      "subtitle": "Les trois lectures du registre, bornées par un trimestre : par épreuve, par matière, et générale dès qu'une grille de coefficients est nommée. Les absences sont écartées, pas comptées comme des zéros.",
+      "term": "Trimestre",
+      "no_term": "Aucun trimestre",
+      "no_term_warning": "L'année n'est pas encore découpée en trimestres. Ajoutez-les sous Scolarité → Trimestres : une moyenne se lit dans une période, jamais sur l'année entière.",
+      "term_bounds": "Du {from} au {to}",
+      "class": "Classe",
+      "all_classes": "Toutes les classes",
+      "grid": "Grille de coefficients",
+      "no_grid": "Aucune grille",
+      "student": "Élève",
+      "average": "Moyenne",
+      "rank": "Rang",
+      "raw": "Note brute",
+      "harmonized_mark": "Harmonisée / 20",
+      "harmonized": "Harmonisée",
+      "out_of": "Noté sur {total}",
+      "class_average": "Moyenne de classe : {value}",
+      "by_subject": "Par matière",
+      "by_assessment": "Par épreuve",
+      "general": "Moyenne générale",
+      "general_no_grid": "Choisissez une grille de coefficients pour lire une moyenne générale. Aucune ne fait autorité : changer de grille change le classement sans toucher à une seule note.",
+      "empty": {
+        "title": "Rien à agréger pour le moment",
+        "description": "Les lectures apparaissent une fois des notes reportées dans ce trimestre."
+      }
     },
     "terms": {
       "heading": "Trimestres",
@@ -5299,6 +5338,36 @@
       "delete": {
         "title": "Supprimer cette matière ?",
         "description": "Supprimer « {name} » la retire de la liste. Les épreuves qui s'y rattachaient gardent leurs notes et perdent leur matière."
+      }
+    },
+    "grids": {
+      "heading": "Grilles de coefficients",
+      "subtitle": "Le poids de chaque matière dans une moyenne générale. Un établissement en tient plusieurs à la fois — une par concours, plus les siennes — et aucune ne fait autorité.",
+      "absent_is_excluded": "Une matière laissée vide est exclue de cette grille, pas pondérée à zéro : la moyenne des autres matières reste intacte.",
+      "excluded": "Exclue",
+      "actions": {
+        "create": "Nouvelle grille",
+        "duplicate": "Dupliquer",
+        "delete": "Supprimer"
+      },
+      "table": {
+        "subject": "Matière",
+        "coefficient": "Coefficient"
+      },
+      "create": {
+        "title": "Nouvelle grille",
+        "description": "Nommez la grille d'après ce qu'elle sert : un concours, une commission de bourses interne.",
+        "name": "Nom",
+        "name_placeholder": "par ex. CNC — filière MP"
+      },
+      "empty": {
+        "title": "Aucune grille pour l'instant",
+        "description": "Créez une grille pour pondérer les matières dans une moyenne générale. Plusieurs peuvent coexister ; aucune n'est la vérité.",
+        "description_readonly": "Aucune grille de coefficients n'a encore été définie pour cette organisation."
+      },
+      "delete": {
+        "title": "Supprimer cette grille ?",
+        "description": "Supprimer « {name} » retire ses poids, et rien d'autre. Aucune note, aucune moyenne et aucun classement n'est enregistré : toutes les autres lectures restent ce qu'elles étaient."
       }
     }
   },

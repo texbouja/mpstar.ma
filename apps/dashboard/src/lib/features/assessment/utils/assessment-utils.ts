@@ -1,5 +1,5 @@
-import type { AssessmentLedger, AssessmentResultItem, ReportGridRow, StudentAverage } from './types';
-import { MAX_ASSESSMENT_VALUE, MIN_ASSESSMENT_VALUE } from '@cio/utils/validation/assessment';
+import type { AssessmentResultItem, ReportGridRow } from './types';
+import { MIN_ASSESSMENT_VALUE } from '@cio/utils/validation/assessment';
 
 /**
  * Pure shaping helpers for the grading ledger. No API calls, no stores — every
@@ -19,48 +19,17 @@ export function formatMark(value: number | null | undefined): string {
 }
 
 /**
- * Weighted mean of a student's marks across the organization's assessments, each
- * weighted by its coefficient. Absences (null `value`) are left out of both the
- * numerator and the denominator rather than counted as zero. Returns `null` when
- * the student has no numeric mark yet.
+ * **Removed on purpose, and it is not a regression.**
+ *
+ * `studentAverages` computed one weighted mean over *every* assessment of the
+ * organization, subjects mixed. That was defensible while a paper had no
+ * subject; the moment `subject_id` exists it averages maths with philosophy,
+ * and the number it produces has never meant anything in a prépa.
+ *
+ * The averages page now reads `GET /assessment/bulletin`, which answers three
+ * separate readings — per paper, per subject, and general through a named grid.
+ * Do not reinstate a single all-subjects mean.
  */
-export function studentAverages(ledger: AssessmentLedger): StudentAverage[] {
-  const coefficientByAssessment = new Map(
-    ledger.assessments.map((assessment) => [assessment.id, assessment.coefficient])
-  );
-
-  const byStudent = new Map<
-    string,
-    { name: string; weightedSum: number; weightTotal: number; reportedCount: number }
-  >();
-
-  for (const result of ledger.results) {
-    const entry = byStudent.get(result.profileId) ?? {
-      name: result.studentName,
-      weightedSum: 0,
-      weightTotal: 0,
-      reportedCount: 0
-    };
-
-    if (result.value !== null) {
-      const coefficient = coefficientByAssessment.get(result.assessmentId) ?? 1;
-      entry.weightedSum += result.value * coefficient;
-      entry.weightTotal += coefficient;
-      entry.reportedCount += 1;
-    }
-
-    byStudent.set(result.profileId, entry);
-  }
-
-  return [...byStudent.entries()]
-    .map(([profileId, entry]) => ({
-      profileId,
-      studentName: entry.name,
-      weightedAverage: entry.weightTotal > 0 ? entry.weightedSum / entry.weightTotal : null,
-      reportedCount: entry.reportedCount
-    }))
-    .sort((a, b) => a.studentName.localeCompare(b.studentName, 'fr'));
-}
 
 /** Turns the reported results into editable grid lines, sorted by student name. */
 export function toReportGridRows(results: AssessmentResultItem[]): ReportGridRow[] {
@@ -112,11 +81,15 @@ export interface ReportGridValidation {
 }
 
 /**
- * Reads the grid into a batch payload. A blank mark is an absence (`null`); a
- * mark outside 0–20 is collected in `invalidRows` so the caller can refuse the
- * save and point at the offending students.
+ * Reads the grid into a batch payload.
+ *
+ * A blank mark is an absence (`null`), never a zero. The upper bound is the
+ * **paper's own total** — a DS marked out of 107 accepts 96 — so it is passed
+ * in rather than read from `MAX_ASSESSMENT_VALUE`, which is now only the display
+ * scale. Marks outside the range are collected in `invalidRows` so the caller
+ * can refuse the save and name the students.
  */
-export function toReportPayload(rows: ReportGridRow[]): ReportGridValidation {
+export function toReportPayload(rows: ReportGridRow[], pointsTotal: number): ReportGridValidation {
   const results: ReportGridValidation['results'] = [];
   const invalidRows: string[] = [];
 
@@ -127,7 +100,7 @@ export function toReportPayload(rows: ReportGridRow[]): ReportGridValidation {
     if (trimmed !== '') {
       const parsed = Number(trimmed.replace(',', '.'));
 
-      if (!Number.isFinite(parsed) || parsed < MIN_ASSESSMENT_VALUE || parsed > MAX_ASSESSMENT_VALUE) {
+      if (!Number.isFinite(parsed) || parsed < MIN_ASSESSMENT_VALUE || parsed > pointsTotal) {
         invalidRows.push(row.studentName);
         continue;
       }

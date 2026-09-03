@@ -9,6 +9,7 @@ import {
   createAssessmentService,
   getAssessmentLedgerService,
   getBulletinService,
+  listAssessmentRosterService,
   listAssessmentResultsService,
   listAssessmentsService,
   reportAssessmentResultsService,
@@ -124,6 +125,25 @@ export const assessmentLedgerRouter = new Hono()
         return c.json({ success: true, data: assessment }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to update assessment');
+      }
+    }
+  )
+
+  /** The students of the classes this paper targets — what the grid opens on. */
+  .get(
+    '/:assessmentId/roster',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    zValidator('param', ZAssessmentParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assessmentId } = c.req.valid('param');
+        const roster = await listAssessmentRosterService(assessmentId, orgId);
+
+        return c.json({ success: true, data: roster }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load the class roster');
       }
     }
   )

@@ -158,3 +158,34 @@ export async function listProfileIdsInCohorts(cohortIds: string[]): Promise<stri
     throw new Error('Failed to list the students of the classes');
   }
 }
+
+/** One student of a class, as the report grid lists them. */
+export interface CohortStudentRow {
+  profileId: string;
+  studentName: string;
+}
+
+/**
+ * The distinct students of these classes, named.
+ *
+ * Distinct because a DS commun targets several classes and a student could
+ * otherwise appear twice; ordered by name because that is how a marker reads a
+ * pile of copies.
+ */
+export async function listStudentsInCohorts(cohortIds: string[]): Promise<CohortStudentRow[]> {
+  if (cohortIds.length === 0) return [];
+
+  try {
+    const rows = await db
+      .selectDistinct({ profileId: schema.profile.id, studentName: schema.profile.fullname })
+      .from(schema.cohortMember)
+      .innerJoin(schema.profile, eq(schema.profile.id, schema.cohortMember.profileId))
+      .where(and(inArray(schema.cohortMember.cohortId, cohortIds), eq(schema.cohortMember.roleId, ROLE.STUDENT)))
+      .orderBy(asc(schema.profile.fullname));
+
+    return rows.map((row) => ({ profileId: row.profileId, studentName: row.studentName ?? '' }));
+  } catch (error) {
+    console.error('listStudentsInCohorts error:', error);
+    throw new Error('Failed to list the students of the classes');
+  }
+}
