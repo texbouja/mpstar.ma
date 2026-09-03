@@ -47,7 +47,7 @@ import {
 } from '@api/services/organization';
 
 import { Hono } from '@api/utils/hono';
-import { ROLE } from '@cio/utils/constants';
+import { CAPABILITY, ROLE, hasCapability } from '@cio/utils/constants';
 import { TOrganization } from '@db/types';
 import { assetsRouter } from '@api/routes/organization/assets';
 import { autoJoinOrg } from '@api/services/organization/auto-join';
@@ -59,7 +59,7 @@ import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automati
 import { automationRouter } from '@api/routes/organization/automation';
 import { courseImportRouter } from '@api/routes/organization/course-import';
 import { getLMSExercisesService } from '@api/services/exercise';
-import { handleError } from '@api/utils/errors';
+import { ErrorCodes, handleError } from '@api/utils/errors';
 import {
   fetchOrgLinkInvite,
   getOrCreateLinkInvite,
@@ -67,6 +67,7 @@ import {
   toggleOrgLinkInvite
 } from '@api/services/organization/invite';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
+import { orgCapabilityMiddleware } from '@api/middlewares/org-capability';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { orgMemberOrAutomationKeyMiddleware } from '@api/middlewares/org-member-or-automation-key';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
@@ -258,25 +259,31 @@ export const organizationRouter = new Hono()
    * Gets organization audience (students)
    * Requires authentication
    */
-  .get('/audience', authMiddleware, orgTeamMemberMiddleware, zValidator('query', ZGetAudienceQuery), async (c) => {
-    try {
-      const orgId = c.req.header('cio-org-id')!;
-      const query = c.req.valid('query');
-      const audience = await getOrgAudience(orgId, query);
+  .get(
+    '/audience',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.AUDIENCE_MANAGE),
+    zValidator('query', ZGetAudienceQuery),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const query = c.req.valid('query');
+        const audience = await getOrgAudience(orgId, query);
 
-      return c.json(
-        {
-          success: true,
-          data: audience.items,
-          pagination: audience.pagination,
-          query: audience.query
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch organization audience');
+        return c.json(
+          {
+            success: true,
+            data: audience.items,
+            pagination: audience.pagination,
+            query: audience.query
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch organization audience');
+      }
     }
-  })
+  )
   /**
    * DELETE /organization/audience/:memberId
    * Removes a student from the organization
@@ -313,7 +320,7 @@ export const organizationRouter = new Hono()
   .post(
     '/audience/resend-invite',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.AUDIENCE_MANAGE),
     zValidator('json', ZAudienceInviteByEmail),
     async (c) => {
       try {
@@ -334,7 +341,7 @@ export const organizationRouter = new Hono()
   .post(
     '/audience/revoke-invite',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.AUDIENCE_MANAGE),
     zValidator('json', ZAudienceInviteByEmail),
     async (c) => {
       try {
@@ -705,19 +712,37 @@ export const organizationRouter = new Hono()
   })
   /**
    * POST /organization/audience/import
-   * Imports users into the organization as students with optional course assignment
-   * Requires authentication and admin role
+   * Invites users into the organization as students, optionally into courses
+   * or cohorts.
+   *
+   * Held by AUDIENCE_MANAGE, which the scolarité holds too. Picking courses is
+   * a second right: a STAFF enrols a pupil into a class, and the class carries
+   * its own courses — it never reaches into a course of its own choosing.
    */
   .post(
     '/audience/import',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.AUDIENCE_MANAGE),
     zValidator('json', ZImportAudienceMembers),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const user = c.get('user')!;
         const data = c.req.valid('json');
+
+        const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
+        const wantsCourses = Boolean(data.allCourses) || (data.courseIds?.length ?? 0) > 0;
+
+        if (wantsCourses && !hasCapability(orgRoles[orgId], CAPABILITY.COURSE_ENROLL)) {
+          return c.json(
+            {
+              success: false,
+              error: 'You cannot enrol students into courses',
+              code: ErrorCodes.UNAUTHORIZED
+            },
+            403
+          );
+        }
 
         const result = await importAudienceMembers(orgId, data, user.id);
 
@@ -741,7 +766,7 @@ export const organizationRouter = new Hono()
   .post(
     '/audience/assign-courses',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.COURSE_ENROLL),
     zValidator('json', ZAssignAudienceCourses),
     async (c) => {
       try {

@@ -10,6 +10,7 @@ import {
 } from '@cio/db/queries/course';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import { annotateCourseContentWithProgression } from '@cio/core/services/course/progression';
+import { orgCapabilityMiddleware } from '@api/middlewares/org-capability';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 
 // This file exists to fail loudly the day someone grants STAFF a pedagogical
@@ -78,6 +79,45 @@ describe('STAFF has no pedagogical or financial capability', () => {
 
   it('can aggregate assessment results', () => {
     expect(hasCapability(ROLE.STAFF, CAPABILITY.ASSESSMENT_AGGREGATE)).toBe(true);
+  });
+});
+
+// Enrolling a pupil is the scolarité's trade; a course is not. The two rights
+// are separate so the audience screens can be opened to STAFF without opening
+// the courses with them.
+describe('STAFF holds the audience, never the courses', () => {
+  it('reads and invites the organization students', () => {
+    expect(hasCapability(ROLE.STAFF, CAPABILITY.AUDIENCE_MANAGE)).toBe(true);
+  });
+
+  it('never enrols anyone into a course of its own choosing', () => {
+    expect(hasCapability(ROLE.STAFF, CAPABILITY.COURSE_ENROLL)).toBe(false);
+  });
+
+  it('leaves both rights to the teaching team', () => {
+    for (const role of [ROLE.ADMIN, ROLE.TUTOR]) {
+      expect(hasCapability(role, CAPABILITY.AUDIENCE_MANAGE)).toBe(true);
+      expect(hasCapability(role, CAPABILITY.COURSE_ENROLL)).toBe(true);
+    }
+  });
+
+  it('grants a STUDENT neither', () => {
+    expect(hasCapability(ROLE.STUDENT, CAPABILITY.AUDIENCE_MANAGE)).toBe(false);
+    expect(hasCapability(ROLE.STUDENT, CAPABILITY.COURSE_ENROLL)).toBe(false);
+  });
+
+  it('passes the audience gate and is refused by the course-enrolment gate', async () => {
+    const admitted = buildFakeContext({ 'org-1': ROLE.STAFF });
+    await orgCapabilityMiddleware(CAPABILITY.AUDIENCE_MANAGE)(admitted.context, admitted.next);
+    expect(admitted.next).toHaveBeenCalled();
+
+    const refused = buildFakeContext({ 'org-1': ROLE.STAFF });
+    const result = (await orgCapabilityMiddleware(CAPABILITY.COURSE_ENROLL)(refused.context, refused.next)) as {
+      status: number;
+    };
+
+    expect(result.status).toBe(403);
+    expect(refused.next).not.toHaveBeenCalled();
   });
 });
 

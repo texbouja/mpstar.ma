@@ -11,6 +11,20 @@ export const CAPABILITY = {
   ASSESSMENT_PLAN: 'assessment:plan',
   ASSESSMENT_RESULT_WRITE: 'assessment:result:write',
   ASSESSMENT_AGGREGATE: 'assessment:aggregate',
+  /**
+   * Read the organization's students and invite new ones. Held by the
+   * scolarité as much as by the teaching team: enrolling a pupil in the school
+   * is its trade, and it is the only surface of the org dashboard where it
+   * writes anything about a person.
+   */
+  AUDIENCE_MANAGE: 'audience:manage',
+  /**
+   * Put a student into a course. Distinct from AUDIENCE_MANAGE on purpose: the
+   * access matrix gives STAFF nothing on a course, so it enrols into a class
+   * (a cohort) and the class carries its own courses — never into a course it
+   * picked itself.
+   */
+  COURSE_ENROLL: 'course:enroll',
   ORG_BILLING: 'org:billing'
 } as const;
 
@@ -22,10 +36,17 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.ASSESSMENT_PLAN,
     CAPABILITY.ASSESSMENT_RESULT_WRITE,
     CAPABILITY.ASSESSMENT_AGGREGATE,
+    CAPABILITY.AUDIENCE_MANAGE,
+    CAPABILITY.COURSE_ENROLL,
     CAPABILITY.ORG_BILLING
   ],
-  [ROLE.TUTOR]: [CAPABILITY.COURSE_CONTENT_WRITE, CAPABILITY.ASSESSMENT_RESULT_WRITE],
-  [ROLE.STAFF]: [CAPABILITY.ASSESSMENT_PLAN, CAPABILITY.ASSESSMENT_AGGREGATE],
+  [ROLE.TUTOR]: [
+    CAPABILITY.COURSE_CONTENT_WRITE,
+    CAPABILITY.ASSESSMENT_RESULT_WRITE,
+    CAPABILITY.AUDIENCE_MANAGE,
+    CAPABILITY.COURSE_ENROLL
+  ],
+  [ROLE.STAFF]: [CAPABILITY.ASSESSMENT_PLAN, CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.AUDIENCE_MANAGE],
   [ROLE.STUDENT]: []
 };
 
