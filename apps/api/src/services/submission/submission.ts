@@ -43,6 +43,7 @@ import {
 } from '@cio/db/queries/course';
 import { getExerciseById, getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getGroupMemberIdByCourseAndProfile, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+import { resolveHomeworkDeadline } from '@cio/core/services/exercise/homework';
 
 import { QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 
@@ -554,7 +555,9 @@ export async function createSubmissionService(
   courseId: string,
   exerciseId: string,
   submittedBy: string,
-  answers: Array<{ questionId: number; optionId?: number; answer?: string }>
+  answers: Array<{ questionId: number; optionId?: number; answer?: string }>,
+  /** The learner's profile — an extension is granted to a person, not to a membership. */
+  profileId: string
 ): Promise<TSubmission & { answers?: any[] }> {
   try {
     const [exerciseWithRelations, courseRows] = await Promise.all([
@@ -568,6 +571,14 @@ export async function createSubmissionService(
       if (alreadySubmitted) {
         throw new AppError('This exercise allows only one submission', ErrorCodes.VALIDATION_ERROR, 400);
       }
+    }
+
+    // The closure is checked here and not only on screen: a deadline that exists
+    // in the interface alone is not a deadline. It stays off unless the teacher
+    // asked for it, and an extension moves it for one learner only.
+    const { closed } = await resolveHomeworkDeadline(exerciseId, profileId);
+    if (closed) {
+      throw new AppError('This exercise is closed', ErrorCodes.VALIDATION_ERROR, 403);
     }
 
     const overallStatus = resolveOverallStatusFromTypenames(

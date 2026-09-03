@@ -298,7 +298,7 @@ export const exerciseRouter = new Hono()
           type: ContentType.Exercise
         });
 
-        const submission = await createSubmissionService(courseId, exerciseId, groupMemberId, answers);
+        const submission = await createSubmissionService(courseId, exerciseId, groupMemberId, answers, user.id);
 
         return c.json({ success: true, data: submission }, 201);
       } catch (error) {

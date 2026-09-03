@@ -28,6 +28,17 @@ export const courseType = pgEnum('COURSE_TYPE', [...COURSE_TYPE_VALUES]);
 // MPStar teaches the sciences in French; English is a subject, and its teachers
 // and students may switch the interface to it. No other locale is offered, so
 // none is storable — see `DEFAULT_LOCALE` in `@cio/utils/constants/locale`.
+/**
+ * What an exercise is, in the teacher's words. `quiz` is the platform's
+ * original exercise — questions, attempts, automatic marking. `homework` is a
+ * devoir libre: a published statement, files handed back, a mark and an
+ * appreciation afterwards, and no question ever shown.
+ *
+ * Existing rows are quizzes, so that is the default: the value states a fact,
+ * it does not invent one. See prd/espace-de-cours/README.md § Décision 4.
+ */
+export const exerciseKind = pgEnum('EXERCISE_KIND', ['quiz', 'homework']);
+
 export const locale = pgEnum('LOCALE', ['fr', 'en']);
 
 /**
@@ -600,7 +611,21 @@ export const submission = pgTable(
     exerciseId: uuid('exercise_id').notNull(),
     submittedBy: uuid('submitted_by'),
     courseId: uuid('course_id'),
-    feedback: text()
+    feedback: text(),
+    /**
+     * The annotated copy handed back to the learner: `{ fileKey, fileName,
+     * mimeType, size }`, or null. Stored like the learner's own upload — the
+     * same presigned chain, the same download enrichment — because it is one
+     * half of the same private exchange. A copy and its annotated return are
+     * seen by the learner, their teacher and the organization's admin, and by
+     * nobody else, which is why it never becomes an inventoried `asset`.
+     */
+    feedbackFile: jsonb('feedback_file').$type<{
+      fileKey: string;
+      fileName: string;
+      mimeType?: string;
+      size?: number;
+    } | null>()
   },
   (table) => [
     foreignKey({
@@ -1219,7 +1244,27 @@ export const exercise = pgTable(
     sectionDisplayMode: varchar('section_display_mode').default('one_question'),
     completionPolicy: varchar('completion_policy').default('submitted').notNull(),
     passThreshold: integer('pass_threshold'),
-    slug: varchar()
+    slug: varchar(),
+    kind: exerciseKind().default('quiz').notNull(),
+    /**
+     * A devoir libre's statement: `{ type: 'file', fileKey, fileName, … }` or
+     * `{ type: 'markdown', sourceMarkdown }`. Null on a quiz.
+     *
+     * It does not go to `lesson_resource`, which is keyed to a lesson, and a
+     * devoir libre is not a lesson. Keeping the markdown source here leaves the
+     * door open for the pre-rendering pipeline to adopt it later (lot E).
+     */
+    statement: jsonb().$type<
+      | { type: 'file'; fileKey: string; fileName: string; mimeType?: string; size?: number }
+      | { type: 'markdown'; sourceMarkdown: string }
+      | null
+    >(),
+    /**
+     * Whether `due_by` actually closes the exercise. Off by default: the
+     * deadline labels a submission as late unless the teacher asks for more.
+     * The closure is checked in the service, never only on screen.
+     */
+    enforceDueBy: boolean('enforce_due_by').default(false).notNull()
   },
   (table) => [
     foreignKey({
@@ -1238,6 +1283,48 @@ export const exercise = pgTable(
       name: 'exercise_section_id_fkey'
     }),
     index('idx_exercise_course_slug').on(table.courseId, table.slug)
+  ]
+);
+
+/**
+ * A deadline extension granted to one learner on one exercise.
+ *
+ * It cannot live on `submission`: an extension is granted *before* anything is
+ * handed in — that is the whole point. Re-granting replaces the row rather than
+ * stacking, and the learner is named by profile, never by a fabricated
+ * membership.
+ */
+export const exerciseExtension = pgTable(
+  'exercise_extension',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    exerciseId: uuid('exercise_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    extendedUntil: timestamp('extended_until', { withTimezone: true, mode: 'string' }).notNull(),
+    grantedByProfileId: uuid('granted_by_profile_id'),
+    grantedAt: timestamp('granted_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.exerciseId],
+      foreignColumns: [exercise.id],
+      name: 'exercise_extension_exercise_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'exercise_extension_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.grantedByProfileId],
+      foreignColumns: [profile.id],
+      name: 'exercise_extension_granted_by_profile_id_fkey'
+    }),
+    unique('exercise_extension_exercise_profile_unique').on(table.exerciseId, table.profileId),
+    index('idx_exercise_extension_exercise_id').on(table.exerciseId)
   ]
 );
 
