@@ -58,6 +58,11 @@ export interface NavItemConfig {
   requiresOrgTeamMember?: boolean;
   /** Hidden unless the user holds one of the scolarité capabilities (ADMIN, STAFF or TUTOR). */
   requiresScolarite?: boolean;
+  /**
+   * Hidden unless the user holds AUDIENCE_MANAGE — the organization's students.
+   * Wider than `requiresOrgTeamMember`: the scolarité holds it too.
+   */
+  requiresAudienceManage?: boolean;
   /** Hidden unless this deployment has an AI provider key configured. */
   requiresAiAssistant?: boolean;
   disableWhenNotAdmin?: boolean;
@@ -80,6 +85,37 @@ export interface NavGroup {
 export interface NestedRouteConfig {
   path: string; // Relative to parent (e.g., 'ask', 'customize-lms')
   titleKey: string; // Translation key or plain text
+}
+
+/**
+ * What the sidebar needs to know about who is reading it. One named object
+ * rather than a tail of positional booleans, so adding a role predicate does
+ * not mean counting arguments at two call sites.
+ */
+export interface NavViewer {
+  isOrgAdmin: boolean | null;
+  isOrgTeamMember: boolean | null;
+  canAccessScolarite: boolean;
+  canManageAudience: boolean;
+}
+
+/**
+ * The one place an entry is admitted or refused. Both builders — the sidebar
+ * and the breadcrumb trail — go through it, so the two can no longer disagree
+ * about what a role is offered.
+ */
+function isVisibleToViewer(config: NavItemConfig, viewer: NavViewer): boolean {
+  if (config.requiresAdmin && !viewer.isOrgAdmin && !config.disableWhenNotAdmin) return false;
+
+  if (config.requiresOrgTeamMember && !viewer.isOrgTeamMember) return false;
+
+  if (config.requiresScolarite && !viewer.canAccessScolarite) return false;
+
+  if (config.requiresAudienceManage && !viewer.canManageAudience) return false;
+
+  if (config.requiresAiAssistant && !instanceCapabilities.aiAssistantEnabled) return false;
+
+  return true;
 }
 
 // Base navigation configuration structure
@@ -143,6 +179,9 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.courses',
     path: '/courses',
     icon: CourseIcon,
+    // The access matrix gives the scolarité nothing on a course, in either
+    // direction. Its work lives under Scolarité and Cohortes.
+    requiresOrgTeamMember: true,
     matchPattern: '^/org/[^/]+/courses(/.*)?$' // Matches nested routes
   },
   {
@@ -157,6 +196,9 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.media',
     path: '/media',
     icon: AttachmentIcon,
+    // The library holds the teaching team's material — videos, images, lesson
+    // documents. Same reason as Courses above.
+    requiresOrgTeamMember: true,
     matchPattern: '^/org/[^/]+/media(/.*)?$'
   },
   {
@@ -216,7 +258,7 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.audience',
     path: '/audience',
     icon: PeopleIcon,
-    requiresOrgTeamMember: true,
+    requiresAudienceManage: true,
     upgradeResource: 'students',
     matchPattern: '^/org/[^/]+/audience(/.*)?$' // Matches nested routes
   },
@@ -257,6 +299,9 @@ export const baseNavConfig: NavItemConfig[] = [
       },
       {
         titleKey: 'settings.tabs.organization_tab',
+        // PUT /organization, the team invites and the link invite are all
+        // orgAdmin: a TUTOR or a STAFF was offered a form that answers 403.
+        requiresAdmin: true,
         path: '/settings/org',
         matchPattern: '^/org/[^/]+/settings/(org|customize-lms|teams)(/.*)?$',
         nestedRoutes: [
@@ -272,6 +317,8 @@ export const baseNavConfig: NavItemConfig[] = [
       },
       {
         titleKey: 'settings.tabs.landing_page_tab',
+        // Saves through PUT /organization — orgAdmin.
+        requiresAdmin: true,
         path: '/settings/landingpage'
       },
       {
@@ -287,6 +334,8 @@ export const baseNavConfig: NavItemConfig[] = [
       {
         titleKey: 'settings.tabs.auth_tab',
         matchPattern: '^/org/[^/]+/settings/auth(/.*)?$',
+        // SSO and token auth are orgAdmin end to end.
+        requiresAdmin: true,
         path: '/settings/auth',
         isPaid: true
       }
@@ -329,95 +378,91 @@ export const baseNavConfig: NavItemConfig[] = [
 ];
 
 /**
+ * Builds one nav item from its config. Both builders share it, so the sidebar
+ * and the breadcrumb trail can never label or match the same entry differently.
+ */
+function buildNavItem(
+  config: NavItemConfig,
+  viewer: NavViewer,
+  currentOrgPath: string,
+  currentOrg: AccountOrg,
+  t: (key: string) => string,
+  pathname: string,
+  limitsReached: Partial<Record<PlanLimitResource, boolean>>
+): NavItem {
+  const url = config.path === '' ? currentOrgPath : `${currentOrgPath}${config.path}`;
+  const fullPath = config.path === '' ? `/org/${currentOrg.siteName}` : `/org/${currentOrg.siteName}${config.path}`;
+  const matchPattern =
+    typeof config.matchPattern === 'function' ? config.matchPattern(currentOrg.siteName!) : config.matchPattern;
+  const visibleSubConfigs = config.items?.filter((sub) => isVisibleToViewer(sub, viewer)) ?? [];
+
+  const item: NavItem = {
+    title: t(config.titleKey),
+    url: config.useHashUrl ? '#' : url,
+    path: config.path, // Store actual path for breadcrumb generation
+    icon: config.icon,
+    matchPattern,
+    isActive: isActive(pathname, fullPath, matchPattern),
+    isExpanded: config.items ? isActive(pathname, fullPath, matchPattern) : undefined,
+    disabled: Boolean(config.disableWhenNotAdmin && !viewer.isOrgAdmin),
+    useHashUrl: config.useHashUrl,
+    nestedRoutes: config.nestedRoutes,
+    supportsDynamicSegment: config.supportsDynamicSegment,
+    isPaid: config.isPaid,
+    upgrade: config.upgradeResource ? Boolean(limitsReached[config.upgradeResource]) : undefined
+  };
+
+  if (visibleSubConfigs.length > 0) {
+    item.items = visibleSubConfigs.map((subConfig) => {
+      const subMatchPattern =
+        typeof subConfig.matchPattern === 'function'
+          ? subConfig.matchPattern(currentOrg.siteName!)
+          : subConfig.matchPattern;
+      const subUrl = `${currentOrgPath}${subConfig.path}`;
+
+      return {
+        title: t(subConfig.titleKey),
+        isActive: isActive(pathname, subUrl, subMatchPattern, true),
+        url: subUrl,
+        path: subConfig.path,
+        matchPattern: subMatchPattern,
+        isPaid: subConfig.isPaid,
+        nestedRoutes: subConfig.nestedRoutes
+      };
+    });
+  }
+
+  return item;
+}
+
+/**
+ * The entries this viewer is offered, in configuration order. A parent whose
+ * every sub-entry is refused is refused with them — an expandable menu that
+ * opens on nothing is worse than no menu.
+ */
+function getVisibleNavConfigs(viewer: NavViewer): NavItemConfig[] {
+  return baseNavConfig.filter((config) => {
+    if (!isVisibleToViewer(config, viewer)) return false;
+
+    if (!config.items) return true;
+
+    return config.items.some((sub) => isVisibleToViewer(sub, viewer));
+  });
+}
+
+/**
  * Get navigation items based on organization context and permissions
  */
 export function getOrgNavigationItems(
   currentOrgPath: string,
   currentOrg: AccountOrg,
-  isOrgAdmin: boolean | null,
   t: (key: string) => string,
   pagePathname: string,
-  canAccessScolarite = false,
-  isOrgTeamMember: boolean | null = false
+  viewer: NavViewer
 ): NavItem[] {
-  const items: NavItem[] = [];
-
-  for (const config of baseNavConfig) {
-    // Skip admin-only items if user is not admin
-    if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
-      continue;
-    }
-
-    if (config.requiresOrgTeamMember && !isOrgTeamMember) {
-      continue;
-    }
-
-    if (config.requiresScolarite && !canAccessScolarite) {
-      continue;
-    }
-
-    // Skip items whose backing this deployment does not have configured.
-    if (config.requiresAiAssistant && !instanceCapabilities.aiAssistantEnabled) {
-      continue;
-    }
-
-    const visibleSubConfigs =
-      config.items?.filter(
-        (sub) =>
-          (!sub.requiresAdmin || isOrgAdmin) && (!sub.requiresAiAssistant || instanceCapabilities.aiAssistantEnabled)
-      ) ?? [];
-
-    if (config.items && visibleSubConfigs.length === 0) {
-      continue;
-    }
-
-    const url = config.path === '' ? currentOrgPath : `${currentOrgPath}${config.path}`;
-    const fullPath = config.path === '' ? `/org/${currentOrg.siteName}` : `/org/${currentOrg.siteName}${config.path}`;
-
-    // Extract match pattern (handle function case)
-    const matchPattern =
-      typeof config.matchPattern === 'function' ? config.matchPattern(currentOrg.siteName!) : config.matchPattern;
-
-    const item: NavItem = {
-      title: t(config.titleKey),
-      url: config.useHashUrl ? '#' : url,
-      path: config.path, // Store actual path for breadcrumb generation
-      icon: config.icon,
-      matchPattern,
-      isActive: isActive(pagePathname, fullPath, matchPattern),
-      isExpanded: config.items ? isActive(pagePathname, fullPath, matchPattern) : undefined,
-      disabled: Boolean(config.disableWhenNotAdmin && !isOrgAdmin),
-      useHashUrl: config.useHashUrl,
-      nestedRoutes: config.nestedRoutes,
-      supportsDynamicSegment: config.supportsDynamicSegment,
-      isPaid: config.isPaid
-    };
-
-    // Handle nested items (like settings sub-items)
-    if (visibleSubConfigs.length > 0) {
-      item.items = visibleSubConfigs.map((subConfig) => {
-        const subMatchPattern =
-          typeof subConfig.matchPattern === 'function'
-            ? subConfig.matchPattern(currentOrg.siteName!)
-            : subConfig.matchPattern;
-        const subUrl = `${currentOrgPath}${subConfig.path}`;
-
-        return {
-          title: t(subConfig.titleKey),
-          isActive: isActive(pagePathname, subUrl, subMatchPattern, true),
-          url: subUrl,
-          path: subConfig.path,
-          matchPattern: subMatchPattern,
-          isPaid: subConfig.isPaid,
-          nestedRoutes: subConfig.nestedRoutes
-        };
-      });
-    }
-
-    items.push(item);
-  }
-
-  return items;
+  return getVisibleNavConfigs(viewer).map((config) =>
+    buildNavItem(config, viewer, currentOrgPath, currentOrg, t, pagePathname, {})
+  );
 }
 
 const GROUP_ORDER: Array<{ key: string | null; labelKey: string | null }> = [
@@ -435,12 +480,10 @@ const GROUP_ORDER: Array<{ key: string | null; labelKey: string | null }> = [
 export function getOrgNavigationGroups(
   currentOrgPath: string,
   currentOrg: AccountOrg,
-  isOrgAdmin: boolean | null,
   t: (key: string) => string,
   pagePathname: string,
-  limitsReached: Partial<Record<PlanLimitResource, boolean>> = {},
-  canAccessScolarite = false,
-  isOrgTeamMember: boolean | null = false
+  viewer: NavViewer,
+  limitsReached: Partial<Record<PlanLimitResource, boolean>> = {}
 ): NavGroup[] {
   const pathnameOnly = pagePathname.split('?')[0];
   const groupedMap = new Map<string | null, NavItem[]>();
@@ -449,67 +492,11 @@ export function getOrgNavigationGroups(
     groupedMap.set(groupDef.key, []);
   }
 
-  for (const config of baseNavConfig) {
-    if (config.requiresAdmin && !isOrgAdmin && !config.disableWhenNotAdmin) {
-      continue;
-    }
-
-    if (config.requiresOrgTeamMember && !isOrgTeamMember) {
-      continue;
-    }
-
-    if (config.requiresScolarite && !canAccessScolarite) {
-      continue;
-    }
-
-    const visibleSubConfigs = config.items?.filter((sub) => !sub.requiresAdmin || isOrgAdmin) ?? [];
-
-    if (config.items && visibleSubConfigs.length === 0) {
-      continue;
-    }
-
-    const url = config.path === '' ? currentOrgPath : `${currentOrgPath}${config.path}`;
-    const fullPath = config.path === '' ? `/org/${currentOrg.siteName}` : `/org/${currentOrg.siteName}${config.path}`;
-    const matchPattern =
-      typeof config.matchPattern === 'function' ? config.matchPattern(currentOrg.siteName!) : config.matchPattern;
-
-    const item: NavItem = {
-      title: t(config.titleKey),
-      url: config.useHashUrl ? '#' : url,
-      path: config.path,
-      icon: config.icon,
-      matchPattern,
-      isActive: isActive(pathnameOnly, fullPath, matchPattern),
-      isExpanded: config.items ? isActive(pathnameOnly, fullPath, matchPattern) : undefined,
-      disabled: Boolean(config.disableWhenNotAdmin && !isOrgAdmin),
-      useHashUrl: config.useHashUrl,
-      nestedRoutes: config.nestedRoutes,
-      supportsDynamicSegment: config.supportsDynamicSegment,
-      isPaid: config.isPaid,
-      upgrade: config.upgradeResource ? Boolean(limitsReached[config.upgradeResource]) : undefined
-    };
-
-    if (visibleSubConfigs.length > 0) {
-      item.items = visibleSubConfigs.map((subConfig) => {
-        const subMatchPattern =
-          typeof subConfig.matchPattern === 'function'
-            ? subConfig.matchPattern(currentOrg.siteName!)
-            : subConfig.matchPattern;
-        const subUrl = `${currentOrgPath}${subConfig.path}`;
-        return {
-          title: t(subConfig.titleKey),
-          isActive: isActive(pathnameOnly, subUrl, subMatchPattern, true),
-          url: subUrl,
-          path: subConfig.path,
-          matchPattern: subMatchPattern,
-          isPaid: subConfig.isPaid,
-          nestedRoutes: subConfig.nestedRoutes
-        };
-      });
-    }
-
+  for (const config of getVisibleNavConfigs(viewer)) {
+    const item = buildNavItem(config, viewer, currentOrgPath, currentOrg, t, pathnameOnly, limitsReached);
     const groupKey = config.group !== undefined ? config.group : null;
     const bucket = groupedMap.get(groupKey) ?? groupedMap.get(null)!;
+
     bucket.push(item);
   }
 

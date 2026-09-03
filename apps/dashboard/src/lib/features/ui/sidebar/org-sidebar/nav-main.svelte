@@ -6,6 +6,7 @@
     isFreePlan,
     isStudentLimitReached,
     canAccessScolarite,
+    canManageAudience,
     isOrgTeamMember
   } from '$lib/utils/store/org';
   import * as Collapsible from '@cio/ui/base/collapsible';
@@ -16,19 +17,17 @@
   import { getOrgNavigationGroups } from '$features/ui/navigation/org-navigation';
   import { HoverableItem, PremiumIcon } from '@cio/ui/custom/moving-icons';
 
+  const viewer = $derived({
+    isOrgAdmin: $isOrgAdmin,
+    isOrgTeamMember: $isOrgTeamMember,
+    canAccessScolarite: $canAccessScolarite,
+    canManageAudience: $canManageAudience
+  });
+
   const groups = $derived(
-    getOrgNavigationGroups(
-      $currentOrgPath,
-      $currentOrg,
-      $isOrgAdmin,
-      $t,
-      page.url.pathname + page.url.search,
-      {
-        students: $isStudentLimitReached
-      },
-      $canAccessScolarite,
-      $isOrgTeamMember
-    )
+    getOrgNavigationGroups($currentOrgPath, $currentOrg, $t, page.url.pathname + page.url.search, viewer, {
+      students: $isStudentLimitReached
+    })
   );
 </script>
 

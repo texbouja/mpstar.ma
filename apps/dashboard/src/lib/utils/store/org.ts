@@ -106,6 +106,17 @@ export const canReportMarks = derived(currentOrg, ($currentOrg) =>
 export const canAggregateAssessments = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_AGGREGATE)
 );
+/**
+ * Reading the organization's students and inviting new ones. Held by the
+ * scolarité as well as by the teaching team.
+ */
+export const canManageAudience = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.AUDIENCE_MANAGE)
+);
+/** Putting a student into a course of one's own choosing — not the scolarité's. */
+export const canEnrollInCourses = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.COURSE_ENROLL)
+);
 /** Whether the "Scolarité" section is reachable at all — any of the three ledger capabilities. */
 export const canAccessScolarite = derived(
   [canPlanAssessments, canReportMarks, canAggregateAssessments],
