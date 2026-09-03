@@ -120,6 +120,13 @@
       "when": 1788461820829,
       "tag": "0016_rich_blackheart",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1788465078141,
+      "tag": "0017_public_pretty_boy",
+      "breakpoints": true
     }
   ]
 }

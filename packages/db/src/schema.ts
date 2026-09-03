@@ -4115,6 +4115,43 @@ export const assessment = pgTable(
 );
 
 /**
+ * A subject taught by the organization — Mathématiques, Physique, Anglais.
+ *
+ * `short_name` is the timetable label: a grid cell fits « Maths », not
+ * « Mathématiques ». Written once by the author rather than truncated by every
+ * screen that shows it.
+ *
+ * **No `coefficient` column.** A devoir's weight is `assessment.coefficient`; a
+ * subject's weight belongs to a named grid, because a centre holds several at
+ * once — one per concours, plus its own. A column here would force electing one
+ * (see prd/scolarite/classes-seances-assiduite.md § 4.1).
+ */
+export const subject = pgTable(
+  'subject',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    name: varchar({ length: 120 }).notNull(),
+    shortName: varchar('short_name', { length: 30 }).notNull(),
+    position: integer().default(0).notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'subject_organization_id_fkey'
+    }).onDelete('cascade'),
+    unique('subject_organization_id_name_unique').on(table.organizationId, table.name),
+    index('idx_subject_organization_id').on(table.organizationId)
+  ]
+);
+
+/**
  * A period of the school year — the unit of time of the scolarité.
  *
  * A conseil de classe and a bulletin are held per term, so every reading of the

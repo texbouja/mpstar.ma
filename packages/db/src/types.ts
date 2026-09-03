@@ -313,6 +313,8 @@ export type TNewExamPaper = typeof schema.examPaper.$inferInsert;
 export type TExamPaperResource = typeof schema.examPaperResource.$inferSelect;
 export type TNewExamPaperResource = typeof schema.examPaperResource.$inferInsert;
 
+export type TSubject = typeof schema.subject.$inferSelect;
+export type TNewSubject = typeof schema.subject.$inferInsert;
 export type TAcademicTerm = typeof schema.academicTerm.$inferSelect;
 export type TNewAcademicTerm = typeof schema.academicTerm.$inferInsert;
 export type TAssessment = typeof schema.assessment.$inferSelect;

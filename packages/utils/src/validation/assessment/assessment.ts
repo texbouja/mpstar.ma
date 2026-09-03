@@ -120,3 +120,39 @@ export const ZAcademicTermParam = z.object({
   termId: z.string().uuid()
 });
 export type TAcademicTermParam = z.infer<typeof ZAcademicTermParam>;
+
+/**
+ * A subject taught by the organization — Mathématiques, Physique, Anglais.
+ *
+ * `shortName` is the timetable label: a grid cell fits « Maths », not
+ * « Mathématiques ». It is a display concern the author writes once, not a
+ * truncation the screens invent each time.
+ *
+ * **No coefficient here.** A devoir's weight lives on the assessment
+ * (`assessment.coefficient`); a subject's weight lives in a named grid, because
+ * there are several at once — one per concours, plus the ones the centre gives
+ * itself. A column here would force electing one, and the first conseil de
+ * classe would contradict it.
+ */
+export const ZCreateSubject = z.object({
+  name: z.string().min(1).max(120),
+  shortName: z.string().min(1).max(30)
+});
+export type TCreateSubject = z.infer<typeof ZCreateSubject>;
+
+export const ZUpdateSubject = z.object({
+  name: z.string().min(1).max(120).optional(),
+  shortName: z.string().min(1).max(30).optional()
+});
+export type TUpdateSubject = z.infer<typeof ZUpdateSubject>;
+
+/** Reordering sends the whole list: a position is only meaningful against its siblings. */
+export const ZReorderSubjects = z.object({
+  subjectIds: z.array(z.string().uuid()).min(1).max(200)
+});
+export type TReorderSubjects = z.infer<typeof ZReorderSubjects>;
+
+export const ZSubjectParam = z.object({
+  subjectId: z.string().uuid()
+});
+export type TSubjectParam = z.infer<typeof ZSubjectParam>;
