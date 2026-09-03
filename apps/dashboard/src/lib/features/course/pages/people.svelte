@@ -161,7 +161,7 @@
                       </p>
                     </div>
                     <div class="flex items-center">
-                      <RoleBasedSecurity allowedRoles={[1, 2]}>
+                      <RoleBasedSecurity allowedRoles={[1, 2]} gate="administer">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -188,7 +188,7 @@
                     {person.email}
                   </a>
                   <div class="flex items-center justify-between">
-                    <RoleBasedSecurity allowedRoles={[1, 2]}>
+                    <RoleBasedSecurity allowedRoles={[1, 2]} gate="administer">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -218,7 +218,7 @@
 
             <!-- third column -->
             <Table.Cell class="w-1/4">
-              <RoleBasedSecurity allowedRoles={[1, 2]}>
+              <RoleBasedSecurity allowedRoles={[1, 2]} gate="administer">
                 <div class="hidden space-x-2 sm:flex sm:items-center">
                   {#if person.profileId !== $profile.id}
                     <IconButton
