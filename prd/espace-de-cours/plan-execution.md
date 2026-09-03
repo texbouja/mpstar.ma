@@ -2,7 +2,9 @@
 
 ## Status
 
-- Plan d'exécution. Non implémenté. Rédigé le 2 septembre 2026 au soir, après l'arbitrage des six décisions restantes.
+- Plan d'exécution. Rédigé le 2 septembre 2026 au soir, après l'arbitrage des six décisions restantes.
+- **Lot A livré et déployé le 3 septembre 2026** (`b4bec95`), en dix commits, de `d3843b0` à `b4bec95`. Les trois défauts que l'audit avait trouvés sont fermés : les quinze écritures de contenu, le carnet de notes, les commentaires de leçon. **Son point d'arrêt reste à éprouver dans l'application** — voir la liste ci-dessous, elle demande quatre comptes.
+- Reste ouvert au lot A, et assumé : toutes les surfaces d'édition passent désormais par `RoleBasedSecurity`, mais une page qui afficherait une commande hors de ce composant n'est pas couverte. À vérifier à l'usage plutôt qu'à la lecture.
 - Se lit après `README.md` de ce dossier (le cadrage et les décisions) et après `prd/scolarite/README.md` § **Le cadrage**. Ce document ne rediscute aucune décision : il les exécute.
 - Les conventions de commit, de vérification et les pièges connus sont ceux de `prd/scolarite/README.md` §§ *Commits*, *Vérification*, *Pièges connus*. Ne pas les recopier ici, les appliquer.
 - **Un défaut de sécurité a été découvert en écrivant ce plan** — voir § Le défaut découvert. Il déplace un lot en tête.
