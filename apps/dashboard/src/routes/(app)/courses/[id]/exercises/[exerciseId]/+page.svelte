@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { Spinner } from '@cio/ui/base/spinner';
   import * as Page from '@cio/ui/base/page';
-  import { ExercisePage } from '$features/course/pages';
+  import { ExercisePage, HomeworkPage } from '$features/course/pages';
   import { questionnaireMetaData, reset } from '$features/course/components/exercise/store';
   import { courseApi } from '$features/course/api';
   import { isOrgStudent } from '$lib/utils/store/app';
@@ -55,6 +55,16 @@
     <div class="flex justify-center py-16">
       <Spinner />
     </div>
+  {:else if data.exercise?.kind === 'homework'}
+    <!-- A devoir libre never borrows the quiz surface: no question, no attempt,
+         no progress bar. See prd/espace-de-cours/README.md § Décision 4. -->
+    <HomeworkPage
+      courseId={data.courseId}
+      exercise={data.exercise}
+      submissions={data.submissions ?? []}
+      mySubmissions={data.mySubmissions ?? []}
+      goBack={() => goto(resolve(path, {}))}
+    />
   {:else}
     <ExercisePage
       exerciseId={data.exerciseId}

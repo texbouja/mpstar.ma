@@ -8,6 +8,8 @@ export type GradebookExercise = {
   id: string;
   title: string;
   points: number;
+  /** Quiz or devoir libre: the two read mixed, each line carrying its nature. */
+  kind: 'quiz' | 'homework';
 };
 
 export type GradebookStudentMarks = Record<string, Record<string, string>>;
@@ -30,16 +32,17 @@ function buildStudentMarksByExerciseId(marks: Mark[]): GradebookStudentMarks {
 }
 
 function buildExercises(marks: Mark[], contentItems: CourseContentItem[]): GradebookExercise[] {
-  const marksByExerciseId = new Map<string, { title: string; points: number }>();
+  const marksByExerciseId = new Map<string, { title: string; points: number; kind: 'quiz' | 'homework' }>();
   const exerciseOrder: string[] = [];
   for (const mark of marks) {
-    const { exerciseId, exerciseTitle, exercisePoints } = mark;
+    const { exerciseId, exerciseTitle, exercisePoints, exerciseKind } = mark;
     if (!exerciseId) continue;
     if (!marksByExerciseId.has(exerciseId)) {
       exerciseOrder.push(exerciseId);
       marksByExerciseId.set(exerciseId, {
         title: exerciseTitle ?? '',
-        points: exercisePoints ?? 0
+        points: exercisePoints ?? 0,
+        kind: exerciseKind ?? 'quiz'
       });
     }
   }
@@ -51,7 +54,8 @@ function buildExercises(marks: Mark[], contentItems: CourseContentItem[]): Grade
       return {
         id: item.id,
         title: item.title ?? fromMarks?.title ?? '',
-        points: fromMarks?.points ?? 0
+        points: fromMarks?.points ?? 0,
+        kind: fromMarks?.kind ?? 'quiz'
       };
     });
   }
@@ -61,7 +65,8 @@ function buildExercises(marks: Mark[], contentItems: CourseContentItem[]): Grade
     return {
       id,
       title: fromMarks?.title ?? '',
-      points: fromMarks?.points ?? 0
+      points: fromMarks?.points ?? 0,
+      kind: fromMarks?.kind ?? 'quiz'
     };
   });
 }

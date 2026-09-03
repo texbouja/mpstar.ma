@@ -356,7 +356,13 @@
       "people": {
         "progress_reset": "Progression réinitialisée",
         "progress_reset_failed": "Échec de la réinitialisation de la progression"
-      }
+      },
+      "homework_graded": "Correction enregistrée",
+      "homework_grade_failed": "La correction n'a pas pu être enregistrée",
+      "homework_extended": "Échéance prolongée pour cet élève",
+      "homework_extend_failed": "L'échéance n'a pas pu être prolongée",
+      "homework_create_failed": "Le devoir n'a pas pu être créé",
+      "upload_failed": "L'envoi du fichier a échoué"
     },
     "landing_page_settings": {
       "success": {
@@ -2257,8 +2263,10 @@
           "section_description": "Cours collectifs et exercices ensemble.",
           "lesson_title": "Leçon",
           "lesson_description": "Enseignez avec des notes, des diapositives et des vidéos.",
-          "exercise_title": "Exercice",
-          "exercise_description": "Évaluez les étudiants avec des quiz et des tâches."
+          "exercise_title": "Quizz",
+          "exercise_description": "Évaluez les étudiants avec des quiz et des tâches.",
+          "homework_title": "Devoir libre",
+          "homework_description": "Publier un énoncé, ramasser des copies, les corriger après coup"
         },
         "add_lesson": {
           "button_title": "Ajouter",
@@ -2363,6 +2371,15 @@
           "starts_in": "Commence dans",
           "session_ended": "Séance terminée",
           "link_copied": "Lien copié"
+        },
+        "add_content_create_homework": "Créer le devoir",
+        "add_homework": {
+          "title": "Titre du devoir",
+          "title_placeholder": "Devoir libre n° 3",
+          "statement": "Énoncé (PDF ou document)",
+          "due_by": "Échéance",
+          "enforce_due_by": "Refuser les remises après l'échéance",
+          "enforce_due_by_hint": "Désactivé par défaut. Une copie non rendue ne vaut rien du tout, jamais zéro."
         }
       },
       "news_feed": {
@@ -2668,6 +2685,24 @@
       "description": "Vous êtes sur le point de voir ce qu'un étudiant verra lorsqu'il s'inscrira à ce cours",
       "copy_link": "Copier le lien",
       "go_to_lms": "Aller au LMS"
+    },
+    "homework": {
+      "statement": "Énoncé",
+      "download_statement": "Télécharger l'énoncé",
+      "hand_in": "Rendre votre travail",
+      "handed_in_on": "Rendu le {date}",
+      "closed": "Le dépôt est clos pour ce devoir.",
+      "due_on": "À rendre pour le {date}",
+      "mark": "Note",
+      "appreciation": "Appréciation",
+      "annotated_copy": "Copie annotée",
+      "download_annotated_copy": "Télécharger votre copie annotée",
+      "upload_annotated_copy": "Joindre la copie annotée",
+      "save_correction": "Enregistrer la correction",
+      "extend": "Prolonger",
+      "extend_until": "Nouvelle échéance pour cet élève",
+      "no_hand_in": "Rien rendu",
+      "submissions": "Remises"
     }
   },
   "courses": {

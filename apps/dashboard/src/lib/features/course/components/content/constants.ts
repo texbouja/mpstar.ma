@@ -55,8 +55,22 @@ export const CONTENT_OPTIONS = [
     type: ContentType.Exercise,
     titleKey: 'course.navItem.lessons.add_content_options.exercise_title',
     descriptionKey: 'course.navItem.lessons.add_content_options.exercise_description'
+  },
+  {
+    id: 'homework',
+    type: ContentType.Homework,
+    titleKey: 'course.navItem.lessons.add_content_options.homework_title',
+    descriptionKey: 'course.navItem.lessons.add_content_options.homework_description'
   }
 ] as const;
+
+/** Default state for the homework create stepper (label set at runtime from i18n) */
+export const HOMEWORK_STEPPER_DEFAULT_STATE: StepperState = {
+  ...DEFAULT_STEPPER_STATE,
+  primaryActionLabel: ''
+};
+
+export const ADD_CONTENT_CREATE_HOMEWORK_KEY = 'course.navItem.lessons.add_content_create_homework';
 
 /** Exercise creation flow type (from scratch, template, or AI) */
 export const EXERCISE_CREATE_TYPE = {

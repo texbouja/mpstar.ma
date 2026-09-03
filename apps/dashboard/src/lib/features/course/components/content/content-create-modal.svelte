@@ -8,9 +8,11 @@
   import { contentCreateStore, contentCreateStoreUtils } from './store';
   import { ContentType } from '@cio/utils/constants/content';
   import { courseApi } from '$features/course/api';
+  import { isFreePlan } from '$lib/utils/store/org';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import ExerciseCreateStepper from './exercise-create-stepper.svelte';
+  import HomeworkCreateStepper from './homework-create-stepper.svelte';
   import SectionCreateStepper from './section-create-stepper.svelte';
   import LessonCreateStepper from './lesson-create-stepper.svelte';
   import type { StepperRef, StepperState } from './types';
@@ -28,6 +30,7 @@
   let sectionStepper: StepperRef | undefined = $state();
   let lessonStepper: StepperRef | undefined = $state();
   let exerciseStepper: StepperRef | undefined = $state();
+  let homeworkStepper: StepperRef | undefined = $state();
 
   // ============================================
   // UNIFIED STEPPER STATE
@@ -39,12 +42,15 @@
         ? lessonStepper
         : selectedType === ContentType.Exercise
           ? exerciseStepper
-          : undefined
+          : selectedType === ContentType.Homework
+            ? homeworkStepper
+            : undefined
   );
 
   let sectionStepperState = $state<StepperState>({ ...DEFAULT_STEPPER_STATE });
   let lessonStepperState = $state<StepperState>({ ...DEFAULT_STEPPER_STATE });
   let exerciseStepperState = $state<StepperState>({ ...DEFAULT_STEPPER_STATE });
+  let homeworkStepperState = $state<StepperState>({ ...DEFAULT_STEPPER_STATE });
 
   const stepperState = $derived(
     selectedType === ContentType.Section
@@ -53,20 +59,26 @@
         ? lessonStepperState
         : selectedType === ContentType.Exercise
           ? exerciseStepperState
-          : DEFAULT_STEPPER_STATE
+          : selectedType === ContentType.Homework
+            ? homeworkStepperState
+            : DEFAULT_STEPPER_STATE
   );
 
   const contentGroupingEnabled = $derived(courseApi.course?.metadata?.isContentGroupingEnabled ?? true);
   const sections = $derived(
     (courseApi.course?.content?.sections || []).filter((section) => section.id !== 'ungrouped')
   );
-  const visibleContentOptions = $derived(
-    $contentCreateStore.sectionId
-      ? CONTENT_OPTIONS.filter((option) => option.type !== ContentType.Section)
-      : contentGroupingEnabled
-        ? CONTENT_OPTIONS
-        : CONTENT_OPTIONS.filter((option) => option.type !== ContentType.Section)
-  );
+  const visibleContentOptions = $derived.by(() => {
+    const withSections =
+      $contentCreateStore.sectionId || !contentGroupingEnabled
+        ? CONTENT_OPTIONS.filter((option) => option.type !== ContentType.Section)
+        : CONTENT_OPTIONS;
+
+    // A devoir libre is carried by a FILE_UPLOAD question, which is a paid
+    // question type. Creating one implicitly would open a back door around
+    // that gate, so the entry is hidden under exactly the same condition.
+    return $isFreePlan ? withSections.filter((option) => option.type !== ContentType.Homework) : withSections;
+  });
   const contentOptionsForGroup = $derived(
     visibleContentOptions.map((o) => ({
       id: o.id,
@@ -119,9 +131,11 @@
         sectionStepper?.actions.reset();
         lessonStepper?.actions.reset();
         exerciseStepper?.actions.reset();
+        homeworkStepper?.actions.reset();
         sectionStepperState = { ...DEFAULT_STEPPER_STATE };
         lessonStepperState = { ...DEFAULT_STEPPER_STATE };
         exerciseStepperState = { ...DEFAULT_STEPPER_STATE };
+        homeworkStepperState = { ...DEFAULT_STEPPER_STATE };
       });
     }
   });
@@ -237,6 +251,19 @@
             <ExerciseCreateStepper
               bind:this={exerciseStepper}
               bind:stepperState={exerciseStepperState}
+              courseId={courseApi.course?.id || ''}
+              sectionId={requiresSection ? sectionId : undefined}
+              order={getNextContentOrder(requiresSection ? sectionId : undefined)}
+              canCreate={canCreateLessonOrExercise}
+              onCreated={(exerciseId) => {
+                closeModal();
+                goto(resolve(`/courses/${courseApi.course?.id}/exercises/${exerciseId}`, {}));
+              }}
+            />
+          {:else if selectedType === ContentType.Homework}
+            <HomeworkCreateStepper
+              bind:this={homeworkStepper}
+              bind:stepperState={homeworkStepperState}
               courseId={courseApi.course?.id || ''}
               sectionId={requiresSection ? sectionId : undefined}
               order={getNextContentOrder(requiresSection ? sectionId : undefined)}

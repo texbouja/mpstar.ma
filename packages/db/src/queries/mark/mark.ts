@@ -10,6 +10,8 @@ export interface Mark {
   courseId: string;
   exerciseId: string;
   exerciseTitle: string;
+  /** Quiz or devoir libre — the gradebook reads both, each line labelled. */
+  exerciseKind: 'quiz' | 'homework';
   exercisePoints: number;
   statusId: number | null;
   totalPointsGotten: number | null;
@@ -29,6 +31,7 @@ export async function getMarksByCourseId(courseId: string): Promise<Mark[]> {
         courseId: schema.course.id,
         exerciseId: schema.exercise.id,
         exerciseTitle: schema.exercise.title,
+        exerciseKind: schema.exercise.kind,
         exercisePoints: sql<number>`COALESCE(SUM(${schema.question.points})::int, 0)`.as('exercisePoints'),
         statusId: schema.submission.statusId,
         totalPointsGotten: schema.submission.total,
@@ -47,6 +50,7 @@ export async function getMarksByCourseId(courseId: string): Promise<Mark[]> {
         schema.exercise.id,
         schema.course.id,
         schema.exercise.title,
+        schema.exercise.kind,
         schema.submission.statusId,
         schema.submission.total,
         schema.submission.submittedBy
@@ -57,6 +61,7 @@ export async function getMarksByCourseId(courseId: string): Promise<Mark[]> {
       courseId: row.courseId,
       exerciseId: row.exerciseId,
       exerciseTitle: row.exerciseTitle,
+      exerciseKind: row.exerciseKind,
       exercisePoints: row.exercisePoints ?? 0,
       statusId: row.statusId ?? null,
       totalPointsGotten: row.totalPointsGotten ?? null,

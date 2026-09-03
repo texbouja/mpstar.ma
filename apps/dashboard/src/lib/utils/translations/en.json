@@ -2351,8 +2351,10 @@
           "section_description": "Group lessons and exercises together.",
           "lesson_title": "Lesson",
           "lesson_description": "Teach with notes, slides, and videos.",
-          "exercise_title": "Exercise",
-          "exercise_description": "Assess students with quizzes and tasks."
+          "exercise_title": "Quiz",
+          "exercise_description": "Assess students with quizzes and tasks.",
+          "homework_title": "Take-home assignment",
+          "homework_description": "Publish a statement, collect files, mark them afterwards"
         },
         "add_content_section_title_placeholder": "e.g., Module 1: Introduction",
         "add_content_lesson_title_placeholder": "e.g., Getting Started with Variables",
@@ -3159,6 +3161,15 @@
           "fetch_more_versions": "Fetch more versions",
           "current_version": "Current version",
           "restore_version": "Restore this version"
+        },
+        "add_content_create_homework": "Create assignment",
+        "add_homework": {
+          "title": "Assignment title",
+          "title_placeholder": "Problem set 3",
+          "statement": "Statement (PDF or document)",
+          "due_by": "Due date",
+          "enforce_due_by": "Refuse hand-ins after the due date",
+          "enforce_due_by_hint": "Off by default. A missing paper is worth nothing at all, never a zero."
         }
       },
       "attendance": {
@@ -3801,6 +3812,24 @@
       "header": "No Permission",
       "body": "Unfortunately you don't have access to this course.",
       "button": "Go home"
+    },
+    "homework": {
+      "statement": "Statement",
+      "download_statement": "Download the statement",
+      "hand_in": "Hand in your work",
+      "handed_in_on": "Handed in on {date}",
+      "closed": "Hand-in is closed for this assignment.",
+      "due_on": "Due on {date}",
+      "mark": "Mark",
+      "appreciation": "Appreciation",
+      "annotated_copy": "Annotated copy",
+      "download_annotated_copy": "Download your annotated copy",
+      "upload_annotated_copy": "Attach the annotated copy",
+      "save_correction": "Save the correction",
+      "extend": "Extend",
+      "extend_until": "New deadline for this student",
+      "no_hand_in": "Nothing handed in",
+      "submissions": "Hand-ins"
     }
   },
   "community": {
@@ -4353,7 +4382,13 @@
       "people": {
         "progress_reset": "Progress reset",
         "progress_reset_failed": "Failed to reset progress"
-      }
+      },
+      "homework_graded": "Correction saved",
+      "homework_grade_failed": "Could not save the correction",
+      "homework_extended": "Deadline extended for this student",
+      "homework_extend_failed": "Could not extend the deadline",
+      "homework_create_failed": "Could not create the assignment",
+      "upload_failed": "Upload failed"
     },
     "lms": {
       "error": {

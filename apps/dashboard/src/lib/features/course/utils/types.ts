@@ -513,3 +513,19 @@ export type VideoRecordingUploadCompleteRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['question'][':questionId']['video-recording']['upload']['complete']['$post'];
 export type VideoRecordingPlaybackRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['submission'][':submissionId']['question'][':questionId']['video-recording']['playback']['$get'];
+
+// ── Devoir libre ────────────────────────────────────────────────────────────
+export type CreateHomeworkRequest = (typeof classroomio.course)[':courseId']['homework']['$post'];
+export type GradeHomeworkRequest =
+  (typeof classroomio.course)[':courseId']['homework'][':exerciseId']['submission'][':submissionId']['grade']['$put'];
+export type GrantHomeworkExtensionRequest =
+  (typeof classroomio.course)[':courseId']['homework'][':exerciseId']['extension']['$post'];
+export type RevokeHomeworkExtensionRequest =
+  (typeof classroomio.course)[':courseId']['homework'][':exerciseId']['extension'][':profileId']['$delete'];
+export type ListHomeworkExtensionsRequest =
+  (typeof classroomio.course)[':courseId']['homework'][':exerciseId']['extension']['$get'];
+
+/** What the statement carries: a file handed to the class, or text the teacher wrote. */
+export type HomeworkStatementInput =
+  | { type: 'file'; fileKey: string; fileName: string; mimeType?: string; size?: number }
+  | { type: 'markdown'; sourceMarkdown: string };
