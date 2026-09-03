@@ -141,6 +141,13 @@
       "when": 1788466091247,
       "tag": "0019_slow_apocalypse",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1788466563580,
+      "tag": "0020_productive_loners",
+      "breakpoints": true
     }
   ]
 }

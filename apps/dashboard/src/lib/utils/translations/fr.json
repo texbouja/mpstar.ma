@@ -4959,6 +4959,11 @@
       "name_label": "Nom",
       "description_label": "Descriptif",
       "status_label": "Statut",
+      "niveau_label": "Niveau (classe)",
+      "niveau_none": "Pas une classe",
+      "niveau_help": "Donnez un niveau à cette cohorte pour en faire une classe de la scolarité.",
+      "niveau_filiere": "Filière : {filiere}",
+      "niveau_filiere_undetermined": "Filière encore indéterminée — {filieres}. La spécialisation intervient en deuxième année.",
       "save": "Enregistrer les modifications",
       "danger_zone": "Zone dangereuse",
       "delete": "Supprimer le cohorte",
@@ -5174,7 +5179,11 @@
       "kind": "Type",
       "held_on": "Date",
       "coefficient": "Coefficient",
-      "action": "Action"
+      "action": "Action",
+      "subject": "Matière",
+      "classes": "Classes",
+      "no_subject": "Sans matière",
+      "no_class": "Aucune classe"
     },
     "fields": {
       "kind": "Type",
@@ -5182,7 +5191,14 @@
       "held_on": "Date de l'épreuve",
       "coefficient": "Coefficient",
       "scheme": "Schéma de correction",
-      "is_anonymous": "Correction anonyme"
+      "is_anonymous": "Correction anonyme",
+      "subject": "Matière",
+      "subject_none": "Sans matière",
+      "subject_empty": "Aucune matière définie — ajoutez-les sous Scolarité → Matières.",
+      "classes": "Classes qui composent",
+      "classes_empty": "Aucune classe pour l'instant. Une cohorte devient une classe dès qu'on lui donne un niveau dans ses réglages.",
+      "classes_all_niveau": "Toutes les {niveau}",
+      "classes_clear_niveau": "Retirer les {niveau}"
     },
     "modal": {
       "create_title": "Nouvelle épreuve",

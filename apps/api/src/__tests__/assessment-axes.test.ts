@@ -69,6 +69,9 @@ const DS: TAssessment = {
   scheme: 1,
   isAnonymous: false,
   subjectId: 'subject-maths',
+  pointsTotal: 20,
+  harmonizedMin: null,
+  harmonizedMax: null,
   createdByProfileId: AUTEUR
 };
 
@@ -87,13 +90,16 @@ beforeEach(() => {
   mockedGetAssessmentInOrg.mockResolvedValue(DS);
 });
 
+// The shape the service receives: validated output, so the Zod defaults are
+// already applied — `pointsTotal` among them.
 const BASE = {
   kind: 'DS' as const,
   title: 'DS n°1',
   heldOn: '2026-09-20',
   coefficient: 3,
   scheme: 1 as const,
-  isAnonymous: false
+  isAnonymous: false,
+  pointsTotal: 20
 };
 
 describe('a paper targets a set of classes, never a single one', () => {

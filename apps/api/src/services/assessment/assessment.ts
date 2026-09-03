@@ -55,7 +55,10 @@ export async function createAssessmentService(
     coefficient: data.coefficient,
     scheme: data.scheme,
     isAnonymous: data.isAnonymous,
-    subjectId: data.subjectId ?? null
+    subjectId: data.subjectId ?? null,
+    pointsTotal: data.pointsTotal,
+    harmonizedMin: data.harmonizedMin ?? null,
+    harmonizedMax: data.harmonizedMax ?? null
   });
 
   if (!created) {
@@ -85,7 +88,10 @@ export async function updateAssessmentService(
     ...(data.coefficient !== undefined ? { coefficient: data.coefficient } : {}),
     ...(data.scheme !== undefined ? { scheme: data.scheme } : {}),
     ...(data.isAnonymous !== undefined ? { isAnonymous: data.isAnonymous } : {}),
-    ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {})
+    ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {}),
+    ...(data.pointsTotal !== undefined ? { pointsTotal: data.pointsTotal } : {}),
+    ...(data.harmonizedMin !== undefined ? { harmonizedMin: data.harmonizedMin } : {}),
+    ...(data.harmonizedMax !== undefined ? { harmonizedMax: data.harmonizedMax } : {})
   });
 
   if (!updated) {
@@ -197,7 +203,21 @@ export async function reportAssessmentResultsService(
   reporterProfileId: string,
   data: TReportResults
 ): Promise<TAssessmentResult[]> {
-  await requireAssessmentInOrg(assessmentId, organizationId);
+  const assessment = await requireAssessmentInOrg(assessmentId, organizationId);
+
+  // The upper bound belongs to the paper, not to the schema: `ZReportResults`
+  // does not know that this DS is marked out of 107. Checked here, where the
+  // paper is in hand.
+  const overTotal = data.results.filter((result) => result.value !== null && result.value > assessment.pointsTotal);
+
+  if (overTotal.length > 0) {
+    throw new AppError(
+      `A mark cannot exceed the paper's total of ${assessment.pointsTotal}`,
+      ErrorCodes.ASSESSMENT_MARK_OVER_TOTAL,
+      400,
+      'results'
+    );
+  }
 
   const rows: TNewAssessmentResult[] = data.results.map((result) => ({
     assessmentId,

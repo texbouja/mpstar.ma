@@ -12,8 +12,11 @@
   import { resolve } from '$app/paths';
   import { currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import { ROLE } from '@cio/utils/constants';
+  import { PREPA_NIVEAUX, ROLE, getFilieresForNiveau } from '@cio/utils/constants';
   import GoalsSection from '$features/cohort/components/goals/goals-section.svelte';
+
+  /** Select needs a string for "no niveau"; the API stores null. */
+  const NO_NIVEAU = 'none';
 
   let { data } = $props();
   const cohortId = data.cohortId as string;
@@ -21,6 +24,11 @@
   let name = $state('');
   let description = $state('');
   let status = $state<'ACTIVE' | 'INACTIVE' | 'ARCHIVED'>('ACTIVE');
+  /**
+   * The year of a cursus this class is in. `NO_NIVEAU` is the sentinel for "not
+   * a class": Select works on strings, and null is what the API stores.
+   */
+  let niveau = $state<string>(NO_NIVEAU);
   let isSaving = $state(false);
 
   $effect(() => {
@@ -29,6 +37,7 @@
       name = item.name;
       description = item.description ?? '';
       status = (item.status as 'ACTIVE' | 'INACTIVE' | 'ARCHIVED') ?? 'ACTIVE';
+      niveau = item.niveau ?? NO_NIVEAU;
     }
   });
 
@@ -36,6 +45,18 @@
   const canManageGoals = $derived(
     Boolean($isOrgAdmin) || currentMemberRole === ROLE.ADMIN || currentMemberRole === ROLE.TUTOR
   );
+
+  /**
+   * The filière this niveau leads to. Two of them — a PCSI class — is not a gap
+   * to fill: the split into PC or PSI only happens in the second year, so the
+   * screen shows it as a normal indetermination.
+   */
+  const filieres = $derived(getFilieresForNiveau(niveau === NO_NIVEAU ? null : niveau));
+
+  const niveauOptions = [
+    { value: NO_NIVEAU, label: $t('cohorts.settings.niveau_none') },
+    ...PREPA_NIVEAUX.map((value) => ({ value, label: value }))
+  ];
 
   const statusOptions = [
     { value: 'ACTIVE', label: $t('cohorts.status.active') || 'Active' },
@@ -52,7 +73,8 @@
     return (
       name.trim() !== currentCohort.name ||
       description.trim() !== (currentCohort.description ?? '') ||
-      status !== ((currentCohort.status as 'ACTIVE' | 'INACTIVE' | 'ARCHIVED') ?? 'ACTIVE')
+      status !== ((currentCohort.status as 'ACTIVE' | 'INACTIVE' | 'ARCHIVED') ?? 'ACTIVE') ||
+      niveau !== (currentCohort.niveau ?? NO_NIVEAU)
     );
   });
 
@@ -63,7 +85,8 @@
       await cohortApi.updateCohort(cohortId, {
         name: name.trim() || undefined,
         description: description.trim() || null,
-        status
+        status,
+        niveau: niveau === NO_NIVEAU ? null : (niveau as (typeof PREPA_NIVEAUX)[number])
       });
     } finally {
       isSaving = false;
@@ -77,6 +100,7 @@
     name = currentCohort.name;
     description = currentCohort.description ?? '';
     status = (currentCohort.status as 'ACTIVE' | 'INACTIVE' | 'ARCHIVED') ?? 'ACTIVE';
+    niveau = currentCohort.niveau ?? NO_NIVEAU;
   }
 
   async function handleDelete() {
@@ -127,6 +151,29 @@
                     {/each}
                   </Select.Content>
                 </Select.Root>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <Label>{$t('cohorts.settings.niveau_label')}</Label>
+                <Select.Root type="single" bind:value={niveau}>
+                  <Select.Trigger class="w-48">
+                    {niveauOptions.find((option) => option.value === niveau)?.label}
+                  </Select.Trigger>
+                  <Select.Content style="z-index: 500 !important">
+                    {#each niveauOptions as option (option.value)}
+                      <Select.Item value={option.value}>{option.label}</Select.Item>
+                    {/each}
+                  </Select.Content>
+                </Select.Root>
+                <p class="ui:text-muted-foreground text-sm">
+                  {#if filieres.length === 1}
+                    {$t('cohorts.settings.niveau_filiere', { filiere: filieres[0] })}
+                  {:else if filieres.length > 1}
+                    {$t('cohorts.settings.niveau_filiere_undetermined', { filieres: filieres.join(' / ') })}
+                  {:else}
+                    {$t('cohorts.settings.niveau_help')}
+                  {/if}
+                </p>
               </div>
             </div>
           </section>

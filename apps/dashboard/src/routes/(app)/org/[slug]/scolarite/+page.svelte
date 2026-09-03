@@ -15,6 +15,8 @@
 {#key data.orgSlug}
   <AssessmentsAdminPage
     initialAssessments={data.initialAssessments}
+    subjects={data.subjects}
+    cohorts={data.cohorts}
     orgSlug={data.orgSlug}
     canPlan={$canPlanAssessments}
     canAggregate={$canAggregateAssessments}

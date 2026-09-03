@@ -13,19 +13,39 @@
   import { untrack } from 'svelte';
 
   import { assessmentApi } from '$features/assessment/api';
-  import type { AssessmentListItem } from '$features/assessment/utils/types';
+  import type { AssessmentListItem, SubjectItem } from '$features/assessment/utils/types';
   import { assessmentKindLabelKey } from '$features/assessment/utils/assessment-utils';
+  import {
+    buildNiveauShortcuts,
+    cohortNiveauLabel,
+    onlyClasses,
+    type TargetableCohort
+  } from '$features/assessment/utils/cohort-target-utils';
   import { t } from '$lib/utils/functions/translations';
   import { ASSESSMENT_KINDS } from '@cio/utils/validation/assessment';
+  import { Checkbox } from '@cio/ui/base/checkbox';
+  import { SvelteSet } from 'svelte/reactivity';
 
   interface Props {
     initialAssessments: AssessmentListItem[];
+    subjects: SubjectItem[];
+    cohorts: TargetableCohort[];
     orgSlug: string;
     canPlan: boolean;
     canAggregate: boolean;
   }
 
-  let { initialAssessments, orgSlug, canPlan, canAggregate }: Props = $props();
+  let { initialAssessments, subjects, cohorts, orgSlug, canPlan, canAggregate }: Props = $props();
+
+  /** Only cohorts bearing a niveau: a cohort without one is a grouping, not a class. */
+  const classes = $derived(onlyClasses(cohorts));
+  const niveauShortcuts = $derived(buildNiveauShortcuts(classes));
+
+  /**
+   * The classes this paper is aimed at. A set, because a DS commun targets every
+   * class of a niveau and the form has to hold several.
+   */
+  const selectedCohortIds = new SvelteSet<string>();
 
   const assessments = $derived(assessmentApi.assessments);
 
@@ -33,14 +53,47 @@
   let modalMode = $state<'create' | 'edit'>('create');
   let editingId = $state<string | null>(null);
 
+  const NO_SUBJECT = 'none';
+
   const fields = $state({
     kind: ASSESSMENT_KINDS[0] as (typeof ASSESSMENT_KINDS)[number],
     title: '',
     heldOn: new Date().toISOString().slice(0, 10),
     coefficient: '1',
     scheme: '1' as '1' | '2',
-    isAnonymous: false
+    isAnonymous: false,
+    subjectId: NO_SUBJECT
   });
+
+  const subjectOptions = $derived([
+    { value: NO_SUBJECT, label: $t('scolarite.fields.subject_none') },
+    ...subjects.map((subject) => ({ value: subject.id, label: subject.name }))
+  ]);
+
+  /** True when every class of this niveau is already picked — the shortcut then clears instead of adding. */
+  function isNiveauFullySelected(cohortIds: string[]): boolean {
+    return cohortIds.every((cohortId) => selectedCohortIds.has(cohortId));
+  }
+
+  function toggleNiveau(cohortIds: string[]) {
+    const shouldClear = isNiveauFullySelected(cohortIds);
+
+    for (const cohortId of cohortIds) {
+      if (shouldClear) {
+        selectedCohortIds.delete(cohortId);
+      } else {
+        selectedCohortIds.add(cohortId);
+      }
+    }
+  }
+
+  function toggleCohort(cohortId: string, checked: boolean) {
+    if (checked) {
+      selectedCohortIds.add(cohortId);
+    } else {
+      selectedCohortIds.delete(cohortId);
+    }
+  }
 
   // Seeding, not syncing: the route keys this component on the organization.
   untrack(() => {
@@ -55,6 +108,8 @@
     fields.coefficient = '1';
     fields.scheme = '1';
     fields.isAnonymous = false;
+    fields.subjectId = NO_SUBJECT;
+    selectedCohortIds.clear();
   }
 
   function openCreate() {
@@ -74,6 +129,13 @@
     fields.coefficient = String(assessment.coefficient);
     fields.scheme = String(assessment.scheme) === '2' ? '2' : '1';
     fields.isAnonymous = assessment.isAnonymous;
+    fields.subjectId = assessment.subjectId ?? NO_SUBJECT;
+
+    selectedCohortIds.clear();
+    for (const cohort of assessment.cohorts) {
+      selectedCohortIds.add(cohort.cohortId);
+    }
+
     isModalOpen = true;
   }
 
@@ -94,7 +156,9 @@
       heldOn: fields.heldOn,
       coefficient: Number(fields.coefficient),
       scheme: scheme as 1 | 2,
-      isAnonymous: scheme === 2 ? fields.isAnonymous : false
+      isAnonymous: scheme === 2 ? fields.isAnonymous : false,
+      subjectId: fields.subjectId === NO_SUBJECT ? null : fields.subjectId,
+      cohortIds: [...selectedCohortIds]
     };
 
     const saved =
@@ -147,6 +211,8 @@
                 <Table.Row>
                   <Table.Head>{$t('scolarite.table.title')}</Table.Head>
                   <Table.Head>{$t('scolarite.table.kind')}</Table.Head>
+                  <Table.Head>{$t('scolarite.table.subject')}</Table.Head>
+                  <Table.Head>{$t('scolarite.table.classes')}</Table.Head>
                   <Table.Head>{$t('scolarite.table.held_on')}</Table.Head>
                   <Table.Head class="text-right">{$t('scolarite.table.coefficient')}</Table.Head>
                   <Table.Head class="text-right">{$t('scolarite.table.action')}</Table.Head>
@@ -158,6 +224,26 @@
                     <Table.Cell class="font-medium">{assessment.title}</Table.Cell>
                     <Table.Cell>
                       <Badge variant="secondary">{$t(assessmentKindLabelKey(assessment.kind))}</Badge>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {#if assessment.subjectName}
+                        {assessment.subjectName}
+                      {:else}
+                        <!-- Not an error: assessments predate the subject table. Said out
+                             loud so it can be corrected, never silently blank. -->
+                        <span class="ui:text-muted-foreground text-sm">{$t('scolarite.table.no_subject')}</span>
+                      {/if}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {#if assessment.cohorts.length > 0}
+                        <div class="flex flex-wrap gap-1">
+                          {#each assessment.cohorts as cohort (cohort.cohortId)}
+                            <Badge variant="secondary">{cohort.name}</Badge>
+                          {/each}
+                        </div>
+                      {:else}
+                        <span class="ui:text-muted-foreground text-sm">{$t('scolarite.table.no_class')}</span>
+                      {/if}
                     </Table.Cell>
                     <Table.Cell class="ui:text-muted-foreground tabular-nums">{assessment.heldOn}</Table.Cell>
                     <Table.Cell class="text-right tabular-nums">{assessment.coefficient}</Table.Cell>
@@ -211,6 +297,58 @@
         bind:value={fields.title}
         errorMessage={assessmentApi.errors.title}
       />
+
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('scolarite.fields.subject')}</p>
+        <Select.Root type="single" bind:value={fields.subjectId}>
+          <Select.Trigger class="w-full">
+            {subjectOptions.find((option) => option.value === fields.subjectId)?.label}
+          </Select.Trigger>
+          <Select.Content>
+            {#each subjectOptions as option (option.value)}
+              <Select.Item value={option.value}>{option.label}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Root>
+        {#if subjects.length === 0}
+          <p class="ui:text-muted-foreground text-sm">{$t('scolarite.fields.subject_empty')}</p>
+        {/if}
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('scolarite.fields.classes')}</p>
+        {#if classes.length === 0}
+          <p class="ui:text-muted-foreground text-sm">{$t('scolarite.fields.classes_empty')}</p>
+        {:else}
+          <!-- A niveau shortcut is resolved here and now: it ticks the classes
+               that exist at this moment, and what gets saved is those classes.
+               The filter itself is never stored. -->
+          {#if niveauShortcuts.length > 0}
+            <div class="flex flex-wrap gap-2">
+              {#each niveauShortcuts as shortcut (shortcut.niveau)}
+                <Button variant="secondary" size="sm" onclick={() => toggleNiveau(shortcut.cohortIds)}>
+                  {isNiveauFullySelected(shortcut.cohortIds)
+                    ? $t('scolarite.fields.classes_clear_niveau', { niveau: shortcut.niveau })
+                    : $t('scolarite.fields.classes_all_niveau', { niveau: shortcut.niveau })}
+                </Button>
+              {/each}
+            </div>
+          {/if}
+
+          <div class="max-h-48 space-y-2 overflow-y-auto rounded-md border p-3">
+            {#each classes as cohort (cohort.id)}
+              <label class="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={selectedCohortIds.has(cohort.id)}
+                  onCheckedChange={(checked) => toggleCohort(cohort.id, checked === true)}
+                />
+                <span class="font-medium">{cohort.name}</span>
+                <span class="ui:text-muted-foreground">{cohortNiveauLabel(cohort.niveau)}</span>
+              </label>
+            {/each}
+          </div>
+        {/if}
+      </div>
 
       <div class="grid grid-cols-2 gap-4">
         <InputField label={$t('scolarite.fields.held_on')} type="date" bind:value={fields.heldOn} />

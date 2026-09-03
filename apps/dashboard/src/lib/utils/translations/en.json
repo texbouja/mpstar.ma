@@ -5072,6 +5072,11 @@
       "name_label": "Name",
       "description_label": "Description",
       "status_label": "Status",
+      "niveau_label": "Level (class)",
+      "niveau_none": "Not a class",
+      "niveau_help": "Give this cohort a level to make it a class of the scolarité.",
+      "niveau_filiere": "Cursus: {filiere}",
+      "niveau_filiere_undetermined": "Cursus not determined yet — {filieres}. The split happens in the second year.",
       "save": "Save Changes",
       "danger_zone": "Danger Zone",
       "delete": "Delete Cohort",
@@ -5174,7 +5179,11 @@
       "kind": "Kind",
       "held_on": "Date",
       "coefficient": "Coefficient",
-      "action": "Action"
+      "action": "Action",
+      "subject": "Subject",
+      "classes": "Classes",
+      "no_subject": "No subject",
+      "no_class": "No class"
     },
     "fields": {
       "kind": "Kind",
@@ -5182,7 +5191,14 @@
       "held_on": "Date sat",
       "coefficient": "Coefficient",
       "scheme": "Correction scheme",
-      "is_anonymous": "Mark anonymously"
+      "is_anonymous": "Mark anonymously",
+      "subject": "Subject",
+      "subject_none": "No subject",
+      "subject_empty": "No subject defined yet — add them under Scolarité → Subjects.",
+      "classes": "Classes that sat this paper",
+      "classes_empty": "No class yet. A cohort becomes a class once you give it a level in its settings.",
+      "classes_all_niveau": "Every {niveau}",
+      "classes_clear_niveau": "Clear {niveau}"
     },
     "modal": {
       "create_title": "New assessment",

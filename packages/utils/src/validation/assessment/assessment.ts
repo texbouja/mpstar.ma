@@ -22,11 +22,43 @@ export type TAssessmentKind = z.infer<typeof ZAssessmentKind>;
 export const ZAssessmentScheme = z.union([z.literal(1), z.literal(2)]);
 export type TAssessmentScheme = z.infer<typeof ZAssessmentScheme>;
 
-/** Marks are out of 20, the French convention. A blank is an absence, not a zero. */
+/**
+ * The scale every reading is expressed on — the French convention.
+ *
+ * **This is no longer the bound a reported mark is validated against.** A paper
+ * carries its own `points_total` (107, 63…) and `ZReportResults` does not know
+ * it, so the upper bound is checked in the service, which reads the paper. The
+ * constant stays for what it still is: the display scale of a harmonised mark.
+ * Do not reinstate it as a validation ceiling.
+ */
 export const MIN_ASSESSMENT_VALUE = 0;
 export const MAX_ASSESSMENT_VALUE = 20;
 
-const ZAssessmentValue = z.number().min(MIN_ASSESSMENT_VALUE).max(MAX_ASSESSMENT_VALUE);
+/** Bounded below only; the upper bound belongs to the paper, and is checked in the service. */
+const ZAssessmentValue = z.number().min(MIN_ASSESSMENT_VALUE);
+
+/**
+ * The harmonisation targets, on 20. Both null or both set — one alone is an
+ * incoherent state, refused here rather than patched at computation time.
+ */
+const ZHarmonizationTargets = {
+  pointsTotal: z.number().positive().max(1000),
+  harmonizedMin: z.number().min(0).max(MAX_ASSESSMENT_VALUE).nullable(),
+  harmonizedMax: z.number().min(0).max(MAX_ASSESSMENT_VALUE).nullable()
+};
+
+/** Both targets present and ordered, or both absent. Nothing in between. */
+function targetsAreCoherent(value: { harmonizedMin?: number | null; harmonizedMax?: number | null }): boolean {
+  const min = value.harmonizedMin ?? null;
+  const max = value.harmonizedMax ?? null;
+
+  if (min === null && max === null) return true;
+  if (min === null || max === null) return false;
+
+  return min < max;
+}
+
+const TARGETS_MESSAGE = 'The harmonisation targets go together, lowest below highest';
 
 /**
  * The classes that sat a paper. An array, never a single id: in a centre every
@@ -40,29 +72,47 @@ const ZAssessmentCohortIds = z.array(z.string().uuid()).max(100);
 /** Nullable: assessments predate the subject table, and a null says "we do not know". */
 const ZAssessmentSubjectId = z.string().uuid().nullable();
 
-export const ZCreateAssessment = z.object({
-  kind: ZAssessmentKind,
-  title: z.string().min(1).max(200),
-  heldOn: z.iso.date(),
-  coefficient: z.number().positive().max(100),
-  scheme: ZAssessmentScheme.default(1),
-  isAnonymous: z.boolean().default(false),
-  subjectId: ZAssessmentSubjectId.optional(),
-  cohortIds: ZAssessmentCohortIds.optional()
-});
+export const ZCreateAssessment = z
+  .object({
+    kind: ZAssessmentKind,
+    title: z.string().min(1).max(200),
+    heldOn: z.iso.date(),
+    coefficient: z.number().positive().max(100),
+    scheme: ZAssessmentScheme.default(1),
+    isAnonymous: z.boolean().default(false),
+    subjectId: ZAssessmentSubjectId.optional(),
+    cohortIds: ZAssessmentCohortIds.optional(),
+    pointsTotal: ZHarmonizationTargets.pointsTotal.default(MAX_ASSESSMENT_VALUE),
+    harmonizedMin: ZHarmonizationTargets.harmonizedMin.optional(),
+    harmonizedMax: ZHarmonizationTargets.harmonizedMax.optional()
+  })
+  .refine(targetsAreCoherent, { message: TARGETS_MESSAGE, path: ['harmonizedMax'] });
 export type TCreateAssessment = z.infer<typeof ZCreateAssessment>;
 
-export const ZUpdateAssessment = z.object({
-  kind: ZAssessmentKind.optional(),
-  title: z.string().min(1).max(200).optional(),
-  heldOn: z.iso.date().optional(),
-  coefficient: z.number().positive().max(100).optional(),
-  scheme: ZAssessmentScheme.optional(),
-  isAnonymous: z.boolean().optional(),
-  subjectId: ZAssessmentSubjectId.optional(),
-  /** Absent leaves the classes untouched; an empty array clears them. */
-  cohortIds: ZAssessmentCohortIds.optional()
-});
+/**
+ * Every field optional, the harmonisation targets included.
+ *
+ * **The targets are edited after the marks are reported, not at creation.** One
+ * cannot judge the class's showing before the copies are corrected: when the
+ * paper is planned, the marker has nothing to pick 05 and 18 from. A form that
+ * accepted them only at creation would make harmonisation unusable.
+ */
+export const ZUpdateAssessment = z
+  .object({
+    kind: ZAssessmentKind.optional(),
+    title: z.string().min(1).max(200).optional(),
+    heldOn: z.iso.date().optional(),
+    coefficient: z.number().positive().max(100).optional(),
+    scheme: ZAssessmentScheme.optional(),
+    isAnonymous: z.boolean().optional(),
+    subjectId: ZAssessmentSubjectId.optional(),
+    /** Absent leaves the classes untouched; an empty array clears them. */
+    cohortIds: ZAssessmentCohortIds.optional(),
+    pointsTotal: ZHarmonizationTargets.pointsTotal.optional(),
+    harmonizedMin: ZHarmonizationTargets.harmonizedMin.optional(),
+    harmonizedMax: ZHarmonizationTargets.harmonizedMax.optional()
+  })
+  .refine(targetsAreCoherent, { message: TARGETS_MESSAGE, path: ['harmonizedMax'] });
 export type TUpdateAssessment = z.infer<typeof ZUpdateAssessment>;
 
 /**

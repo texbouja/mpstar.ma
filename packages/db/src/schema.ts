@@ -4112,6 +4112,30 @@ export const assessment = pgTable(
     scheme: integer().default(1).notNull(),
     isAnonymous: boolean('is_anonymous').default(false).notNull(),
     /**
+     * The paper's real total — 107, 63, whatever the marker set. Marks are
+     * reported on this scale and brought back onto 20 at read time.
+     *
+     * Default 20, and the migration fills nothing: existing rows *are* marks
+     * already entered out of 20 with no harmonisation, which is exactly what
+     * `20` plus two null targets describes.
+     */
+    pointsTotal: doublePrecision('points_total').default(20).notNull(),
+    /**
+     * The harmonisation targets, on 20 — the lowest and highest mark the class
+     * should end up with (05 and 18, say).
+     *
+     * **They go together: both null, or both set.** One alone is an incoherent
+     * state, refused in validation rather than patched at computation time.
+     * Both null means no harmonisation, only the rescaling onto 20 — which
+     * makes today's behaviour a special case of the new one, not an exception.
+     *
+     * Nothing derived from them is stored: the harmonised mark, the average and
+     * the rank are all recomputed at read time (invariant 9). Adding points to
+     * one copy must move the whole class, and a persisted number would not.
+     */
+    harmonizedMin: doublePrecision('harmonized_min'),
+    harmonizedMax: doublePrecision('harmonized_max'),
+    /**
      * The subject this paper belongs to.
      *
      * **Nullable, and it is a choice.** Assessments already exist in production
