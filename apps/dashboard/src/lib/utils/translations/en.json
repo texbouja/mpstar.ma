@@ -1405,6 +1405,7 @@
     "assessment_grading": "Assignment grading",
     "averages": "Averages",
     "academic_terms": "Terms",
+    "subjects": "Subjects",
     "dashboard": "Dashboard",
     "stats": "Stats",
     "analytics": "Analytics",
@@ -4554,6 +4555,13 @@
       "overlap": "This period overlaps an existing term",
       "fetch_failed": "Could not load the terms",
       "save_failed": "Could not save the term"
+    },
+    "subject": {
+      "created": "Subject created",
+      "updated": "Subject updated",
+      "deleted": "Subject deleted",
+      "fetch_failed": "Could not load the subjects",
+      "save_failed": "Could not save the subject"
     }
   },
   "specialization": {
@@ -5246,6 +5254,35 @@
       "delete": {
         "title": "Delete this term?",
         "description": "Deleting \"{name}\" removes the period. Nothing else is deleted: marks and absences keep their own dates, and simply stop falling into a term."
+      }
+    },
+    "subjects": {
+      "heading": "Subjects",
+      "subtitle": "The subjects the organization teaches. An assessment belongs to one, and the timetable shows the short label.",
+      "actions": {
+        "create": "New subject",
+        "delete": "Delete",
+        "move_up": "Move up",
+        "move_down": "Move down"
+      },
+      "table": {
+        "name": "Name",
+        "short_name": "Short label"
+      },
+      "fields": {
+        "name": "Name",
+        "name_placeholder": "e.g. Mathematics",
+        "short_name": "Short label",
+        "short_name_placeholder": "e.g. Maths"
+      },
+      "empty": {
+        "title": "No subject yet",
+        "description": "Name the subjects taught here. An assessment is attached to one of them.",
+        "description_readonly": "No subject has been set up for this organization yet."
+      },
+      "delete": {
+        "title": "Delete this subject?",
+        "description": "Deleting \"{name}\" removes it from the list. Assessments already attached to it keep their marks and lose their subject."
       }
     }
   },

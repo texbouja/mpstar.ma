@@ -586,6 +586,13 @@
       "overlap": "Cette période en recouvre une autre",
       "fetch_failed": "Impossible de charger les trimestres",
       "save_failed": "Impossible d'enregistrer le trimestre"
+    },
+    "subject": {
+      "created": "Matière créée",
+      "updated": "Matière mise à jour",
+      "deleted": "Matière supprimée",
+      "fetch_failed": "Impossible de charger les matières",
+      "save_failed": "Impossible d'enregistrer la matière"
     }
   },
   "explore": {
@@ -3082,6 +3089,7 @@
     "assessment_grading": "Correction des devoirs",
     "averages": "Moyennes",
     "academic_terms": "Trimestres",
+    "subjects": "Matières",
     "dashboard": "Tableau de bord",
     "courses": "Cours",
     "community": "Communauté",
@@ -5246,6 +5254,35 @@
       "delete": {
         "title": "Supprimer ce trimestre ?",
         "description": "Supprimer « {name} » retire la période. Rien d'autre n'est supprimé : les notes et les absences gardent leurs dates et cessent simplement de tomber dans un trimestre."
+      }
+    },
+    "subjects": {
+      "heading": "Matières",
+      "subtitle": "Les matières enseignées dans l'établissement. Une épreuve relève de l'une d'elles, et l'emploi du temps affiche le nom court.",
+      "actions": {
+        "create": "Nouvelle matière",
+        "delete": "Supprimer",
+        "move_up": "Monter",
+        "move_down": "Descendre"
+      },
+      "table": {
+        "name": "Nom",
+        "short_name": "Nom court"
+      },
+      "fields": {
+        "name": "Nom",
+        "name_placeholder": "par ex. Mathématiques",
+        "short_name": "Nom court",
+        "short_name_placeholder": "par ex. Maths"
+      },
+      "empty": {
+        "title": "Aucune matière pour l’instant",
+        "description": "Nommez les matières enseignées ici. Une épreuve se rattache à l'une d'elles.",
+        "description_readonly": "Aucune matière n'a encore été définie pour cette organisation."
+      },
+      "delete": {
+        "title": "Supprimer cette matière ?",
+        "description": "Supprimer « {name} » la retire de la liste. Les épreuves qui s'y rattachaient gardent leurs notes et perdent leur matière."
       }
     }
   },

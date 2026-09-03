@@ -72,3 +72,19 @@ export interface AcademicTermDraft {
   startsOn: string;
   endsOn: string;
 }
+
+/** The subjects the organization teaches — reference data the scolarité keeps. */
+export type ListSubjectsRequest = typeof classroomio.assessment.subjects.$get;
+export type ListSubjectsSuccess = Extract<InferResponseType<ListSubjectsRequest>, { success: true }>;
+export type SubjectItem = ListSubjectsSuccess['data'][number];
+
+export type CreateSubjectRequest = typeof classroomio.assessment.subjects.$post;
+export type UpdateSubjectRequest = (typeof classroomio.assessment.subjects)[':subjectId']['$put'];
+export type DeleteSubjectRequest = (typeof classroomio.assessment.subjects)[':subjectId']['$delete'];
+export type ReorderSubjectsRequest = typeof classroomio.assessment.subjects.reorder.$post;
+
+/** One editable line of the subjects table. */
+export interface SubjectDraft {
+  name: string;
+  shortName: string;
+}
