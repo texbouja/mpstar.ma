@@ -1,14 +1,19 @@
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
 import {
+  type AssessmentCohortRow,
   type AssessmentResultWithStudent,
   createAssessment,
   getAssessmentInOrg,
   listAssessmentsByOrg,
+  listCohortsForAssessments,
   listOrgResultsWithStudent,
   listResultsByAssessmentWithStudent,
+  listSubjects,
+  setAssessmentCohorts,
   updateAssessment,
   upsertResults
 } from '@cio/db/queries/assessment';
+import { getCohortsByOrg } from '@cio/db/queries/cohort';
 import type { TAssessment, TAssessmentResult, TNewAssessmentResult } from '@cio/db/types';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -38,6 +43,9 @@ export async function createAssessmentService(
   profileId: string,
   data: TCreateAssessment
 ): Promise<TAssessment> {
+  await assertSubjectInOrg(organizationId, data.subjectId);
+  await assertCohortsInOrg(organizationId, data.cohortIds);
+
   const created = await createAssessment({
     organizationId,
     createdByProfileId: profileId,
@@ -46,11 +54,16 @@ export async function createAssessmentService(
     heldOn: data.heldOn,
     coefficient: data.coefficient,
     scheme: data.scheme,
-    isAnonymous: data.isAnonymous
+    isAnonymous: data.isAnonymous,
+    subjectId: data.subjectId ?? null
   });
 
   if (!created) {
     throw new AppError('Failed to create assessment', ErrorCodes.ASSESSMENT_CREATE_FAILED, 500);
+  }
+
+  if (data.cohortIds) {
+    await setAssessmentCohorts(created.id, data.cohortIds);
   }
 
   return created;
@@ -62,6 +75,8 @@ export async function updateAssessmentService(
   data: TUpdateAssessment
 ): Promise<TAssessment> {
   await requireAssessmentInOrg(assessmentId, organizationId);
+  await assertSubjectInOrg(organizationId, data.subjectId);
+  await assertCohortsInOrg(organizationId, data.cohortIds);
 
   const updated = await updateAssessment(assessmentId, {
     ...(data.kind !== undefined ? { kind: data.kind } : {}),
@@ -69,18 +84,77 @@ export async function updateAssessmentService(
     ...(data.heldOn !== undefined ? { heldOn: data.heldOn } : {}),
     ...(data.coefficient !== undefined ? { coefficient: data.coefficient } : {}),
     ...(data.scheme !== undefined ? { scheme: data.scheme } : {}),
-    ...(data.isAnonymous !== undefined ? { isAnonymous: data.isAnonymous } : {})
+    ...(data.isAnonymous !== undefined ? { isAnonymous: data.isAnonymous } : {}),
+    ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {})
   });
 
   if (!updated) {
     throw new AppError('Failed to update assessment', ErrorCodes.ASSESSMENT_UPDATE_FAILED, 500);
   }
 
+  // Absent leaves the classes alone; an empty array is an explicit "none".
+  if (data.cohortIds !== undefined) {
+    await setAssessmentCohorts(assessmentId, data.cohortIds);
+  }
+
   return updated;
 }
 
-export async function listAssessmentsService(organizationId: string): Promise<TAssessment[]> {
-  return listAssessmentsByOrg(organizationId);
+/** An assessment with the two axes the screens read it on: its subject, and the classes that sat it. */
+export interface AssessmentWithAxes extends TAssessment {
+  subjectName: string | null;
+  cohorts: AssessmentCohortRow[];
+}
+
+/**
+ * Refuses a subject that is not this organization's, so a client cannot attach a
+ * paper to a row it should not even know exists. `null` clears the subject and
+ * is always allowed.
+ */
+async function assertSubjectInOrg(organizationId: string, subjectId: string | null | undefined): Promise<void> {
+  if (!subjectId) return;
+
+  const subjects = await listSubjects(organizationId);
+  const known = subjects.some((item) => item.id === subjectId);
+
+  if (!known) {
+    throw new AppError('Subject not found', ErrorCodes.SUBJECT_NOT_FOUND, 404, 'subjectId');
+  }
+}
+
+/**
+ * Refuses classes that are not this organization's. Checked as a set difference
+ * rather than per id: the answer must be "one of these does not belong here",
+ * not a sequence of lookups that stops at the first.
+ */
+async function assertCohortsInOrg(organizationId: string, cohortIds: string[] | undefined): Promise<void> {
+  if (!cohortIds || cohortIds.length === 0) return;
+
+  const cohorts = await getCohortsByOrg(organizationId);
+  const ownedIds = new Set(cohorts.map((item) => item.id));
+  const foreignIds = cohortIds.filter((cohortId) => !ownedIds.has(cohortId));
+
+  if (foreignIds.length > 0) {
+    throw new AppError(
+      'One of the selected classes does not belong to this organization',
+      ErrorCodes.COHORT_NOT_FOUND,
+      404,
+      'cohortIds'
+    );
+  }
+}
+
+export async function listAssessmentsService(organizationId: string): Promise<AssessmentWithAxes[]> {
+  const assessments = await listAssessmentsByOrg(organizationId);
+  const subjects = await listSubjects(organizationId);
+  const cohortsByAssessment = await listCohortsForAssessments(assessments.map((item) => item.id));
+  const subjectNameById = new Map(subjects.map((item) => [item.id, item.name]));
+
+  return assessments.map((assessment) => ({
+    ...assessment,
+    subjectName: assessment.subjectId ? (subjectNameById.get(assessment.subjectId) ?? null) : null,
+    cohorts: cohortsByAssessment.get(assessment.id) ?? []
+  }));
 }
 
 export async function listAssessmentResultsService(

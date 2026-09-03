@@ -1,5 +1,11 @@
 import * as z from 'zod';
-import { ROLE } from '@cio/utils/constants';
+import { PREPA_NIVEAUX, ROLE } from '@cio/utils/constants';
+
+/**
+ * The year of a cursus a class is in. Nullable and clearable: a cohort without
+ * one is a plain grouping, not a class — see `cohort.niveau` in the schema.
+ */
+const ZCohortNiveau = z.enum(PREPA_NIVEAUX).nullable();
 
 export const ZCreateCohort = z.object({
   name: z.string().min(1).max(255),
@@ -12,7 +18,8 @@ export const ZUpdateCohort = z.object({
   name: z.string().min(1).max(255).optional(),
   description: z.string().max(2000).nullable().optional(),
   coverImage: z.string().url().nullable().optional(),
-  status: z.enum(['ACTIVE', 'INACTIVE', 'ARCHIVED']).optional()
+  status: z.enum(['ACTIVE', 'INACTIVE', 'ARCHIVED']).optional(),
+  niveau: ZCohortNiveau.optional()
 });
 export type TUpdateCohort = z.infer<typeof ZUpdateCohort>;
 

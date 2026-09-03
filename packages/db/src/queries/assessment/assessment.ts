@@ -1,7 +1,8 @@
 import type { TAssessment, TNewAssessment } from '@db/types';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
+import { ROLE } from '@cio/utils/constants';
 import { db } from '@db/drizzle';
 
 /**
@@ -78,5 +79,82 @@ export async function getAssessmentInOrg(assessmentId: string, organizationId: s
   } catch (error) {
     console.error('getAssessmentInOrg error:', error);
     throw new Error('Failed to get assessment');
+  }
+}
+
+/** One class an assessment targets, with what the screens show of it. */
+export interface AssessmentCohortRow {
+  cohortId: string;
+  name: string;
+  niveau: string | null;
+}
+
+/** The classes each of these assessments targets, in one query rather than one per row. */
+export async function listCohortsForAssessments(assessmentIds: string[]): Promise<Map<string, AssessmentCohortRow[]>> {
+  const byAssessment = new Map<string, AssessmentCohortRow[]>();
+  if (assessmentIds.length === 0) return byAssessment;
+
+  try {
+    const rows = await db
+      .select({
+        assessmentId: schema.assessmentCohort.assessmentId,
+        cohortId: schema.cohort.id,
+        name: schema.cohort.name,
+        niveau: schema.cohort.niveau
+      })
+      .from(schema.assessmentCohort)
+      .innerJoin(schema.cohort, eq(schema.cohort.id, schema.assessmentCohort.cohortId))
+      .where(inArray(schema.assessmentCohort.assessmentId, assessmentIds))
+      .orderBy(asc(schema.cohort.name));
+
+    for (const row of rows) {
+      const existing = byAssessment.get(row.assessmentId) ?? [];
+      existing.push({ cohortId: row.cohortId, name: row.name, niveau: row.niveau });
+      byAssessment.set(row.assessmentId, existing);
+    }
+
+    return byAssessment;
+  } catch (error) {
+    console.error('listCohortsForAssessments error:', error);
+    throw new Error('Failed to list the classes of the assessments');
+  }
+}
+
+/**
+ * Replaces the classes an assessment targets, in one transaction.
+ *
+ * Replace rather than merge: the screen sends the selection it shows, so a
+ * class removed there must disappear here. A half-applied change would leave a
+ * paper aimed at a set nobody chose.
+ */
+export async function setAssessmentCohorts(assessmentId: string, cohortIds: string[]): Promise<void> {
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.assessmentCohort).where(eq(schema.assessmentCohort.assessmentId, assessmentId));
+
+      if (cohortIds.length === 0) return;
+
+      await tx.insert(schema.assessmentCohort).values(cohortIds.map((cohortId) => ({ assessmentId, cohortId })));
+    });
+  } catch (error) {
+    console.error('setAssessmentCohorts error:', error);
+    throw new Error('Failed to set the classes of the assessment');
+  }
+}
+
+/** The distinct student profiles enrolled in any of these classes — the union the report grid opens on. */
+export async function listProfileIdsInCohorts(cohortIds: string[]): Promise<string[]> {
+  if (cohortIds.length === 0) return [];
+
+  try {
+    const rows = await db
+      .selectDistinct({ profileId: schema.cohortMember.profileId })
+      .from(schema.cohortMember)
+      .where(and(inArray(schema.cohortMember.cohortId, cohortIds), eq(schema.cohortMember.roleId, ROLE.STUDENT)));
+
+    return rows.map((row) => row.profileId).filter((profileId): profileId is string => profileId !== null);
+  } catch (error) {
+    console.error('listProfileIdsInCohorts error:', error);
+    throw new Error('Failed to list the students of the classes');
   }
 }

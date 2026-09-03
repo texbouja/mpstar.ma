@@ -3134,6 +3134,20 @@ export const cohort = pgTable(
     description: text(),
     coverImage: text('cover_image'),
     status: cohortStatus().default('ACTIVE').notNull(),
+    /**
+     * The year of a cursus this class is in — MPSI, PCSI, MP… (`PREPA_NIVEAUX`
+     * in `@cio/utils/constants`).
+     *
+     * **Nullable, and this is what tells a class from a plain cohort.** The
+     * product's cohorts are groupings that carry courses; a class is a cohort
+     * bearing a niveau. Existing rows have none and have no reason to invent
+     * one, so the null says "this is not a class" rather than "unknown".
+     *
+     * Text rather than an enum: adding a niveau must not need a migration, and
+     * the closed list lives in the constants where the derivation to a filière
+     * lives too. `cohort.name` stays free text and is never parsed for it.
+     */
+    niveau: varchar({ length: 20 }),
     createdByProfileId: uuid('created_by_profile_id')
   },
   (table) => [
@@ -4097,6 +4111,18 @@ export const assessment = pgTable(
     coefficient: doublePrecision().default(1).notNull(),
     scheme: integer().default(1).notNull(),
     isAnonymous: boolean('is_anonymous').default(false).notNull(),
+    /**
+     * The subject this paper belongs to.
+     *
+     * **Nullable, and it is a choice.** Assessments already exist in production
+     * without one; making it required would force the migration to invent a
+     * value nobody could later tell from a real entry. The null says "we do not
+     * know". The screen demands one at creation and flags the unattached rows
+     * with a way to fix them.
+     *
+     * `set null` on delete: removing a subject must not take marks with it.
+     */
+    subjectId: uuid('subject_id'),
     createdByProfileId: uuid('created_by_profile_id')
   },
   (table) => [
@@ -4106,11 +4132,57 @@ export const assessment = pgTable(
       name: 'assessment_organization_id_fkey'
     }).onDelete('cascade'),
     foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'assessment_subject_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
       columns: [table.createdByProfileId],
       foreignColumns: [profile.id],
       name: 'assessment_created_by_profile_id_fkey'
     }),
     index('idx_assessment_organization_id').on(table.organizationId)
+  ]
+);
+
+/**
+ * Which classes sat a given assessment.
+ *
+ * **A link table, not a `cohort_id` column.** In a centre, every class of one
+ * niveau sits the same DS on a common slot: a singular column would force
+ * either duplicating the paper once per class — with coefficients and
+ * harmonisation targets to keep in step by hand — or leaving it empty, which is
+ * losing the information.
+ *
+ * An assessment targets one class, several, or none. The screen offers "every
+ * MPSI", which is a filter on `cohort.niveau` **resolved at the moment of
+ * choosing**: the classes are what gets stored, never the filter.
+ */
+export const assessmentCohort = pgTable(
+  'assessment_cohort',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    assessmentId: uuid('assessment_id').notNull(),
+    cohortId: uuid('cohort_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.assessmentId],
+      foreignColumns: [assessment.id],
+      name: 'assessment_cohort_assessment_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'assessment_cohort_cohort_id_fkey'
+    }).onDelete('cascade'),
+    unique('assessment_cohort_assessment_id_cohort_id_unique').on(table.assessmentId, table.cohortId),
+    index('idx_assessment_cohort_assessment_id').on(table.assessmentId),
+    index('idx_assessment_cohort_cohort_id').on(table.cohortId)
   ]
 );
 

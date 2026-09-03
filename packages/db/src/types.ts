@@ -317,6 +317,7 @@ export type TSubject = typeof schema.subject.$inferSelect;
 export type TNewSubject = typeof schema.subject.$inferInsert;
 export type TAcademicTerm = typeof schema.academicTerm.$inferSelect;
 export type TNewAcademicTerm = typeof schema.academicTerm.$inferInsert;
+export type TAssessmentCohort = typeof schema.assessmentCohort.$inferSelect;
 export type TAssessment = typeof schema.assessment.$inferSelect;
 export type TNewAssessment = typeof schema.assessment.$inferInsert;
 

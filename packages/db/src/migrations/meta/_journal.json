@@ -127,6 +127,20 @@
       "when": 1788465078141,
       "tag": "0017_public_pretty_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1788465709003,
+      "tag": "0018_complex_cerise",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1788466091247,
+      "tag": "0019_slow_apocalypse",
+      "breakpoints": true
     }
   ]
 }

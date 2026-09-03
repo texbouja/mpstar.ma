@@ -28,13 +28,27 @@ export const MAX_ASSESSMENT_VALUE = 20;
 
 const ZAssessmentValue = z.number().min(MIN_ASSESSMENT_VALUE).max(MAX_ASSESSMENT_VALUE);
 
+/**
+ * The classes that sat a paper. An array, never a single id: in a centre every
+ * class of one niveau sits the same DS, and a singular field would force
+ * duplicating the paper per class or losing the information.
+ *
+ * Empty is allowed — a paper can be planned before its audience is settled.
+ */
+const ZAssessmentCohortIds = z.array(z.string().uuid()).max(100);
+
+/** Nullable: assessments predate the subject table, and a null says "we do not know". */
+const ZAssessmentSubjectId = z.string().uuid().nullable();
+
 export const ZCreateAssessment = z.object({
   kind: ZAssessmentKind,
   title: z.string().min(1).max(200),
   heldOn: z.iso.date(),
   coefficient: z.number().positive().max(100),
   scheme: ZAssessmentScheme.default(1),
-  isAnonymous: z.boolean().default(false)
+  isAnonymous: z.boolean().default(false),
+  subjectId: ZAssessmentSubjectId.optional(),
+  cohortIds: ZAssessmentCohortIds.optional()
 });
 export type TCreateAssessment = z.infer<typeof ZCreateAssessment>;
 
@@ -44,7 +58,10 @@ export const ZUpdateAssessment = z.object({
   heldOn: z.iso.date().optional(),
   coefficient: z.number().positive().max(100).optional(),
   scheme: ZAssessmentScheme.optional(),
-  isAnonymous: z.boolean().optional()
+  isAnonymous: z.boolean().optional(),
+  subjectId: ZAssessmentSubjectId.optional(),
+  /** Absent leaves the classes untouched; an empty array clears them. */
+  cohortIds: ZAssessmentCohortIds.optional()
 });
 export type TUpdateAssessment = z.infer<typeof ZUpdateAssessment>;
 
