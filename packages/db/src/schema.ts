@@ -4170,6 +4170,77 @@ export const assessment = pgTable(
 );
 
 /**
+ * A named set of subject weights — « CNC — filière MP », « Bourses internes ».
+ *
+ * **No `is_default`, and no "official" grid.** None of them is the truth: a
+ * centre holds several at once, one per concours plus the ones it gives itself,
+ * and electing one would invite reading it as authoritative. The averages page
+ * opens with none selected.
+ *
+ * Nothing computed from a grid is stored (invariant 9): switching grids
+ * recomputes a general average and a ranking without writing anything, and
+ * deleting a grid touches no mark.
+ */
+export const coefficientGrid = pgTable(
+  'coefficient_grid',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    name: varchar({ length: 150 }).notNull(),
+    position: integer().default(0).notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'coefficient_grid_organization_id_fkey'
+    }).onDelete('cascade'),
+    unique('coefficient_grid_organization_id_name_unique').on(table.organizationId, table.name),
+    index('idx_coefficient_grid_organization_id').on(table.organizationId)
+  ]
+);
+
+/**
+ * The weight of one subject in one grid.
+ *
+ * **A subject with no row here is excluded from that grid's computation** — not
+ * weighted zero. That is how a concours scale ignores the subjects it does not
+ * mark, without anyone typing zeros. The two are different: excluding leaves the
+ * average alone, weighting zero would distort it.
+ */
+export const coefficientGridEntry = pgTable(
+  'coefficient_grid_entry',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    gridId: uuid('grid_id').notNull(),
+    subjectId: uuid('subject_id').notNull(),
+    coefficient: doublePrecision().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.gridId],
+      foreignColumns: [coefficientGrid.id],
+      name: 'coefficient_grid_entry_grid_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'coefficient_grid_entry_subject_id_fkey'
+    }).onDelete('cascade'),
+    unique('coefficient_grid_entry_grid_id_subject_id_unique').on(table.gridId, table.subjectId),
+    index('idx_coefficient_grid_entry_grid_id').on(table.gridId)
+  ]
+);
+
+/**
  * Which classes sat a given assessment.
  *
  * **A link table, not a `cohort_id` column.** In a centre, every class of one

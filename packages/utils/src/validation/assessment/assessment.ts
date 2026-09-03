@@ -223,3 +223,60 @@ export const ZSubjectParam = z.object({
   subjectId: z.string().uuid()
 });
 export type TSubjectParam = z.infer<typeof ZSubjectParam>;
+
+/**
+ * A named set of subject weights — « CNC — filière MP », « Bourses internes ».
+ *
+ * A grid is an aggregation parameter, not a world of its own: it is written
+ * under `assessment:plan`, the same ADMIN + STAFF pair that plans a paper. No
+ * new capability.
+ */
+export const ZCreateCoefficientGrid = z.object({
+  name: z.string().min(1).max(150)
+});
+export type TCreateCoefficientGrid = z.infer<typeof ZCreateCoefficientGrid>;
+
+export const ZUpdateCoefficientGrid = z.object({
+  name: z.string().min(1).max(150)
+});
+export type TUpdateCoefficientGrid = z.infer<typeof ZUpdateCoefficientGrid>;
+
+/**
+ * The whole set of weights, saved at once.
+ *
+ * **A subject absent from the list is excluded from this grid**, not weighted
+ * zero. The screen therefore sends only the rows the user filled, and clearing a
+ * weight means dropping its entry — which is why this replaces rather than
+ * merges.
+ */
+export const ZSetCoefficientGridEntries = z.object({
+  entries: z
+    .array(
+      z.object({
+        subjectId: z.string().uuid(),
+        coefficient: z.number().positive().max(100)
+      })
+    )
+    .max(200)
+});
+export type TSetCoefficientGridEntries = z.infer<typeof ZSetCoefficientGridEntries>;
+
+export const ZCoefficientGridParam = z.object({
+  gridId: z.string().uuid()
+});
+export type TCoefficientGridParam = z.infer<typeof ZCoefficientGridParam>;
+
+/**
+ * What the bulletin reading is bounded by.
+ *
+ * The term is not optional in spirit — invariant 12 forbids reading a bulletin
+ * on "everything so far" — but it is optional in the schema, because an
+ * organization that has cut no term yet must still see its marks rather than an
+ * error. The screen opens on the current term and says so when there is none.
+ */
+export const ZBulletinQuery = z.object({
+  termId: z.string().uuid().optional(),
+  cohortId: z.string().uuid().optional(),
+  gridId: z.string().uuid().optional()
+});
+export type TBulletinQuery = z.infer<typeof ZBulletinQuery>;

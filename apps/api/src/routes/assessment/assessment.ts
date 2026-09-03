@@ -1,5 +1,6 @@
 import {
   ZAssessmentParam,
+  ZBulletinQuery,
   ZCreateAssessment,
   ZReportResults,
   ZUpdateAssessment
@@ -7,6 +8,7 @@ import {
 import {
   createAssessmentService,
   getAssessmentLedgerService,
+  getBulletinService,
   listAssessmentResultsService,
   listAssessmentsService,
   reportAssessmentResultsService,
@@ -60,6 +62,29 @@ export const assessmentLedgerRouter = new Hono()
         return c.json({ success: true, data: ledger }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to load the assessment ledger');
+      }
+    }
+  )
+
+  /**
+   * The three readings at once — per paper, per subject, and general when a grid
+   * is named. One route rather than three: they are read together on one screen,
+   * and splitting them would make the term and class filters travel three times.
+   */
+  .get(
+    '/bulletin',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    zValidator('query', ZBulletinQuery),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const query = c.req.valid('query');
+        const bulletin = await getBulletinService(orgId, query);
+
+        return c.json({ success: true, data: bulletin }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load the bulletin reading');
       }
     }
   )
