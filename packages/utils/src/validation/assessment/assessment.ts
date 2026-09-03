@@ -70,3 +70,53 @@ export const ZAssessmentParam = z.object({
   assessmentId: z.string().uuid()
 });
 export type TAssessmentParam = z.infer<typeof ZAssessmentParam>;
+
+/**
+ * The academic term — the unit of time of the scolarité.
+ *
+ * A conseil de classe and a bulletin are held per term, so every reading of the
+ * ledger is bounded by one: a subject average, a rank and a general ranking
+ * always cover a period, never "everything so far" (invariant 12).
+ *
+ * The table is named neutrally and the screen says « Trimestre »: `term` alone
+ * is too weak in a repo where the word already means a search term and a
+ * duration, and `trimestre` would fix a count of three in the schema, which a
+ * centre working in semesters has no reason to be refused.
+ *
+ * Nothing is attached to a term by a foreign key. An assessment belongs to the
+ * term its `heldOn` falls into; membership is read from the dates, never
+ * stored — a `term_id` column would go wrong the moment a date is corrected.
+ */
+export const ZCreateAcademicTerm = z
+  .object({
+    name: z.string().min(1).max(100),
+    startsOn: z.iso.date(),
+    endsOn: z.iso.date()
+  })
+  .refine((term) => term.startsOn <= term.endsOn, {
+    message: 'A term must not end before it starts',
+    path: ['endsOn']
+  });
+export type TCreateAcademicTerm = z.infer<typeof ZCreateAcademicTerm>;
+
+/**
+ * Both dates travel together even when only one changes: an ordering rule
+ * cannot be checked against a value the payload does not carry, and a partial
+ * update would push the check into the service where it does not belong.
+ */
+export const ZUpdateAcademicTerm = z
+  .object({
+    name: z.string().min(1).max(100).optional(),
+    startsOn: z.iso.date(),
+    endsOn: z.iso.date()
+  })
+  .refine((term) => term.startsOn <= term.endsOn, {
+    message: 'A term must not end before it starts',
+    path: ['endsOn']
+  });
+export type TUpdateAcademicTerm = z.infer<typeof ZUpdateAcademicTerm>;
+
+export const ZAcademicTermParam = z.object({
+  termId: z.string().uuid()
+});
+export type TAcademicTermParam = z.infer<typeof ZAcademicTermParam>;

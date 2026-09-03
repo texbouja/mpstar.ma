@@ -4115,6 +4115,51 @@ export const assessment = pgTable(
 );
 
 /**
+ * A period of the school year — the unit of time of the scolarité.
+ *
+ * A conseil de classe and a bulletin are held per term, so every reading of the
+ * ledger is bounded by one (see prd/scolarite/classes-seances-assiduite.md
+ * § La cinquième décision de fond).
+ *
+ * **Nothing points at a term.** There is no `term_id` anywhere: an assessment
+ * belongs to the term its `held_on` falls into, an absence to the one its
+ * séance starts in. Membership is an interval read at query time, never a
+ * stored edge — a foreign key would go wrong the moment a date is corrected.
+ *
+ * Terms of one organization must not overlap. That rule lives in the service,
+ * not in a constraint: it has to look at the other rows, and two overlapping
+ * periods would count the same mark and the same absence twice.
+ *
+ * `starts_on` and `ends_on` are inclusive bounds, and dates rather than
+ * timestamps: a term begins on a day, not at an instant.
+ */
+export const academicTerm = pgTable(
+  'academic_term',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    name: varchar({ length: 100 }).notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    position: integer().default(0).notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'academic_term_organization_id_fkey'
+    }).onDelete('cascade'),
+    unique('academic_term_organization_id_name_unique').on(table.organizationId, table.name),
+    index('idx_academic_term_organization_id').on(table.organizationId)
+  ]
+);
+
+/**
  * One student's mark on one assessment.
  *
  * `value` is nullable: a blank stands for an absence or a paper never handed in,

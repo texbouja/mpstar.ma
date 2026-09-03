@@ -31,7 +31,7 @@ import { zValidator } from '@hono/zod-validator';
  * STAFF never reaches the report route — invariant #4, a mark is only ever
  * written by an ADMIN or a TUTOR.
  */
-export const assessmentRouter = new Hono()
+export const assessmentLedgerRouter = new Hono()
   .get(
     '/',
     authMiddleware,
