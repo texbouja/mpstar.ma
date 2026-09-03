@@ -7,7 +7,7 @@
 - Reste ouvert au lot A, et assumé : toutes les surfaces d'édition passent désormais par `RoleBasedSecurity`, mais une page qui afficherait une commande hors de ce composant n'est pas couverte. À vérifier à l'usage plutôt qu'à la lecture.
 - **Lot B livré et déployé le 3 septembre 2026** (`8ba6c52`) : le schéma (migrations 0014 et 0015), l'API du devoir libre, la fermeture à l'échéance, la prolongation, la correction en trois champs, les écrans de création, du professeur et de l'élève, la nature remontée au carnet, la porte de plan. **Deux manques connus**, qui ne ferment aucune porte mais se verront à l'usage : le bouton de dépôt de l'élève n'est pas encore câblé sur l'écran du devoir (la chaîne existe, la commande manque), et la liste des remises n'affiche ni le nom de l'élève ni le lien vers sa copie.
 - **Lot D décidé et posé** : `EMBEDDABLE_HOSTS`, `resolveEmbedRendering`, le `frame-src` aligné et un test qui compare les deux listes. Le composant qui rend la carte-lien ou le cadre suivra avec le lot C, son premier porteur.
-- **Lot F ouvert le 3 septembre 2026**, après une visite du site compte par compte : le lot A a fermé les routes, il n'a pas assaini les écrans. Un rôle se voit encore proposer des commandes que l'API refuse. **Passe STAFF livrée** ; TUTOR, ADMIN et élève restent à visiter. Voir § Lot F.
+- **Lot F ouvert le 3 septembre 2026**, après une visite du site compte par compte : le lot A a fermé les routes, il n'a pas assaini les écrans. Un rôle se voit encore proposer des commandes que l'API refuse. **Passe STAFF livrée, puis corrigée le soir même** sur les cohortes — voir § F.1 corrigé. TUTOR, ADMIN et élève restent à visiter. Voir § Lot F.
 - **Lot C non commencé, et c'est délibéré.** Il s'appuie sur `cohort.niveau` et `class_teacher`, que les lots 4 et 4bis de la scolarité n'ont pas encore livrés. Écrire ses écrans maintenant reviendrait à bâtir sur des tables inexistantes ; l'arbitrage 10 le disait déjà.
 - **Aucun des deux lots n'a été éprouvé dans l'application avec des sessions réelles.** Les constructions passent, 213 tests passent, le déploiement est sain — ce qui ne remplace pas un professeur qui crée un devoir et un élève qui le rend.
 - Se lit après `README.md` de ce dossier (le cadrage et les décisions) et après `prd/scolarite/README.md` § **Le cadrage**. Ce document ne rediscute aucune décision : il les exécute.
@@ -478,7 +478,8 @@ Plan à part. Le socle existe (`lesson_resource`, `exam_paper_resource`) ; il s'
 | Médias | visible | cachée : la médiathèque porte le matériel de l'équipe |
 | People (audience) | **cachée**, parce qu'elle répondait 403 depuis le 2 septembre | visible, et elle fonctionne |
 | Réglages → Organisation, Équipe, Page d'accueil, Authentification | visibles, et toutes servies par des routes `orgAdmin` | cachées hors ADMIN |
-| Cohortes, Communauté, Tableau de bord, Statistiques | visibles | inchangées — décidé le 3 septembre, ce sont ses classes et son établissement |
+| Cohortes | visible | **cachée** — voir la correction du 3 septembre au soir, ci-dessous |
+| Communauté, Tableau de bord, Statistiques | visibles | inchangées — c'est son établissement |
 
 **La décision de fond : deux droits, pas un.** Ouvrir l'audience au STAFF sans ouvrir les cours avec elle demandait de séparer ce que `orgTeamMemberMiddleware` tenait ensemble. Deux capacités neuves, dans le harnais du lot 1 de la scolarité :
 
@@ -502,6 +503,29 @@ La ligne qui les sépare est celle du métier : **la scolarité inscrit un élè
 
 **Ce qui manque encore au STAFF, et qui n'est pas un défaut d'écran** : l'emploi du temps et l'appel par séance — la vraie nouveauté de son métier. Ni schéma, ni API, ni écran. `apps/api/src/routes/course/attendance.ts` ne les couvre pas : c'est l'assiduité de la leçon, la commodité du LMS, montée sur `courseMemberMiddleware` et sans autorité. Ce sont les lots 5 et 6 de `prd/scolarite/classes-seances-assiduite.md`, et ils dépendent du lot 4.
 
+### F.1 corrigé — les cohortes ne sont pas ses classes
+
+**Le 3 septembre 2026 au soir**, une visite en compte STAFF a démenti la ligne « Cohortes : inchangée, ce sont ses classes ». Elle ne l'était pas :
+
+- `GET /cohort` est en `orgMember`, donc **la liste s'affichait** ;
+- `GET /cohort/:cohortId` est en `cohortMember` ∨ `orgAdmin`, donc **aucune cohorte ne s'ouvrait** — et comme le shell de cohorte avale ses erreurs, le refus se présentait en **spinner sans fin**, pas en refus ;
+- `POST /cohort` est en `orgTeamMember`, donc le bouton « Nouvelle cohorte », offert deux fois, **répondait 403**.
+
+**La correction proposée d'abord était fausse, et c'est elle qui vaut d'être écrite.** Ouvrir les cohortes au STAFF par une capacité (`COHORT_MANAGE` / `COHORT_REGISTRY`) a été commencé, puis défait. La raison : **une cohorte n'est pas une classe.** Une classe est une cohorte **qui porte un `niveau`** (`prd/scolarite/classes-seances-assiduite.md` § Le corollaire), et un centre a aussi des cohortes qui n'en sont pas — le produit s'en sert pour des groupes de certification. La capacité écrite aujourd'hui aurait donné au STAFF **toutes** les cohortes, y compris celles-là : le mauvais droit, et à moitié repris au lot 4.
+
+**La colonne qui distingue une classe d'un groupe n'existe pas encore.** Le droit du STAFF sur ses classes n'est donc pas écrivable, et le lot F n'ouvre aucune route. Retenu :
+
+| Entrée | Après |
+| --- | --- |
+| Cohortes | **cachée hors ADMIN/TUTOR**, comme Cours et Médias |
+| « Nouvelle cohorte » | absent hors ADMIN/TUTOR, y compris pour qui atteint l'URL |
+| Le détail d'une cohorte refusée | **dit qu'il est refusé** au lieu de tourner indéfiniment — un défaut qui touchait tout non-membre, pas seulement le STAFF |
+| People — la case à cocher | absente quand aucune action groupée n'est ouverte au rôle : l'affectation aux cours est la seule, et le STAFF ne l'a pas |
+
+**Ce que le lot 4 de la scolarité devra faire**, et qui ne se rediscutera pas ici : l'écran **Classes** (déjà prévu, « une vue de cohortes filtrée et renommée ») devient l'objet du STAFF, et son droit s'écrit sur **les cohortes avec un niveau** — jamais sur les cohortes en général. Ses cours (`cohort_course`), son fil d'annonces et ses objectifs restent à l'équipe ; l'inscription passe par la classe, et la classe porte ses cours.
+
+**L'égalité classe = cohorte a été réexaminée à cette occasion, et confirmée.** Une table `classe` séparée a été envisagée puis écartée pour les deux raisons déjà écrites au plan scolarité (§§ 87 et 108) : elle dupliquerait l'appartenance — `class_student` et `cohort_member` à tenir en accord par une synchronisation, exactement la « seconde appartenance à maintenir » que ce plan refuse — et le seul argument sérieux en sa faveur, `class_teacher` avec sa matière, n'en est pas un : le plan la modélise déjà en table à part, et une table `classe` ne ferait que déplacer sa clé étrangère.
+
 ### Point d'arrêt F.1
 
 Avec un compte STAFF, dans l'application déployée :
@@ -511,7 +535,9 @@ Avec un compte STAFF, dans l'application déployée :
 3. « Inviter » ouvre l'écran d'import **sans section « accès aux cours »**, avec la section « accès aux cohortes ».
 4. À l'API directement, avec la session du STAFF : `POST /organization/audience/import` avec un `courseIds` non vide doit répondre **403**.
 5. `/org/{slug}/settings/teams` atteint par l'URL ne montre aucun formulaire d'invitation.
-6. Avec un compte TUTOR : rien de son parcours n'a changé, People et l'affectation aux cours comprises.
+6. Sur People, **aucune case à cocher** : la sélection n'ouvrait aucune commande.
+7. `/org/{slug}/cohorts` atteint par l'URL montre la liste **sans bouton de création**, et l'URL d'une cohorte affiche un **refus explicite**, pas un chargement perpétuel.
+8. Avec un compte TUTOR : rien de son parcours n'a changé — People, l'affectation aux cours, les cohortes et leur création comprises.
 
 ### F.2 et suivants — à faire
 

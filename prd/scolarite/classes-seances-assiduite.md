@@ -314,6 +314,17 @@ L'écran Trimestres est le plus petit du lot et il se livre en premier : sans lu
 
 L'écran Classes porte le **niveau** de chaque classe : une colonne `niveau` sur `cohort`, nullable (les cohortes existantes n'en ont pas et n'ont pas à en inventer un), choisie dans la liste close des neuf niveaux. La filière s'affiche en dérivé, et **reste vide pour une classe de PCSI** — l'écran doit le montrer comme une indétermination normale, pas comme un champ à remplir. Voir « Le corollaire » ci-dessus.
 
+**Le droit du STAFF s'écrit ici, et sur `niveau` — pas sur la cohorte.** Constaté le 3 septembre 2026 en visitant le dashboard avec un compte STAFF : la scolarité voyait la liste des cohortes, n'en ouvrait aucune, et se voyait offrir un bouton de création qui répondait 403 (`prd/espace-de-cours/plan-execution.md` § F.1 corrigé). La réparation immédiate a été de **cacher Cohortes au STAFF**, comme Cours et Médias, parce que la capacité qui l'aurait ouverte lui aurait donné **toutes** les cohortes de l'organisation — y compris celles qui ne sont pas des classes.
+
+Ce lot est donc ce qui rend ce droit écrivable, et il doit le livrer avec l'écran :
+
+- la capacité du STAFF porte sur les cohortes **où `niveau` est renseigné**, jamais sur `cohort` en général ;
+- elle couvre **ouvrir une classe, la lire, et composer sa liste d'élèves** — c'est le métier de la scolarité ;
+- elle ne couvre **pas** : supprimer une classe (destructeur, même raison qu'à `DELETE /organization/audience/:memberId`), désigner qui l'enseigne (c'est `class_teacher`, lot 4bis), rattacher un cours à la classe (c'est `COURSE_ENROLL`, l'équipe), ni son fil d'actualité et ses objectifs, qui sont pédagogiques ;
+- **conséquence à ne pas manquer** : sans `niveau`, l'écran Classes est vide pour tout le monde. La migration ne remplit rien (les cohortes existantes n'ont pas de niveau à inventer), donc le lot doit livrer **le moyen d'en poser un** sur une cohorte existante, sans quoi la scolarité n'a aucune classe le jour de la livraison.
+
+**L'égalité classe = cohorte a été réexaminée le 3 septembre 2026 et confirmée.** L'objection était sérieuse : une cohorte existe pour porter des cours, et le STAFF n'a rien sur un cours. Elle ne tient pas — l'inscription passe par la classe et la classe porte ses cours, ce qui est l'indirection voulue. Une table `classe` séparée reste écartée pour les deux raisons des §§ « La décision de fond » et « la cohorte dynamique » : elle dupliquerait l'appartenance (`class_student` et `cohort_member` à synchroniser), et `class_teacher` — le seul argument sérieux en sa faveur — est **déjà** une table à part, qu'une table `classe` ne ferait que rebrancher.
+
 ### 4.6 Les grilles de coefficients
 
 Deux tables, dans le domaine `assessment`.
