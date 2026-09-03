@@ -41,7 +41,10 @@ export type CourseContent = {
 const CONTENT_TYPE_PRIORITY: Record<ContentType, number> = {
   [ContentType.Section]: -1,
   [ContentType.Lesson]: 0,
-  [ContentType.Exercise]: 1
+  [ContentType.Exercise]: 1,
+  // A devoir libre is stored as an exercise and sorts with them: position
+  // decides, and the type only breaks ties.
+  [ContentType.Homework]: 1
 };
 
 function sortContentItems(items: CourseContentItem[]): CourseContentItem[] {
