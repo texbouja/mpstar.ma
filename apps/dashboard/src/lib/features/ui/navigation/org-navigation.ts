@@ -17,6 +17,7 @@ import {
 import type { AccountOrg } from '$features/app/types';
 import BotIcon from '@lucide/svelte/icons/bot';
 import CalculatorIcon from '@lucide/svelte/icons/calculator';
+import CalendarRangeIcon from '@lucide/svelte/icons/calendar-range';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import type { Component } from 'svelte';
@@ -233,9 +234,9 @@ export const baseNavConfig: NavItemConfig[] = [
     // assessment title, which only the page load knows.
     supportsDynamicSegment: true,
     nestedRoutes: [{ path: 'moyennes', titleKey: 'org_navigation.averages' }],
-    // Everything under /scolarite except the averages, which is a sibling entry
-    // of its own below.
-    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes)(/.*)?$'
+    // Everything under /scolarite except the averages and the terms, which are
+    // sibling entries of their own below.
+    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres)(/.*)?$'
   },
   {
     group: 'scolarite',
@@ -244,6 +245,14 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: CalculatorIcon,
     requiresScolarite: true,
     matchPattern: '^/org/[^/]+/scolarite/moyennes/?$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.academic_terms',
+    path: '/scolarite/trimestres',
+    icon: CalendarRangeIcon,
+    requiresScolarite: true,
+    matchPattern: '^/org/[^/]+/scolarite/trimestres/?$'
   },
   {
     group: 'people',

@@ -51,3 +51,24 @@ export interface AssessmentMutationFailure {
   field?: string;
   message?: string;
 }
+
+/**
+ * Academic terms — the periods a bulletin is drawn on. The list route answers
+ * with the terms *and* the current one, because the fact "which period contains
+ * today" is computed once by the service and never re-derived per page.
+ */
+export type ListAcademicTermsRequest = typeof classroomio.assessment.terms.$get;
+export type ListAcademicTermsSuccess = Extract<InferResponseType<ListAcademicTermsRequest>, { success: true }>;
+export type AcademicTermList = ListAcademicTermsSuccess['data'];
+export type AcademicTermItem = AcademicTermList['terms'][number];
+
+export type CreateAcademicTermRequest = typeof classroomio.assessment.terms.$post;
+export type UpdateAcademicTermRequest = (typeof classroomio.assessment.terms)[':termId']['$put'];
+export type DeleteAcademicTermRequest = (typeof classroomio.assessment.terms)[':termId']['$delete'];
+
+/** One editable line of the terms table. Dates stay strings — they are `YYYY-MM-DD` end to end. */
+export interface AcademicTermDraft {
+  name: string;
+  startsOn: string;
+  endsOn: string;
+}

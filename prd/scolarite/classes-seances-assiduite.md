@@ -253,7 +253,7 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 
 Le lot le plus ingrat et le plus rentable : il ne crée presque aucun écran neuf, et sans lui les deux suivants n'ont pas d'unité à laquelle se rattacher.
 
-### 4.0 Le trimestre — la première étape du lot
+### 4.0 Le trimestre — **livré le 3 septembre 2026**
 
 **Le geste.** En septembre, la scolarité découpe l'année : trois périodes, deux dates chacune. Elle n'y revient plus, sauf pour corriger une date de fin.
 
@@ -266,6 +266,14 @@ Le lot le plus ingrat et le plus rentable : il ne crée presque aucun écran neu
 **Le test.** Trois périodes contiguës passent ; une quatrième qui recouvre la deuxième, même d'un seul jour, échoue ; une période dont la fin précède le début est refusée en validation. Et la fonction « trimestre courant » rend `null` — pas une exception, pas la première période — quand aucune ne contient la date du jour.
 
 **Pourquoi en premier.** C'est le plus petit écran du lot, et tout le reste s'y adosse : la page des moyennes, le récapitulatif d'assiduité et l'API du bulletin s'ouvrent tous sur une période. Livré en dernier, il obligerait à réécrire trois lectures déjà faites.
+
+**Livré** (migration `0016`, table `academic_term`, quatre routes sous `/assessment/terms`, l'écran *Scolarité → Trimestres*, treize tests). Trois choses valent d'être relues :
+
+- **Le chevauchement est refusé des deux côtés, et le message vient du client.** Le service refuse en 409 et nomme la période en conflit ; l'écran refait le même calcul avant d'envoyer, parce qu'il tient déjà la liste — le serveur ne tient que la règle. C'est ce qui permet de nommer le conflit sous le champ plutôt que dans une alerte après coup.
+- **Les deux dates voyagent ensemble, même à la mise à jour.** `ZUpdateAcademicTerm` exige `startsOn` et `endsOn` alors que `name` reste optionnel : une règle d'ordre ne se vérifie pas contre une valeur que la charge utile ne porte pas, et un `partial` aurait poussé le contrôle dans le service.
+- **`currentTermId` voyage avec la liste**, dans la même charge utile. Le fait est calculé une fois par le service ; aucune page ne refait « quelle période contient aujourd'hui ».
+
+**Ce qui n'est pas fait, et qui n'est pas un oubli** : aucune lecture n'est encore bornée par un trimestre. Le sélecteur de la page des moyennes viendra au §4.4 — la table et le fait « trimestre courant » existent pour qu'il puisse l'être, l'invariant 12 n'est pas encore tenu.
 
 ### 4.1 La table `subject`
 
