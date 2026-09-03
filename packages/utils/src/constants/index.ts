@@ -6,6 +6,7 @@ export * from './content';
 export * from './course-type';
 export * from './domains';
 export * from './embeds';
+export * from './embeddable-hosts';
 export * from './error-codes';
 export * from './locale';
 export * from './b64-envelope';

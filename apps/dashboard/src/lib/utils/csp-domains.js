@@ -36,6 +36,9 @@ const saasDefaults = {
     'https://noembed.com',
     'https://www.googleapis.com'
   ],
+  // Must stay in step with EMBEDDABLE_HOSTS (@cio/utils/constants): a host that
+  // is allowed to be framed but missing here renders a blank rectangle, with no
+  // error anywhere. That silence is the whole difficulty of embedding.
   frameSrc: [
     'https://www.youtube.com',
     'https://youtube.com',
@@ -43,7 +46,13 @@ const saasDefaults = {
     'https://www.google.com',
     'https://google.com',
     'https://drive.google.com',
-    'https://docs.google.com'
+    'https://docs.google.com',
+    'https://player.vimeo.com',
+    'https://vimeo.com',
+    'https://www.desmos.com',
+    'https://desmos.com',
+    'https://www.geogebra.org',
+    'https://geogebra.org'
   ],
   fontSrc: ['https://fonts.gstatic.com', 'https://cdn.plyr.io'],
   mediaSrc: ['https:']
