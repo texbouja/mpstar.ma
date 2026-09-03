@@ -189,6 +189,12 @@ export const baseNavConfig: NavItemConfig[] = [
     titleKey: 'org_navigation.cohorts',
     path: '/cohorts',
     icon: GoalIcon,
+    // A cohort exists to carry courses, which the access matrix closes to the
+    // scolarité in both directions: it could list them and open none. Its own
+    // object is the *class* — a cohort bearing a `niveau` — and the column that
+    // tells the two apart arrives with scolarité lot 4, together with the
+    // Classes screen. Until then there is nothing here to offer it.
+    requiresOrgTeamMember: true,
     matchPattern: '^/org/[^/]+/cohorts(/.*)?$'
   },
   {

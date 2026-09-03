@@ -4934,6 +4934,14 @@
     "empty_title": "No cohorts yet",
     "empty_description": "Create your first certification or compliance cohort.",
     "no_matching_cohorts": "No cohorts match your filters.",
+    "loading": {
+      "title": "Loading cohort…",
+      "description": "Please wait while we load your cohort data."
+    },
+    "refused": {
+      "title": "This cohort is not open to you",
+      "description": "You need to be a member of this cohort, or an administrator of the organization, to open it."
+    },
     "status": {
       "active": "Active",
       "inactive": "Inactive",

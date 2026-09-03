@@ -4929,6 +4929,14 @@
     "course_removed": "Cours supprimé",
     "empty_title": "Aucun cohorte pour l'instant",
     "empty_description": "Créez votre première cohorte de certification ou de conformité.",
+    "loading": {
+      "title": "Chargement de la cohorte…",
+      "description": "Veuillez patienter pendant le chargement des données de la cohorte."
+    },
+    "refused": {
+      "title": "Cette cohorte ne vous est pas ouverte",
+      "description": "Il faut être membre de cette cohorte, ou administrateur de l'organisation, pour l'ouvrir."
+    },
     "settings": {
       "general": "Général",
       "name_label": "Nom",

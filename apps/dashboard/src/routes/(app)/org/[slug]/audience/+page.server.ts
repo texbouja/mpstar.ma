@@ -36,10 +36,10 @@ export const load = async ({ parent, cookies, url, params }) => {
     )
   ]);
 
-  // The audience is team-member-only (ADMIN, TUTOR). A STAFF who reaches the
-  // URL is sent back to the org home instead of being shown an empty roster,
-  // which reads as "no students" rather than "not for you". The org home then
-  // forwards them to the section they do hold.
+  // The audience is capability-gated (AUDIENCE_MANAGE: ADMIN, TUTOR, STAFF).
+  // Anyone else who reaches the URL is sent back to the org home instead of
+  // being shown an empty roster, which reads as "no students" rather than
+  // "not for you". The org home then forwards them to the section they hold.
   if (!audienceResult.ok && (audienceResult.status === 401 || audienceResult.status === 403)) {
     throw redirect(302, `/org/${params.slug}`);
   }

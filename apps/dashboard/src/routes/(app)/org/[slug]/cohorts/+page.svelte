@@ -16,6 +16,7 @@
     type CohortSortOrder
   } from '$features/cohort/utils/constants';
   import CohortFilterPopover from '$features/cohort/components/cohort-filter-popover.svelte';
+  import { isOrgTeamMember } from '$lib/utils/store/org';
   import { SvelteSet } from 'svelte/reactivity';
 
   let { data } = $props();
@@ -105,12 +106,16 @@
         {$t('cohorts.description') || 'Give a group of people access to multiple courses, like a class'}
       </Page.Subtitle>
     </Page.HeaderContent>
-    <Page.Action>
-      <Button onclick={() => (showCreateModal = true)}>
-        <Plus size={16} />
-        {$t('cohorts.create') || 'New Cohort'}
-      </Button>
-    </Page.Action>
+    <!-- POST /cohort is a team-member route; anyone else reaching this URL
+         reads the list without being offered a command that answers 403. -->
+    {#if $isOrgTeamMember}
+      <Page.Action>
+        <Button onclick={() => (showCreateModal = true)}>
+          <Plus size={16} />
+          {$t('cohorts.create') || 'New Cohort'}
+        </Button>
+      </Page.Action>
+    {/if}
   </Page.Header>
   <Page.Body>
     {#snippet child()}
@@ -121,10 +126,12 @@
           icon={GoalIcon}
           variant="page"
         >
-          <Button onclick={() => (showCreateModal = true)}>
-            <Plus size={16} />
-            {$t('cohorts.create') || 'New Cohort'}
-          </Button>
+          {#if $isOrgTeamMember}
+            <Button onclick={() => (showCreateModal = true)}>
+              <Plus size={16} />
+              {$t('cohorts.create') || 'New Cohort'}
+            </Button>
+          {/if}
         </Empty>
       {:else}
         <CohortsPage

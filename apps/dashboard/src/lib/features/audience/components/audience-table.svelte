@@ -27,6 +27,12 @@
      * route. Without it the name is plain text, not a link that redirects away.
      */
     canViewMemberDetail: boolean;
+    /**
+     * Whether a selection leads anywhere. Assigning courses is the only bulk
+     * action, so a role without it was offered checkboxes and then no command —
+     * a selection that does nothing reads as a broken screen, not as a limit.
+     */
+    canSelectRows: boolean;
     onResendInvite: (email: string) => void;
     onRevokeInvite: (email: string) => void;
     onDeleteRow: (row: OrganizationAudienceMember) => void;
@@ -44,6 +50,7 @@
     deletingMemberId,
     canDeleteMembers,
     canViewMemberDetail,
+    canSelectRows,
     onResendInvite,
     onRevokeInvite,
     onDeleteRow
@@ -62,14 +69,16 @@
   <Table.Root>
     <Table.Header>
       <Table.Row>
-        <Table.Head class="w-10">
-          <Checkbox
-            checked={allPageSelected}
-            indeterminate={somePageSelected}
-            onCheckedChange={onToggleSelectAll}
-            aria-label={$t('audience.select_all')}
-          />
-        </Table.Head>
+        {#if canSelectRows}
+          <Table.Head class="w-10">
+            <Checkbox
+              checked={allPageSelected}
+              indeterminate={somePageSelected}
+              onCheckedChange={onToggleSelectAll}
+              aria-label={$t('audience.select_all')}
+            />
+          </Table.Head>
+        {/if}
         {#each headers as header (header)}
           <Table.Head>{header.value}</Table.Head>
         {/each}
@@ -84,6 +93,7 @@
           {row}
           memberDetailHref={memberHref(row)}
           selected={isRowSelected(String(row.id))}
+          selectable={canSelectRows}
           onToggleSelect={() => onToggleRow(String(row.id))}
           {inviteActionEmail}
           {deletingMemberId}

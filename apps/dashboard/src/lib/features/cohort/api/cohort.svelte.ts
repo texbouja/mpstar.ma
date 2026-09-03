@@ -23,6 +23,12 @@ class CohortApi extends BaseApiWithErrors {
   newsfeed = $state<CohortNewsfeed | null>(null);
   isCohortShellLoading = $state(false);
   currentCohortId = $state<string | null>(null);
+  /**
+   * True when the cohort itself came back refused. The shell load swallows its
+   * errors, so without this flag a caller who may not read the cohort waits on
+   * a spinner that never resolves — the refusal reads as a hang.
+   */
+  isCohortRefused = $state(false);
 
   loadedCohortId = $state<string | null>(null);
   loadedMembersCohortId = $state<string | null>(null);
@@ -56,12 +62,16 @@ class CohortApi extends BaseApiWithErrors {
         this.cohort = data.data;
         this.loadedCohortId = cohortId;
       },
+      onError: () => {
+        this.isCohortRefused = true;
+      },
       logContext: 'getCohort'
     });
   }
 
   resetCohortShell(cohortId?: string) {
     this.currentCohortId = cohortId ?? null;
+    this.isCohortRefused = false;
     this.cohort = null;
     this.members = [];
     this.courses = [];

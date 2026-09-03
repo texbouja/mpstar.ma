@@ -3,10 +3,12 @@
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { Empty } from '@cio/ui/custom/empty';
   import { Spinner } from '@cio/ui/base/spinner';
+  import LockIcon from '@lucide/svelte/icons/lock';
   import { CohortSidebar } from '$features/cohort/components/sidebar';
   import CohortHeader from '$features/cohort/components/cohort-header.svelte';
   import { cohortApi } from '$features/cohort/api';
   import { profile } from '$lib/utils/store/user';
+  import { t } from '$lib/utils/functions/translations';
 
   interface Props {
     children?: import('svelte').Snippet;
@@ -43,11 +45,21 @@
   >
     <CohortHeader />
 
-    {#if !isCohortReady}
+    {#if cohortApi.isCohortRefused}
       <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center">
         <Empty
-          title="Loading cohort..."
-          description="Please wait while we load your cohort data."
+          title={$t('cohorts.refused.title')}
+          description={$t('cohorts.refused.description')}
+          icon={LockIcon}
+          iconClass="h-8 w-8"
+          variant="page"
+        />
+      </div>
+    {:else if !isCohortReady}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center">
+        <Empty
+          title={$t('cohorts.loading.title')}
+          description={$t('cohorts.loading.description')}
           icon={Spinner}
           iconClass="h-8 w-8"
           variant="page"

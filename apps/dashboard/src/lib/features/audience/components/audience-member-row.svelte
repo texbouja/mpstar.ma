@@ -18,6 +18,8 @@
     row: OrganizationAudienceMember;
     memberDetailHref: string | null;
     selected: boolean;
+    /** False when no bulk action is open to this role — the column then goes with it. */
+    selectable: boolean;
     onToggleSelect: () => void;
     inviteActionEmail: string | null;
     deletingMemberId: string | null;
@@ -31,6 +33,7 @@
     row,
     memberDetailHref,
     selected,
+    selectable,
     onToggleSelect,
     inviteActionEmail,
     deletingMemberId,
@@ -48,9 +51,11 @@
 </script>
 
 <Table.Row>
-  <Table.Cell class="w-10">
-    <Checkbox disabled={!row.profileId} checked={selected} onCheckedChange={onToggleSelect} />
-  </Table.Cell>
+  {#if selectable}
+    <Table.Cell class="w-10">
+      <Checkbox disabled={!row.profileId} checked={selected} onCheckedChange={onToggleSelect} />
+    </Table.Cell>
+  {/if}
   <Table.Cell>
     {#if memberDetailHref}
       <a href={memberDetailHref} class="ui:text-primary flex items-center gap-2 hover:underline">

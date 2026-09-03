@@ -238,6 +238,7 @@
       {deletingMemberId}
       canDeleteMembers={$isOrgAdmin === true}
       canViewMemberDetail={$isOrgTeamMember === true}
+      canSelectRows={$canEnrollInCourses}
       onResendInvite={handleResendInvite}
       onRevokeInvite={handleRevokeInvite}
       onDeleteRow={openDeleteConfirmation}
