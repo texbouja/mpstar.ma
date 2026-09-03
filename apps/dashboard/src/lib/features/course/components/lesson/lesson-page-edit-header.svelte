@@ -7,7 +7,7 @@
   import { InputField } from '@cio/ui/custom/input-field';
   import * as Page from '@cio/ui/base/page';
   import MODES from '$lib/utils/constants/mode';
-  import { isOrgStudent } from '$lib/utils/store/app';
+  import { courseApi } from '$features/course/api';
   import { t } from '$lib/utils/functions/translations';
   import { RoleBasedSecurity } from '$features/ui';
   import DeleteLessonConfirmation from '$features/course/components/lesson/delete-lesson-confirmation.svelte';
@@ -52,7 +52,7 @@
 
 <div class="flex w-full items-center justify-between gap-2">
   <div class="min-w-0 flex-1 space-y-2">
-    {#if mode === MODES.edit && !$isOrgStudent}
+    {#if mode === MODES.edit && courseApi.viewer.canEdit}
       <RoleBasedSecurity allowedRoles={[1, 2]}>
         <InputField
           className="max-w-xl"
@@ -77,7 +77,7 @@
     {/if}
   </div>
 
-  {#if mode === MODES.edit && !$isOrgStudent}
+  {#if mode === MODES.edit && courseApi.viewer.canEdit}
     <RoleBasedSecurity allowedRoles={[1, 2]}>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <IconButton onclick={onToggleLock} aria-label={lockLabel} title={lockLabel}>

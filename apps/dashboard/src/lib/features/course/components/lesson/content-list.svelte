@@ -45,6 +45,9 @@
   const profileId = $derived($profile?.id || '');
   const contentData = $derived(getCourseContent(courseApi.course));
   const isStudentView = $derived($isOrgStudent === true);
+  // Edit commands follow what the API says this viewer may write on this course,
+  // not their organization role: an admin reads every course and edits none.
+  const canEdit = $derived(courseApi.viewer.canEdit);
   const isLiveCourse = $derived(courseApi.course?.type === 'LIVE_CLASS');
   const isSelfPacedCourse = $derived(isSelfPacedLikeCourse(courseApi.course?.type));
   const metaChipClass =
@@ -448,7 +451,7 @@
           {/if}
         {/if}
 
-        {#if !isStudentView}
+        {#if canEdit}
           <ContentActions
             isEditing={isEditingItem}
             disabled={actionDisabled}

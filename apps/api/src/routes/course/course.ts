@@ -40,7 +40,7 @@ import { complianceRouter } from '@api/routes/course/compliance';
 import { contentRouter } from '@api/routes/course/content';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-team-member-or-automation-key';
-import { COURSE_GATE } from '@cio/utils/constants';
+import { COURSE_GATE, courseGateAllows } from '@cio/utils/constants';
 import { courseGate } from '@api/middlewares/course-gate';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
@@ -258,7 +258,7 @@ export const courseRouter = new Hono()
    */
   .get(
     '/:courseId',
-    courseMemberMiddleware,
+    courseGate(COURSE_GATE.READ),
     zValidator('param', ZCourseGetParam),
     zValidator('query', ZCourseGetQuery),
     async (c) => {
@@ -268,10 +268,21 @@ export const courseRouter = new Hono()
         const user = c.get('user')!;
         const course = await getCourse(slug ? undefined : courseId, slug, user.id);
 
+        // What this viewer may do here, so the dashboard shows the commands it
+        // can actually call. An organization admin reads every course but edits
+        // none, and a role alone cannot say that — only the relation to this
+        // course can.
+        const access = c.get('courseAccess');
+        const viewer = {
+          canEdit: access ? courseGateAllows(COURSE_GATE.WRITE, access) : false,
+          canAdminister: access ? courseGateAllows(COURSE_GATE.ADMINISTER, access) : false
+        };
+
         return c.json(
           {
             success: true,
-            data: course
+            data: course,
+            viewer
           },
           200
         );

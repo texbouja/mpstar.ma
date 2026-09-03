@@ -52,6 +52,12 @@ interface UpdateCourseOptions {
  */
 export class CourseApi extends BaseApiWithErrors {
   course = $state<Course | null>(null);
+  /**
+   * What this viewer may do on the loaded course, as the API resolved it.
+   * An organization admin reads every course and edits none, so an edit
+   * affordance is shown on this flag — never on "is not a student".
+   */
+  viewer = $state<{ canEdit: boolean; canAdminister: boolean }>({ canEdit: false, canAdminister: false });
   courseAnalytics = $state<CourseAnalytics | null>(null);
   group = $state<GroupStore>({
     id: '',
@@ -213,9 +219,9 @@ export class CourseApi extends BaseApiWithErrors {
         }),
       logContext: 'fetching course',
       onSuccess: (response) => {
-        console.log('response', response.data);
         if (response.data) {
           this.course = response.data;
+          this.viewer = response.viewer ?? { canEdit: false, canAdminister: false };
           this.success = true;
           this.errors = {};
         }
