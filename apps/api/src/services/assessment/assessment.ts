@@ -1,6 +1,7 @@
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
 import {
   type AssessmentCohortRow,
+  type CohortStudentRow,
   type AssessmentResultWithStudent,
   createAssessment,
   deleteAssessment,
@@ -234,7 +235,7 @@ export async function listAssessmentRosterService(
   assessmentId: string,
   organizationId: string,
   viewer: LedgerViewer
-): Promise<{ profileId: string; studentName: string }[]> {
+): Promise<CohortStudentRow[]> {
   await requireVisibleAssessment(assessmentId, organizationId, viewer);
 
   const cohorts = await listCohortsForAssessments([assessmentId]);

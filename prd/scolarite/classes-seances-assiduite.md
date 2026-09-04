@@ -326,7 +326,13 @@ Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, f
 
 Sur un DS commun, la grille peut donc porter plusieurs centaines de lignes. Elle doit se **filtrer par classe** pour la saisie, sans que ce filtre ne change l'épreuve ni son harmonisation.
 
-*(Révisé le 4 septembre 2026 : le motif écrit ici — « un professeur reporte les copies qu'il a corrigées, pas les 300 du niveau » — est caduc, la saisie appartient au service. Le filtre reste, avec deux motifs qui valent au moins autant : le service saisit un paquet de copies à la fois, et le professeur lit ses classes et non le niveau. Sous anonymat le paquet ne suit ni les classes ni les salles, et c'est le lot 8 qui donne alors le bon axe de saisie — le code. À faire quand même : la saisie par classe est le cas du schéma 1, qui reste le plus courant.)*
+*(Révisé le 4 septembre 2026 : le motif écrit ici — « un professeur reporte les copies qu'il a corrigées, pas les 300 du niveau » — est caduc, la saisie appartient au service. Le filtre reste, avec deux motifs qui valent au moins autant : le service saisit un paquet de copies à la fois, et le professeur lit ses classes et non le niveau. Sous anonymat le paquet ne suit ni les classes ni les salles, et c'est le lot 8 qui donne alors le bon axe de saisie — le code.)*
+
+**Livré le 4 septembre 2026.** Le sélecteur n'apparaît qu'au-delà d'une classe visée — une grille d'une seule classe n'a rien à filtrer — et affiche « n élèves sur N » pour que personne ne croie la grille tronquée. Trois choses à ne pas défaire :
+
+- **Le filtre cache, il n'enlève pas.** `rows` reste entier ; seul le rendu est filtré. Une note saisie sous MPSI 1 part bien à l'enregistrement après un passage sur MPSI 2, et l'harmonisation — qui porte sur l'épreuve entière — ignore ce que le correcteur regarde.
+- **Le trombinoscope porte les classes de chacun.** `listStudentsInCohorts` rend `cohortIds` par élève au lieu d'un `selectDistinct` sur le seul profil : un élève assis dans deux classes visées apparaît sous chacune, et reste **une seule ligne** — la grille tient une note par copie, pas une par classe.
+- **Un élève d'aucune classe visée** — ajouté à la main, ou noté avant que les classes ne soient nommées — n'appartient à aucun filtre et n'apparaît que sans filtre. L'écarter de toutes les vues aurait caché une note que plus personne ne retrouve.
 
 ### 4.4 Les moyennes — deux lectures, pas une
 

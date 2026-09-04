@@ -5280,7 +5280,11 @@
       "invalid_marks": "A mark must be between 0 and {total}: {names}",
       "nothing_to_save": "Enter at least one mark or comment first.",
       "mark_out_of": "Mark / {total}",
-      "read_only": "A teacher reads this paper; the school office enters the marks."
+      "read_only": "A teacher reads this paper; the school office enters the marks.",
+      "class_filter": "Class",
+      "all_classes": "All classes",
+      "shown_count": "{shown} of {total} students",
+      "empty_class": "No student of this class on this paper."
     },
     "averages": {
       "heading": "Averages",

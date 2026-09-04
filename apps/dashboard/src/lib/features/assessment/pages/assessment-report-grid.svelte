@@ -2,6 +2,7 @@
   import { Button } from '@cio/ui/base/button';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Input } from '@cio/ui/base/input';
+  import * as Select from '@cio/ui/base/select';
   import * as Table from '@cio/ui/base/table';
   import { Empty } from '@cio/ui/custom/empty';
 
@@ -13,6 +14,7 @@
   import {
     dirtyReportRows,
     rosterUnavailableLabelKey,
+    rowsInCohort,
     toReportGridRows,
     toReportPayload
   } from '$features/assessment/utils/assessment-utils';
@@ -26,11 +28,14 @@
     /** The paper's real total. Marks are entered on this scale, not on 20. */
     pointsTotal: number;
     /**
-     * The students of the classes this paper targets. The grid opens on their
-     * union rather than on the whole organization; adding someone from outside
-     * stays possible through the roster picker.
+     * The students of the classes this paper targets, each carrying the targeted
+     * classes he sits in. The grid opens on their union rather than on the whole
+     * organization; adding someone from outside stays possible through the
+     * roster picker.
      */
-    cohortStudents: { profileId: string; studentName: string }[];
+    cohortStudents: { profileId: string; studentName: string; cohortIds: string[] }[];
+    /** The classes this paper targets — what the entry filter offers. */
+    cohorts: { cohortId: string; name: string }[];
     /**
      * Whether this reader may write a mark — `assessment:result:write`, held by
      * ADMIN and STAFF only since 4 September 2026. A teacher reads his classes
@@ -45,9 +50,17 @@
     initialResults,
     pointsTotal,
     cohortStudents,
+    cohorts,
     canReport,
     hasUnsavedChanges = $bindable(false)
   }: Props = $props();
+
+  /** No class picked. A grid of one class needs no filter, and shows none. */
+  const ALL_CLASSES = '';
+  let cohortFilter = $state(ALL_CLASSES);
+
+  const cohortIdsByProfile = $derived(new Map(cohortStudents.map((student) => [student.profileId, student.cohortIds])));
+  const filterLabel = $derived(cohorts.find((cohort) => cohort.cohortId === cohortFilter)?.name ?? '');
 
   let rows = $state<ReportGridRow[]>([]);
   /** What the grid held when it was last loaded or saved — a separate copy, never the same objects as `rows`. */
@@ -92,6 +105,14 @@
   });
 
   const dirtyRows = $derived(dirtyReportRows(rows, savedRows));
+
+  /**
+   * What the grid shows. A filter hides lines, it never drops them: the marks
+   * typed under one class are still saved after switching to another, and the
+   * paper's harmonisation — which is computed over the whole class set — is
+   * untouched by what the marker happens to be looking at.
+   */
+  const visibleRows = $derived(rowsInCohort(rows, cohortIdsByProfile, cohortFilter || null));
 
   $effect(() => {
     hasUnsavedChanges = dirtyRows.length > 0;
@@ -144,18 +165,46 @@
 </script>
 
 <div class="space-y-4">
-  {#if canReport}
-    <div class="flex justify-end">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- A DS commun carries several hundred lines; the marker holds one pile at
+         a time. The filter is offered only when there is something to choose. -->
+    {#if cohorts.length > 1}
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-medium">{$t('scolarite.report.class_filter')}</span>
+        <Select.Root type="single" bind:value={cohortFilter}>
+          <Select.Trigger class="w-56">
+            {filterLabel || $t('scolarite.report.all_classes')}
+          </Select.Trigger>
+          <Select.Content>
+            <Select.Item value={ALL_CLASSES}>{$t('scolarite.report.all_classes')}</Select.Item>
+            {#each cohorts as cohort (cohort.cohortId)}
+              <Select.Item value={cohort.cohortId}>{cohort.name}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Root>
+        <span class="ui:text-muted-foreground text-sm">
+          {$t('scolarite.report.shown_count', { shown: visibleRows.length, total: rows.length })}
+        </span>
+      </div>
+    {:else}
+      <span></span>
+    {/if}
+
+    {#if canReport}
       <Button variant="secondary" onclick={openRoster}>
         <UsersRoundIcon size={16} />
         {$t('scolarite.report.add_students')}
       </Button>
-    </div>
-  {:else}
-    <p class="ui:text-muted-foreground text-sm">{$t('scolarite.report.read_only')}</p>
-  {/if}
+    {:else}
+      <p class="ui:text-muted-foreground text-sm">{$t('scolarite.report.read_only')}</p>
+    {/if}
+  </div>
 
-  {#if rows.length === 0}
+  {#if rows.length > 0 && visibleRows.length === 0}
+    <!-- The paper has lines, this class has none: say which of the two is empty
+         rather than showing the same page as an unstaffed paper. -->
+    <p class="ui:text-muted-foreground text-sm">{$t('scolarite.report.empty_class')}</p>
+  {:else if rows.length === 0}
     <Empty
       title={$t('scolarite.report.empty_title')}
       description={$t('scolarite.report.empty_description')}
@@ -179,7 +228,7 @@
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {#each rows as row (row.profileId)}
+          {#each visibleRows as row (row.profileId)}
             <Table.Row>
               <Table.Cell class="font-medium">{row.studentName}</Table.Cell>
               <Table.Cell>

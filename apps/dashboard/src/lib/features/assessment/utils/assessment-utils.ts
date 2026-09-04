@@ -59,6 +59,29 @@ export function toReportGridRows(results: AssessmentResultItem[]): ReportGridRow
 }
 
 /**
+ * The lines of the grid that belong to one class.
+ *
+ * Hiding, never dropping: the caller keeps the whole grid in hand, so a mark
+ * typed under MPSI 1 is still saved after switching the filter to MPSI 2. The
+ * filter is a way of reading a pile of copies, and changes neither the paper nor
+ * its harmonisation.
+ *
+ * A line whose student sits in **no** targeted class — someone added by hand, or
+ * a mark reported before the classes were named — belongs to no filter and shows
+ * only when none is applied. Dropping him from every view would hide a mark
+ * nobody could then find.
+ */
+export function rowsInCohort(
+  rows: ReportGridRow[],
+  cohortIdsByProfile: Map<string, string[]>,
+  cohortId: string | null
+): ReportGridRow[] {
+  if (!cohortId) return rows;
+
+  return rows.filter((row) => (cohortIdsByProfile.get(row.profileId) ?? []).includes(cohortId));
+}
+
+/**
  * The lines whose mark or comment differs from what was last loaded or saved; a
  * line absent from `saved` is new, therefore dirty.
  *

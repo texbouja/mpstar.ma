@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dirtyReportRows, numericFieldText, toReportPayload } from './assessment-utils';
+import { dirtyReportRows, numericFieldText, rowsInCohort, toReportPayload } from './assessment-utils';
 import type { ReportGridRow } from './types';
 
 /**
@@ -62,5 +62,30 @@ describe('dirtyReportRows', () => {
     const current = [buildRow({ valueText: 15 })];
 
     expect(dirtyReportRows(current, saved)).toHaveLength(1);
+  });
+});
+
+describe('rowsInCohort', () => {
+  const amina = buildRow({ profileId: 'amina', studentName: 'Amina' });
+  const zoe = buildRow({ profileId: 'zoe', studentName: 'Zoé' });
+  const guest = buildRow({ profileId: 'guest', studentName: 'Invité' });
+  const rows = [amina, zoe, guest];
+  const membership = new Map([
+    ['amina', ['mpsi-1']],
+    ['zoe', ['mpsi-1', 'mpsi-2']]
+  ]);
+
+  it('keeps the whole grid when no class is picked', () => {
+    expect(rowsInCohort(rows, membership, null)).toHaveLength(3);
+  });
+
+  it('shows a student sitting in two targeted classes under each of them', () => {
+    expect(rowsInCohort(rows, membership, 'mpsi-1').map((row) => row.profileId)).toEqual(['amina', 'zoe']);
+    expect(rowsInCohort(rows, membership, 'mpsi-2').map((row) => row.profileId)).toEqual(['zoe']);
+  });
+
+  it('leaves a student of no targeted class out of every filter, never out of the grid', () => {
+    expect(rowsInCohort(rows, membership, 'mpsi-1')).not.toContain(guest);
+    expect(rowsInCohort(rows, membership, null)).toContain(guest);
   });
 });

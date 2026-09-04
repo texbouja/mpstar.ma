@@ -177,31 +177,61 @@ export async function listProfileIdsInCohorts(cohortIds: string[]): Promise<stri
   }
 }
 
-/** One student of a class, as the report grid lists them. */
+/**
+ * One student of a class, as the report grid lists them.
+ *
+ * `cohortIds` carries **every** targeted class this student sits in, not one:
+ * on a DS commun a pupil can belong to two of them, and the grid's class filter
+ * must show him under each. One line per student all the same — the grid holds
+ * one mark per copy, not one per class.
+ */
 export interface CohortStudentRow {
   profileId: string;
   studentName: string;
+  cohortIds: string[];
 }
 
 /**
- * The distinct students of these classes, named.
+ * The students of these classes, named, one line each.
  *
- * Distinct because a DS commun targets several classes and a student could
- * otherwise appear twice; ordered by name because that is how a marker reads a
- * pile of copies.
+ * Ordered by name because that is how a marker reads a pile of copies. The
+ * duplicate a student sitting in two targeted classes would produce is folded
+ * here rather than in SQL: what the caller wants is a roster, and the classes he
+ * belongs to travel with him.
  */
 export async function listStudentsInCohorts(cohortIds: string[]): Promise<CohortStudentRow[]> {
   if (cohortIds.length === 0) return [];
 
   try {
     const rows = await db
-      .selectDistinct({ profileId: schema.profile.id, studentName: schema.profile.fullname })
+      .select({
+        profileId: schema.profile.id,
+        studentName: schema.profile.fullname,
+        cohortId: schema.cohortMember.cohortId
+      })
       .from(schema.cohortMember)
       .innerJoin(schema.profile, eq(schema.profile.id, schema.cohortMember.profileId))
       .where(and(inArray(schema.cohortMember.cohortId, cohortIds), eq(schema.cohortMember.roleId, ROLE.STUDENT)))
       .orderBy(asc(schema.profile.fullname));
 
-    return rows.map((row) => ({ profileId: row.profileId, studentName: row.studentName ?? '' }));
+    const byProfile = new Map<string, CohortStudentRow>();
+
+    for (const row of rows) {
+      const known = byProfile.get(row.profileId);
+
+      if (known) {
+        known.cohortIds.push(row.cohortId);
+        continue;
+      }
+
+      byProfile.set(row.profileId, {
+        profileId: row.profileId,
+        studentName: row.studentName ?? '',
+        cohortIds: [row.cohortId]
+      });
+    }
+
+    return [...byProfile.values()];
   } catch (error) {
     console.error('listStudentsInCohorts error:', error);
     throw new Error('Failed to list the students of the classes');

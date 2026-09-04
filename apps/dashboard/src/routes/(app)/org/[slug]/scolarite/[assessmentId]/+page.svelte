@@ -64,6 +64,7 @@
             initialResults={data.initialResults}
             pointsTotal={data.assessment.pointsTotal}
             cohortStudents={data.cohortStudents}
+            cohorts={data.assessment.cohorts}
             canReport={$canReportMarks}
           />
 

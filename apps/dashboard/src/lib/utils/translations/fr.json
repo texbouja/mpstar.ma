@@ -5280,7 +5280,11 @@
       "invalid_marks": "Une note doit être comprise entre 0 et {total} : {names}",
       "nothing_to_save": "Saisissez au moins une note ou une appréciation.",
       "mark_out_of": "Note / {total}",
-      "read_only": "Un professeur lit cette épreuve ; la scolarité saisit les notes."
+      "read_only": "Un professeur lit cette épreuve ; la scolarité saisit les notes.",
+      "class_filter": "Classe",
+      "all_classes": "Toutes les classes",
+      "shown_count": "{shown} élèves sur {total}",
+      "empty_class": "Aucun élève de cette classe sur cette épreuve."
     },
     "averages": {
       "heading": "Moyennes",
