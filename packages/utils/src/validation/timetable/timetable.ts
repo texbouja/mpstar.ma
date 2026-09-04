@@ -1,80 +1,126 @@
 import * as z from 'zod';
 
 /**
- * The timetable — concrete séances, and nothing that generates them.
+ * The timetable — a rule that generates, and the séances it produced.
  *
- * Model A of the plan (prd/scolarite/classes-seances-assiduite.md § 5.1): the
- * timetable **is** the set of séances. There is no recurrence rule here, and no
- * schema should grow one by accident: a weekly rule costs little, its exceptions
- * — bank holidays, A/B weeks, a colleague standing in — cost every week.
+ * **Everything here is wall-clock text.** A séance is « lundi 8 h », not an
+ * instant: the offset in force that day belongs to the reader's clock, not to
+ * the stored value (prd/scolarite/classes-seances-assiduite.md § 5.2). No field
+ * of this module carries a `Z`, an offset, or anything a timezone database
+ * would have to resolve at write time.
  */
 
-/** A séance opens a class, for one subject, in one room, between two instants. */
+/** `YYYY-MM-DD` — a day in the school's own timezone. */
+export const ZLocalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A day is written YYYY-MM-DD');
+/** `YYYY-MM-DDTHH:MM` — a wall-clock moment, with no offset by design. */
+export const ZLocalDateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'A wall-clock moment is written YYYY-MM-DDTHH:MM');
+/** `HH:MM` — a wall-clock time of day. */
+export const ZLocalTime = z.string().regex(/^\d{2}:\d{2}$/, 'A time is written HH:MM');
+
+/**
+ * The recurrence rule body of RFC 5545, without `DTSTART`.
+ *
+ * `FREQ` is required and checked here rather than defaulted downstream: a rule
+ * whose frequency cannot be read must be refused at the door, never turned into
+ * « every week » by a fallback — that would fill a timetable with séances
+ * nobody asked for.
+ */
+export const ZRrule = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((value) => /(^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/i.test(value), {
+    message: 'A rule must name a readable FREQ'
+  });
+
+const seanceShape = {
+  cohortId: z.string().uuid(),
+  subjectId: z.string().uuid(),
+  /** Null on purpose: a slot is often laid down before anyone is put in front of it. */
+  teacherProfileId: z.string().uuid().nullable().default(null),
+  /** Free text while rooms are not a resource — a table of rooms is a separate job. */
+  room: z.string().trim().max(120).nullable().default(null)
+};
+
 export const ZCreateSeance = z
   .object({
-    cohortId: z.string().uuid(),
-    subjectId: z.string().uuid(),
-    /** Null on purpose: a slot is often laid down before anyone is put in front of it. */
-    teacherProfileId: z.string().uuid().nullable().default(null),
-    /** Free text while rooms are not a resource — a table of rooms is a separate job. */
-    room: z.string().trim().max(120).nullable().default(null),
-    startsAt: z.string().datetime({ offset: true }),
-    endsAt: z.string().datetime({ offset: true })
+    ...seanceShape,
+    startsLocal: ZLocalDateTime,
+    endsLocal: ZLocalDateTime
   })
-  .refine((value) => value.startsAt < value.endsAt, {
+  .refine((value) => value.startsLocal < value.endsLocal, {
     message: 'A séance ends after it starts',
-    path: ['endsAt']
+    path: ['endsLocal']
   });
 export type TCreateSeance = z.infer<typeof ZCreateSeance>;
 
-/**
- * The two instants travel together, as the two dates of a term do: an order rule
- * cannot be checked against a value the payload does not carry.
- */
+/** The two moments travel together, as the two dates of a term do: an order rule cannot check a value the payload omits. */
 export const ZUpdateSeance = z
   .object({
     cohortId: z.string().uuid().optional(),
     subjectId: z.string().uuid().optional(),
     teacherProfileId: z.string().uuid().nullable().optional(),
     room: z.string().trim().max(120).nullable().optional(),
-    startsAt: z.string().datetime({ offset: true }),
-    endsAt: z.string().datetime({ offset: true })
+    startsLocal: ZLocalDateTime,
+    endsLocal: ZLocalDateTime
   })
-  .refine((value) => value.startsAt < value.endsAt, {
+  .refine((value) => value.startsLocal < value.endsLocal, {
     message: 'A séance ends after it starts',
-    path: ['endsAt']
+    path: ['endsLocal']
   });
 export type TUpdateSeance = z.infer<typeof ZUpdateSeance>;
 
 export const ZSeanceParam = z.object({ seanceId: z.string().uuid() });
 export type TSeanceParam = z.infer<typeof ZSeanceParam>;
 
-/** The window a timetable is read on, plus the axes it may be narrowed to. */
+export const ZSeanceRuleParam = z.object({ ruleId: z.string().uuid() });
+export type TSeanceRuleParam = z.infer<typeof ZSeanceRuleParam>;
+
+/** The window a timetable is read on, in wall-clock days, plus the axes it may be narrowed to. */
 export const ZTimetableQuery = z.object({
-  from: z.string().datetime({ offset: true }),
-  to: z.string().datetime({ offset: true }),
+  from: ZLocalDate,
+  to: ZLocalDate,
   cohortId: z.string().uuid().optional(),
   teacherProfileId: z.string().uuid().optional()
 });
 export type TTimetableQuery = z.infer<typeof ZTimetableQuery>;
 
 /**
- * « Dupliquer cette semaine sur la période » — the whole of the recurrence
- * story, and it is an action rather than a rule.
+ * A recurring slot — « le lundi 8 h–10 h, maths, MPSI 1, salle B12 ».
  *
- * It writes lines and says how many: what exists afterwards is séances, each of
- * which can be moved or cancelled on its own, with no exception to model.
+ * The rule carries the hours; the séances it produces carry the days. `rrule`
+ * says when it repeats and, through `UNTIL`, when it stops.
  */
-export const ZDuplicateWeek = z
+export const ZCreateSeanceRule = z
   .object({
-    cohortId: z.string().uuid(),
-    /** Any instant inside the week to copy; the service resolves it to the Monday. */
-    weekOf: z.string().datetime({ offset: true }),
-    /** The last day covered, inclusive. */
-    until: z.string().datetime({ offset: true })
+    ...seanceShape,
+    startsOn: ZLocalDate,
+    startsAtLocal: ZLocalTime,
+    endsAtLocal: ZLocalTime,
+    rrule: ZRrule
   })
-  .refine((value) => value.weekOf < value.until, {
-    message: 'The period ends after the week it repeats',
-    path: ['until']
+  .refine((value) => value.startsAtLocal < value.endsAtLocal, {
+    message: 'A séance ends after it starts',
+    path: ['endsAtLocal']
   });
-export type TDuplicateWeek = z.infer<typeof ZDuplicateWeek>;
+export type TCreateSeanceRule = z.infer<typeof ZCreateSeanceRule>;
+
+export const ZUpdateSeanceRule = ZCreateSeanceRule;
+export type TUpdateSeanceRule = z.infer<typeof ZUpdateSeanceRule>;
+
+/**
+ * What a change to a generated occurrence applies to.
+ *
+ * The only interface question recurrence adds, and it must never be guessed:
+ * `this` touches the line alone and detaches it from its rule; `series` rewrites
+ * the rule — deleting means `UNTIL` set to the day before, in the norm's terms.
+ */
+export const ZSeanceScope = z.object({ scope: z.enum(['this', 'series']).default('this') });
+export type TSeanceScope = z.infer<typeof ZSeanceScope>;
+
+/** An occurrence-level exception: the day a rule must skip. */
+export const ZSkipOccurrence = z.object({ date: ZLocalDate });
+export type TSkipOccurrence = z.infer<typeof ZSkipOccurrence>;

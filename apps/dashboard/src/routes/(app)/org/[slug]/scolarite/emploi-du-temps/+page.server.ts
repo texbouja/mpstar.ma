@@ -7,14 +7,26 @@ import { redirect } from '@sveltejs/kit';
 type ListTeachingTeamRequest = (typeof classroomio.cohort.classes)['teaching-team']['$get'];
 type ListTeachingTeamSuccess = Extract<InferResponseType<ListTeachingTeamRequest>, { success: true }>;
 
-/** The Monday 00:00 UTC of the current week — the window the page opens on. */
-function currentWeekWindow() {
+/**
+ * The wall-clock window the page opens on: the current week, plus a fortnight
+ * ahead so paging forward does not blink.
+ *
+ * Days are built by arithmetic on `YYYY-MM-DD`, never through an instant — the
+ * same reason the server stores wall clock (§ 5.2).
+ */
+function openingWindow() {
   const now = new Date();
-  const daysSinceMonday = (now.getUTCDay() + 6) % 7;
-  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday));
-  const nextMonday = new Date(monday.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const asDay = (day: Date) => `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 
-  return { from: monday.toISOString(), to: nextMonday.toISOString() };
+  const monday = new Date(now);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const from = new Date(monday);
+  from.setDate(from.getDate() - 7);
+  const to = new Date(monday);
+  to.setDate(to.getDate() + 21);
+
+  return { from: asDay(from), to: asDay(to) };
 }
 
 export const load = async ({ parent, cookies, params }) => {
@@ -25,7 +37,7 @@ export const load = async ({ parent, cookies, params }) => {
   }
 
   const headers = getApiHeaders(cookies, orgId);
-  const window = currentWeekWindow();
+  const window = openingWindow();
 
   // The teaching team is only offered to whoever may write, and the route says
   // so with a 403 — read as "no picker" rather than as a failure.

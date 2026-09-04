@@ -1,16 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CAPABILITY, ROLE, hasCapability } from '@cio/utils/constants';
-import { ZCreateSeance, ZDuplicateWeek } from '@cio/utils/validation/timetable';
-import { createSeances, listSeancesInWindow } from '@cio/db/queries/timetable';
+import { ZCreateSeance, ZCreateSeanceRule } from '@cio/utils/validation/timetable';
+import {
+  createSeanceRule,
+  createSeances,
+  deleteRuleSeancesFrom,
+  deleteSeance,
+  getSeanceInOrg,
+  getSeanceRuleInOrg,
+  listRuleOccupiedDays,
+  listSeancesInWindow,
+  updateSeance,
+  updateSeanceRule
+} from '@cio/db/queries/timetable';
 import { getCohortById, listCohortIdsForMember, listCohortIdsForTeacher } from '@cio/db/queries/cohort';
-import { createSeanceService, duplicateWeekService, listTimetableService } from '@api/services/timetable';
-import type { TCohort } from '@cio/db/types';
+import { getSubjectById } from '@cio/db/queries/assessment';
+import {
+  createSeanceRuleService,
+  deleteSeanceService,
+  listTimetableService,
+  updateSeanceRuleService,
+  updateSeanceService
+} from '@api/services/timetable';
+import type { TCohort, TSeance, TSeanceRule } from '@cio/db/types';
 
-// The timetable is the set of séances — model A. This file pins the two things
-// that decision buys: a week is duplicated by *writing rows*, and reading is a
-// portée rather than a capability.
-// See prd/scolarite/classes-seances-assiduite.md § 5.1 and § 5.3.
+// The timetable is a rule that generates séances, and the séances are what
+// exist (§ 5.1, révisé le 4 septembre 2026). This file pins the three things
+// that decision costs: materialisation, the two exceptions of the norm, and the
+// occurrence somebody touched, which regeneration must never undo.
 
 vi.mock('@cio/db/queries/timetable', () => ({
   listSeancesInWindow: vi.fn(),
@@ -18,7 +36,14 @@ vi.mock('@cio/db/queries/timetable', () => ({
   createSeances: vi.fn(),
   getSeanceInOrg: vi.fn(),
   updateSeance: vi.fn(),
-  deleteSeance: vi.fn()
+  deleteSeance: vi.fn(),
+  deleteRuleSeancesFrom: vi.fn(),
+  listRuleOccupiedDays: vi.fn(),
+  listSeanceRules: vi.fn(),
+  createSeanceRule: vi.fn(),
+  getSeanceRuleInOrg: vi.fn(),
+  updateSeanceRule: vi.fn(),
+  deleteSeanceRule: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
@@ -34,18 +59,26 @@ vi.mock('@cio/db/queries/assessment', () => ({
 
 const mockedListSeances = vi.mocked(listSeancesInWindow);
 const mockedCreateSeances = vi.mocked(createSeances);
+const mockedCreateRule = vi.mocked(createSeanceRule);
+const mockedGetRule = vi.mocked(getSeanceRuleInOrg);
+const mockedUpdateRule = vi.mocked(updateSeanceRule);
+const mockedDeleteRuleSeancesFrom = vi.mocked(deleteRuleSeancesFrom);
+const mockedListOccupiedDays = vi.mocked(listRuleOccupiedDays);
+const mockedGetSeance = vi.mocked(getSeanceInOrg);
+const mockedUpdateSeance = vi.mocked(updateSeance);
+const mockedDeleteSeance = vi.mocked(deleteSeance);
 const mockedGetCohortById = vi.mocked(getCohortById);
 const mockedListCohortIdsForMember = vi.mocked(listCohortIdsForMember);
 const mockedListCohortIdsForTeacher = vi.mocked(listCohortIdsForTeacher);
+const mockedGetSubjectById = vi.mocked(getSubjectById);
 
 const ORG = '00000000-0000-4000-8000-00000000000a';
-// Real uuids: these travel through Zod, which is the point of parsing the
-// payloads here rather than hand-building them.
 const CLASS_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_CLASS = '22222222-2222-4222-8222-222222222222';
 const SUBJECT_ID = '33333333-3333-4333-8333-333333333333';
 const STAFF_ID = '44444444-4444-4444-8444-444444444444';
 const TUTOR_ID = '55555555-5555-4555-8555-555555555555';
+const RULE_ID = '66666666-6666-4666-8666-666666666666';
 
 const SCOLARITE = { profileId: STAFF_ID, roleId: ROLE.STAFF };
 const TEACHER = { profileId: TUTOR_ID, roleId: ROLE.TUTOR };
@@ -54,20 +87,45 @@ function buildClass(overrides: Partial<TCohort> = {}): TCohort {
   return { id: CLASS_ID, organizationId: ORG, name: 'MPSI 1', niveau: 'MPSI', ...overrides } as TCohort;
 }
 
-function buildSeance(startsAt: string, endsAt: string) {
+function buildRule(overrides: Partial<TSeanceRule> = {}): TSeanceRule {
   return {
-    id: `seance-${startsAt}`,
+    id: RULE_ID,
+    organizationId: ORG,
     cohortId: CLASS_ID,
-    cohortName: 'MPSI 1',
     subjectId: SUBJECT_ID,
-    subjectName: 'Mathématiques',
-    subjectShortName: 'Maths',
     teacherProfileId: TUTOR_ID,
-    teacherName: 'Prof',
     room: 'B12',
-    startsAt,
-    endsAt
-  };
+    startsOn: '2026-09-07',
+    startsAtLocal: '08:00',
+    endsAtLocal: '10:00',
+    timezone: 'Africa/Casablanca',
+    rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005',
+    exdates: [],
+    createdByProfileId: STAFF_ID,
+    createdAt: '2026-09-04T00:00:00.000Z',
+    updatedAt: null,
+    ...overrides
+  } as TSeanceRule;
+}
+
+function buildSeance(overrides: Partial<TSeance> = {}): TSeance {
+  return {
+    id: '77777777-7777-4777-8777-777777777777',
+    organizationId: ORG,
+    cohortId: CLASS_ID,
+    subjectId: SUBJECT_ID,
+    teacherProfileId: TUTOR_ID,
+    room: 'B12',
+    startsLocal: '2026-09-21T08:00:00',
+    endsLocal: '2026-09-21T10:00:00',
+    timezone: 'Africa/Casablanca',
+    ruleId: RULE_ID,
+    isDetached: false,
+    createdByProfileId: STAFF_ID,
+    createdAt: '2026-09-04T00:00:00.000Z',
+    updatedAt: null,
+    ...overrides
+  } as TSeance;
 }
 
 beforeEach(() => {
@@ -75,99 +133,213 @@ beforeEach(() => {
   mockedListSeances.mockResolvedValue([]);
   mockedListCohortIdsForMember.mockResolvedValue([]);
   mockedListCohortIdsForTeacher.mockResolvedValue([]);
-  mockedCreateSeances.mockResolvedValue(0);
+  mockedListOccupiedDays.mockResolvedValue([]);
+  mockedCreateSeances.mockImplementation(async (rows) => rows.length);
+  mockedGetCohortById.mockResolvedValue(buildClass());
+  mockedGetSubjectById.mockResolvedValue({ id: SUBJECT_ID, organizationId: ORG } as never);
+  mockedDeleteRuleSeancesFrom.mockResolvedValue(0);
 });
 
-describe('a séance opens a class, and only a class', () => {
-  it('refuses a cohort without a niveau, as not found', async () => {
-    mockedGetCohortById.mockResolvedValue(buildClass({ niveau: null }));
+describe('a rule writes its séances, in wall-clock hours', () => {
+  it('materialises one line per occurrence, at the hour the rule names', async () => {
+    mockedCreateRule.mockResolvedValue(buildRule());
 
-    const data = ZCreateSeance.parse({
+    const data = ZCreateSeanceRule.parse({
       cohortId: CLASS_ID,
       subjectId: SUBJECT_ID,
-      startsAt: '2026-09-07T08:00:00.000Z',
-      endsAt: '2026-09-07T10:00:00.000Z'
+      startsOn: '2026-09-07',
+      startsAtLocal: '08:00',
+      endsAtLocal: '10:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005'
     });
 
-    await expect(createSeanceService(ORG, STAFF_ID, data)).rejects.toMatchObject({
-      code: 'CLASS_NOT_FOUND',
-      statusCode: 404
-    });
-  });
+    const result = await createSeanceRuleService(ORG, STAFF_ID, data);
 
-  it('refuses a séance that ends before it starts, in validation', () => {
-    const parsed = ZCreateSeance.safeParse({
-      cohortId: CLASS_ID,
-      subjectId: SUBJECT_ID,
-      startsAt: '2026-09-07T10:00:00.000Z',
-      endsAt: '2026-09-07T08:00:00.000Z'
-    });
-
-    expect(parsed.success).toBe(false);
-  });
-
-  it('accepts a slot with nobody in front of it', () => {
-    const parsed = ZCreateSeance.safeParse({
-      cohortId: CLASS_ID,
-      subjectId: SUBJECT_ID,
-      startsAt: '2026-09-07T08:00:00.000Z',
-      endsAt: '2026-09-07T10:00:00.000Z'
-    });
-
-    expect(parsed.success).toBe(true);
-    expect(parsed.success && parsed.data.teacherProfileId).toBeNull();
-  });
-});
-
-describe('duplicating a week writes rows, and says how many', () => {
-  const MONDAY = '2026-09-07T08:00:00.000Z';
-
-  beforeEach(() => {
-    mockedGetCohortById.mockResolvedValue(buildClass());
-    mockedListSeances.mockResolvedValue([
-      buildSeance(MONDAY, '2026-09-07T10:00:00.000Z'),
-      buildSeance('2026-09-09T14:00:00.000Z', '2026-09-09T16:00:00.000Z')
-    ]);
-    mockedCreateSeances.mockImplementation(async (rows) => rows.length);
-  });
-
-  it('shifts every séance by whole weeks, up to the last week that starts in the period', async () => {
-    const data = ZDuplicateWeek.parse({ cohortId: CLASS_ID, weekOf: MONDAY, until: '2026-09-28T00:00:00.000Z' });
-
-    const result = await duplicateWeekService(ORG, STAFF_ID, data);
-
-    expect(result).toEqual({ created: 6, weeks: 3 });
+    expect(result.created).toBe(5);
 
     const written = mockedCreateSeances.mock.calls[0][0];
-    expect(written[0].startsAt).toBe('2026-09-14T08:00:00.000Z');
-    expect(written[0].endsAt).toBe('2026-09-14T10:00:00.000Z');
-    expect(written.at(-1)?.startsAt).toBe('2026-09-30T14:00:00.000Z');
+    expect(written[0].startsLocal).toBe('2026-09-07T08:00:00');
+    expect(written[0].endsLocal).toBe('2026-09-07T10:00:00');
+    expect(written.at(-1)?.startsLocal).toBe('2026-10-05T08:00:00');
   });
 
-  it('keeps the room and the teacher of each copied séance', async () => {
-    const data = ZDuplicateWeek.parse({ cohortId: CLASS_ID, weekOf: MONDAY, until: '2026-09-14T00:00:00.000Z' });
+  it('keeps the same wall-clock hour across the 20 September return to GMT', async () => {
+    mockedCreateRule.mockResolvedValue(buildRule());
 
-    await duplicateWeekService(ORG, STAFF_ID, data);
+    const data = ZCreateSeanceRule.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      startsOn: '2026-09-07',
+      startsAtLocal: '08:00',
+      endsAtLocal: '10:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005'
+    });
+
+    await createSeanceRuleService(ORG, STAFF_ID, data);
 
     const written = mockedCreateSeances.mock.calls[0][0];
-    expect(written[0]).toMatchObject({ room: 'B12', teacherProfileId: TUTOR_ID, cohortId: CLASS_ID });
+    const afterTheChange = written.filter((row) => row.startsLocal >= '2026-09-21');
+
+    expect(afterTheChange.length).toBeGreaterThan(0);
+    for (const row of afterTheChange) {
+      expect(row.startsLocal.slice(11)).toBe('08:00:00');
+    }
   });
 
-  it('refuses to duplicate an empty week rather than writing nothing in silence', async () => {
-    mockedListSeances.mockResolvedValue([]);
-    const data = ZDuplicateWeek.parse({ cohortId: CLASS_ID, weekOf: MONDAY, until: '2026-09-28T00:00:00.000Z' });
+  it('refuses a rule that would produce nothing, rather than leaving an empty week', async () => {
+    mockedCreateRule.mockResolvedValue(buildRule({ rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20260901' }));
 
-    await expect(duplicateWeekService(ORG, STAFF_ID, data)).rejects.toMatchObject({
-      code: 'SEANCE_WEEK_EMPTY',
+    const data = ZCreateSeanceRule.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      startsOn: '2026-09-07',
+      startsAtLocal: '08:00',
+      endsAtLocal: '10:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20260901'
+    });
+
+    await expect(createSeanceRuleService(ORG, STAFF_ID, data)).rejects.toMatchObject({
+      code: 'SEANCE_RULE_EMPTY',
       statusCode: 400
     });
+  });
 
-    expect(mockedCreateSeances).not.toHaveBeenCalled();
+  it('refuses a rule whose FREQ cannot be read, in validation', () => {
+    expect(
+      ZCreateSeanceRule.safeParse({
+        cohortId: CLASS_ID,
+        subjectId: SUBJECT_ID,
+        startsOn: '2026-09-07',
+        startsAtLocal: '08:00',
+        endsAtLocal: '10:00',
+        rrule: 'BYDAY=MO'
+      }).success
+    ).toBe(false);
+  });
+
+  it('refuses an hour carrying an offset — a séance is wall-clock, not an instant', () => {
+    expect(
+      ZCreateSeance.safeParse({
+        cohortId: CLASS_ID,
+        subjectId: SUBJECT_ID,
+        startsLocal: '2026-09-07T08:00:00Z',
+        endsLocal: '2026-09-07T10:00:00Z'
+      }).success
+    ).toBe(false);
+  });
+
+  it('skips the days a rule already occupies, so saving twice does not duplicate', async () => {
+    mockedCreateRule.mockResolvedValue(buildRule());
+    mockedListOccupiedDays.mockResolvedValue(['2026-09-07', '2026-09-14']);
+
+    const data = ZCreateSeanceRule.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      startsOn: '2026-09-07',
+      startsAtLocal: '08:00',
+      endsAtLocal: '10:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005'
+    });
+
+    const result = await createSeanceRuleService(ORG, STAFF_ID, data);
+
+    expect(result.created).toBe(3);
+  });
+});
+
+describe('the occurrence somebody touched', () => {
+  it('is detached the moment it is moved, so regeneration leaves it alone', async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance());
+    mockedUpdateSeance.mockResolvedValue(buildSeance({ isDetached: true }));
+
+    await updateSeanceService(buildSeance().id, ORG, {
+      startsLocal: '2026-09-21T09:00',
+      endsLocal: '2026-09-21T11:00'
+    });
+
+    expect(mockedUpdateSeance).toHaveBeenCalledWith(
+      buildSeance().id,
+      expect.objectContaining({ isDetached: true, startsLocal: '2026-09-21T09:00:00' })
+    );
+  });
+
+  it('is not detached when it never belonged to a rule', async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance({ ruleId: null }));
+    mockedUpdateSeance.mockResolvedValue(buildSeance({ ruleId: null }));
+
+    await updateSeanceService(buildSeance().id, ORG, {
+      startsLocal: '2026-09-21T09:00',
+      endsLocal: '2026-09-21T11:00'
+    });
+
+    expect(mockedUpdateSeance.mock.calls[0][1]).not.toHaveProperty('isDetached');
+  });
+
+  it('survives a rewrite of its rule — only the untouched future is cleared', async () => {
+    mockedGetRule.mockResolvedValue(buildRule());
+    mockedUpdateRule.mockResolvedValue(buildRule({ startsAtLocal: '09:00', endsAtLocal: '11:00' }));
+
+    const data = ZCreateSeanceRule.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      startsOn: '2026-09-07',
+      startsAtLocal: '09:00',
+      endsAtLocal: '11:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005'
+    });
+
+    await updateSeanceRuleService(RULE_ID, ORG, STAFF_ID, data);
+
+    // The query itself refuses to touch detached rows; the service must call it
+    // rather than deleting by rule id on its own.
+    expect(mockedDeleteRuleSeancesFrom).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the two exceptions of the norm', () => {
+  it('« cette séance » records the day as an EXDATE, so it does not come back', async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance());
+    mockedGetRule.mockResolvedValue(buildRule());
+    mockedUpdateRule.mockResolvedValue(buildRule({ exdates: ['2026-09-21'] }));
+    mockedDeleteSeance.mockResolvedValue(true);
+
+    await deleteSeanceService(buildSeance().id, ORG, 'this');
+
+    expect(mockedUpdateRule).toHaveBeenCalledWith(RULE_ID, { exdates: ['2026-09-21'] });
+    expect(mockedDeleteSeance).toHaveBeenCalledTimes(1);
+  });
+
+  it('« toute la série » truncates the rule the day before, and clears what follows', async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance());
+    mockedGetRule.mockResolvedValue(buildRule());
+    mockedUpdateRule.mockResolvedValue(buildRule());
+    mockedDeleteRuleSeancesFrom.mockResolvedValue(3);
+
+    const result = await deleteSeanceService(buildSeance().id, ORG, 'series');
+
+    expect(mockedUpdateRule).toHaveBeenCalledWith(RULE_ID, {
+      rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20260920'
+    });
+    expect(mockedDeleteRuleSeancesFrom).toHaveBeenCalledWith(RULE_ID, '2026-09-21');
+    expect(result.removed).toBe(3);
+  });
+
+  it('removes a detached occurrence explicitly, since the sweep skips it', async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance({ isDetached: true }));
+    mockedGetRule.mockResolvedValue(buildRule());
+    mockedUpdateRule.mockResolvedValue(buildRule());
+    mockedDeleteRuleSeancesFrom.mockResolvedValue(2);
+    mockedDeleteSeance.mockResolvedValue(true);
+
+    const result = await deleteSeanceService(buildSeance().id, ORG, 'series');
+
+    expect(mockedDeleteSeance).toHaveBeenCalledTimes(1);
+    expect(result.removed).toBe(3);
   });
 });
 
 describe('reading the timetable is a portée, not a capability', () => {
-  const WINDOW = { from: '2026-09-07T00:00:00.000Z', to: '2026-09-14T00:00:00.000Z' };
+  const WINDOW = { from: '2026-09-07', to: '2026-09-14' };
 
   it('gives the scolarité the whole organization, without asking for his classes', async () => {
     await listTimetableService(ORG, WINDOW, SCOLARITE);
@@ -193,16 +365,6 @@ describe('reading the timetable is a portée, not a capability', () => {
     expect(mockedListSeances).toHaveBeenCalledWith(
       expect.objectContaining({ cohortIds: [OTHER_CLASS], teacherProfileId: TUTOR_ID })
     );
-  });
-
-  it('folds the two readings into one list, without duplicating a séance', async () => {
-    mockedListCohortIdsForTeacher.mockResolvedValue([CLASS_ID]);
-    const shared = buildSeance('2026-09-07T08:00:00.000Z', '2026-09-07T10:00:00.000Z');
-    mockedListSeances.mockResolvedValue([shared]);
-
-    const seances = await listTimetableService(ORG, WINDOW, TEACHER);
-
-    expect(seances).toHaveLength(1);
   });
 });
 

@@ -4563,7 +4563,11 @@
       "updated": "Séance saved",
       "deleted": "Séance cancelled",
       "save_failed": "Could not save the séance",
-      "duplicate_failed": "Could not duplicate the week"
+      "series_deleted": "Séances cancelled",
+      "rule_created": "Recurring slot created",
+      "rule_updated": "Recurring slot saved",
+      "rule_deleted": "Recurring slot deleted",
+      "rule_empty": "This slot produces no séance in the year ahead"
     },
     "academic_term": {
       "created": "Term created",
@@ -5463,21 +5467,14 @@
   },
   "timetable": {
     "heading": "Timetable",
-    "subtitle": "The week as it is taught: one block per séance, laid down class by class.",
-    "week_of": "Week of {date}",
-    "previous_week": "Previous week",
-    "next_week": "Next week",
-    "this_week": "This week",
+    "subtitle": "The week as it is taught. A recurring slot writes its séances; each of them can then be moved or cancelled on its own.",
     "all_classes": "All classes",
     "only_mine": "My séances only",
-    "hour": "Hour",
     "no_teacher": "No teacher yet",
     "no_class": "No class yet — a timetable is laid down class by class.",
-    "off_grid": "Outside the grid",
     "actions": {
-      "create": "New séance",
-      "duplicate_week": "Duplicate this week",
-      "delete": "Cancel this séance"
+      "new_rule": "New recurring slot",
+      "cancel_seance": "Cancel this séance"
     },
     "form": {
       "create_title": "New séance",
@@ -5492,13 +5489,28 @@
       "teacher_help": "A slot can be laid down before anyone is put in front of it.",
       "room": "Room",
       "starts_at": "Starts",
-      "ends_at": "Ends"
+      "ends_at": "Ends",
+      "from_a_rule": "This slot comes from a recurring rule."
     },
-    "duplicate": {
-      "title": "Duplicate this week",
-      "description": "The week of {date} for {class} is written again on every following week.",
-      "until": "Until",
-      "help": "This writes séances. Each of them can then be moved or cancelled on its own — nothing is scheduled."
+    "cancel": {
+      "title": "Cancel this séance?",
+      "description_single": "This séance is removed from the timetable.",
+      "description_series": "This séance comes from a recurring slot. Cancel this one alone, or this one and every following.",
+      "this_one": "This séance",
+      "series": "This one and the following"
+    },
+    "rules": {
+      "heading": "Recurring slots",
+      "create_title": "New recurring slot",
+      "edit_title": "Edit this recurring slot",
+      "description": "A slot writes séances — « le lundi 8 h–10 h, jusqu'au 30 juin ». Each of them can then be moved or cancelled on its own.",
+      "days": "Days",
+      "starts_on": "From",
+      "until_field": "Until",
+      "until": "until {date}",
+      "every_n_weeks": "every {n} weeks",
+      "materialise_help": "Saving writes the séances of the year ahead. Editing a slot rewrites the séances to come, and leaves untouched those somebody has already moved.",
+      "help": "A séance moved by hand no longer follows its slot: editing the slot leaves it where it was put."
     }
   },
   "exam_papers": {

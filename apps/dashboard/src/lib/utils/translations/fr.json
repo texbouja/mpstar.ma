@@ -591,7 +591,11 @@
       "updated": "Séance enregistrée",
       "deleted": "Séance annulée",
       "save_failed": "Impossible d'enregistrer la séance",
-      "duplicate_failed": "Impossible de dupliquer la semaine"
+      "series_deleted": "Séances annulées",
+      "rule_created": "Créneau créé",
+      "rule_updated": "Créneau enregistré",
+      "rule_deleted": "Créneau supprimé",
+      "rule_empty": "Ce créneau ne produit aucune séance dans l'année à venir"
     },
     "academic_term": {
       "created": "Trimestre créé",
@@ -5463,21 +5467,14 @@
   },
   "timetable": {
     "heading": "Emploi du temps",
-    "subtitle": "La semaine telle qu'elle se fait : un bloc par séance, posée classe par classe.",
-    "week_of": "Semaine du {date}",
-    "previous_week": "Semaine précédente",
-    "next_week": "Semaine suivante",
-    "this_week": "Cette semaine",
+    "subtitle": "La semaine telle qu'elle se fait. Un créneau récurrent écrit ses séances ; chacune se déplace ou s'annule ensuite seule.",
     "all_classes": "Toutes les classes",
     "only_mine": "Mes séances seulement",
-    "hour": "Heure",
     "no_teacher": "Professeur non attribué",
     "no_class": "Aucune classe — un emploi du temps se pose classe par classe.",
-    "off_grid": "Hors de la grille",
     "actions": {
-      "create": "Nouvelle séance",
-      "duplicate_week": "Dupliquer cette semaine",
-      "delete": "Annuler cette séance"
+      "new_rule": "Nouveau créneau",
+      "cancel_seance": "Annuler cette séance"
     },
     "form": {
       "create_title": "Nouvelle séance",
@@ -5492,13 +5489,28 @@
       "teacher_help": "Un créneau peut être posé avant d'être attribué.",
       "room": "Salle",
       "starts_at": "Début",
-      "ends_at": "Fin"
+      "ends_at": "Fin",
+      "from_a_rule": "Cette séance vient d'un créneau récurrent."
     },
-    "duplicate": {
-      "title": "Dupliquer cette semaine",
-      "description": "La semaine du {date} pour {class} est réécrite sur chaque semaine suivante.",
-      "until": "Jusqu'au",
-      "help": "Cela écrit des séances. Chacune se déplace ou s'annule ensuite seule — rien n'est programmé."
+    "cancel": {
+      "title": "Annuler cette séance ?",
+      "description_single": "Cette séance est retirée de l'emploi du temps.",
+      "description_series": "Cette séance vient d'un créneau récurrent. Annuler celle-ci seule, ou celle-ci et toutes les suivantes.",
+      "this_one": "Cette séance",
+      "series": "Celle-ci et les suivantes"
+    },
+    "rules": {
+      "heading": "Créneaux récurrents",
+      "create_title": "Nouveau créneau",
+      "edit_title": "Modifier ce créneau",
+      "description": "Un créneau écrit des séances — « le lundi 8 h–10 h, jusqu'au 30 juin ». Chacune se déplace ou s'annule ensuite seule.",
+      "days": "Jours",
+      "starts_on": "À partir du",
+      "until_field": "Jusqu'au",
+      "until": "jusqu'au {date}",
+      "every_n_weeks": "toutes les {n} semaines",
+      "materialise_help": "Enregistrer écrit les séances de l'année à venir. Modifier un créneau réécrit les séances à venir et laisse en place celles que quelqu'un a déjà déplacées.",
+      "help": "Une séance déplacée à la main ne suit plus son créneau : modifier le créneau la laisse où elle a été mise."
     }
   },
   "exam_papers": {

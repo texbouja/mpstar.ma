@@ -176,6 +176,20 @@
       "when": 1788547034328,
       "tag": "0024_daily_killer_shrike",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1788555846662,
+      "tag": "0025_seance_wall_clock",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1788555867628,
+      "tag": "0026_seance_drop_instants",
+      "breakpoints": true
     }
   ]
 }

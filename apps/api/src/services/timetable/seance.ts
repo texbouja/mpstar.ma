@@ -1,13 +1,29 @@
-import type { TCreateSeance, TDuplicateWeek, TTimetableQuery, TUpdateSeance } from '@cio/utils/validation/timetable';
+import type {
+  TCreateSeance,
+  TCreateSeanceRule,
+  TSeanceScope,
+  TTimetableQuery,
+  TUpdateSeance,
+  TUpdateSeanceRule
+} from '@cio/utils/validation/timetable';
 import {
   type SeanceRow,
+  type SeanceRuleRow,
   createSeance,
+  createSeanceRule,
   createSeances,
+  deleteRuleSeancesFrom,
   deleteSeance,
+  deleteSeanceRule,
   getSeanceInOrg,
+  getSeanceRuleInOrg,
+  listRuleOccupiedDays,
+  listSeanceRules,
   listSeancesInWindow,
-  updateSeance
+  updateSeance,
+  updateSeanceRule
 } from '@cio/db/queries/timetable';
+import { expandRule, shiftDays, truncateRuleBefore } from '@cio/core/services/timetable/recurrence';
 import {
   getCohortById,
   listCohortIdsForMember,
@@ -16,17 +32,16 @@ import {
 } from '@cio/db/queries/cohort';
 import { getSubjectById } from '@cio/db/queries/assessment';
 import { CAPABILITY, hasCapability } from '@cio/utils/constants';
-import type { TSeance } from '@cio/db/types';
+import type { TSeance, TSeanceRule } from '@cio/db/types';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 /**
- * The timetable service. Composes the séance queries, applies the scolarité's
- * rules, and raises AppError.
+ * The timetable service. A rule generates séances; the séances are what exist.
  *
  * No conflict detection in this lot — neither a room booked twice nor a teacher
  * in two places. Saying « conflit » while rooms are free text would be a promise
- * of reliability the data cannot keep (§ 5.4).
+ * of reliability the data cannot keep (§ 5.5).
  */
 
 /** Who is reading the timetable, and therefore how much of it he sees. */
@@ -35,13 +50,15 @@ export interface TimetableViewer {
   roleId: number | undefined;
 }
 
-const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
-
 /**
- * A séance opens **a class** — a cohort bearing a niveau — and never a plain
- * grouping. The same rule as the class registry, and the same 404: a caller must
- * not learn that a cohort he may not touch exists.
+ * How far ahead a rule is written out.
+ *
+ * A rule with no `UNTIL` would otherwise generate forever. A school year is the
+ * unit that makes sense, and the horizon is re-extended whenever the rule is
+ * saved again — nothing here pretends to schedule a background job.
  */
+const HORIZON_DAYS = 400;
+
 async function requireClassInOrg(cohortId: string, organizationId: string) {
   const cohort = await getCohortById(cohortId);
 
@@ -62,17 +79,13 @@ async function requireSubjectInOrg(subjectId: string, organizationId: string) {
   return subject;
 }
 
-/**
- * Only the teaching team stands in front of a class. `null` is allowed and
- * frequent: a slot is often laid down before anyone is put on it.
- */
+/** Only the teaching team stands in front of a class; `null` is allowed, and frequent. */
 async function requireTeacherOnTeam(teacherProfileId: string | null | undefined, organizationId: string) {
   if (!teacherProfileId) return;
 
   const team = await listTeachingProfiles(organizationId);
-  const isOnTheTeam = team.some((member) => member.profileId === teacherProfileId);
 
-  if (!isOnTheTeam) {
+  if (!team.some((member) => member.profileId === teacherProfileId)) {
     throw new AppError(
       'This person is not on the teaching team',
       ErrorCodes.CLASS_TEACHER_NOT_IN_TEAM,
@@ -91,6 +104,20 @@ async function requireSeanceInOrg(seanceId: string, organizationId: string): Pro
   return seance;
 }
 
+async function requireRuleInOrg(ruleId: string, organizationId: string): Promise<TSeanceRule> {
+  const rule = await getSeanceRuleInOrg(ruleId, organizationId);
+  if (!rule) {
+    throw new AppError('Recurring slot not found', ErrorCodes.SEANCE_RULE_NOT_FOUND, 404);
+  }
+
+  return rule;
+}
+
+/** Today, as a wall-clock day. The only place the service asks what day it is. */
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /**
  * Reads a window of the timetable.
  *
@@ -105,9 +132,7 @@ export async function listTimetableService(
   query: TTimetableQuery,
   viewer: TimetableViewer
 ): Promise<SeanceRow[]> {
-  const readsEverything = hasCapability(viewer.roleId, CAPABILITY.TIMETABLE_WRITE);
-
-  if (readsEverything) {
+  if (hasCapability(viewer.roleId, CAPABILITY.TIMETABLE_WRITE)) {
     return listSeancesInWindow({
       organizationId,
       from: query.from,
@@ -127,8 +152,7 @@ export async function listTimetableService(
 
   // A class he neither holds nor belongs to is not refused, it is narrowed: he
   // is answered the hours **he** stands in front of there, and nothing else. A
-  // colleague standing in for one hour is exactly that case, and a 404 would
-  // both hide his own hour and tell him the class exists.
+  // 404 would both hide his own hour and tell him the class exists.
   if (askedFor && !visibleCohortIds.has(askedFor)) {
     return listSeancesInWindow({
       organizationId,
@@ -157,11 +181,9 @@ export async function listTimetableService(
   ]);
 
   const byId = new Map(ofHisClasses.map((seance) => [seance.id, seance]));
-  for (const seance of ofHisOwn) {
-    byId.set(seance.id, seance);
-  }
+  for (const seance of ofHisOwn) byId.set(seance.id, seance);
 
-  return [...byId.values()].sort((first, second) => first.startsAt.localeCompare(second.startsAt));
+  return [...byId.values()].sort((first, second) => first.startsLocal.localeCompare(second.startsLocal));
 }
 
 export async function createSeanceService(
@@ -179,8 +201,8 @@ export async function createSeanceService(
     subjectId: data.subjectId,
     teacherProfileId: data.teacherProfileId,
     room: data.room,
-    startsAt: data.startsAt,
-    endsAt: data.endsAt,
+    startsLocal: `${data.startsLocal}:00`,
+    endsLocal: `${data.endsLocal}:00`,
     createdByProfileId: profileId
   });
 
@@ -191,12 +213,19 @@ export async function createSeanceService(
   return created;
 }
 
+/**
+ * Moves, re-rooms or re-staffs one séance — and **detaches it from its rule**.
+ *
+ * Touching an occurrence is a decision about that day; regenerating the rule
+ * afterwards must not undo it. This is what `is_detached` buys, and it is set
+ * here rather than left to the caller.
+ */
 export async function updateSeanceService(
   seanceId: string,
   organizationId: string,
   data: TUpdateSeance
 ): Promise<TSeance> {
-  await requireSeanceInOrg(seanceId, organizationId);
+  const existing = await requireSeanceInOrg(seanceId, organizationId);
 
   if (data.cohortId !== undefined) await requireClassInOrg(data.cohortId, organizationId);
   if (data.subjectId !== undefined) await requireSubjectInOrg(data.subjectId, organizationId);
@@ -207,8 +236,9 @@ export async function updateSeanceService(
     ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {}),
     ...(data.teacherProfileId !== undefined ? { teacherProfileId: data.teacherProfileId } : {}),
     ...(data.room !== undefined ? { room: data.room } : {}),
-    startsAt: data.startsAt,
-    endsAt: data.endsAt
+    startsLocal: `${data.startsLocal}:00`,
+    endsLocal: `${data.endsLocal}:00`,
+    ...(existing.ruleId ? { isDetached: true } : {})
   });
 
   if (!updated) {
@@ -218,83 +248,185 @@ export async function updateSeanceService(
   return updated;
 }
 
-export async function deleteSeanceService(seanceId: string, organizationId: string): Promise<TSeance> {
+/**
+ * Cancels a séance, and — on `series` — everything the rule would produce after
+ * it.
+ *
+ * The two exceptions of the norm, and nothing else: `this` removes the line and
+ * records the day in the rule's `EXDATE`, so a later regeneration does not bring
+ * it back; `series` truncates the rule with `UNTIL` at the day before, then
+ * clears the occurrences that follow.
+ */
+export async function deleteSeanceService(
+  seanceId: string,
+  organizationId: string,
+  scope: TSeanceScope['scope']
+): Promise<{ removed: number }> {
   const seance = await requireSeanceInOrg(seanceId, organizationId);
+  const day = seance.startsLocal.slice(0, 10);
 
-  const removed = await deleteSeance(seanceId);
+  if (scope === 'series' && seance.ruleId) {
+    const rule = await requireRuleInOrg(seance.ruleId, organizationId);
+    await updateSeanceRule(rule.id, { rrule: truncateRuleBefore(rule.rrule, day) });
+    const removed = await deleteRuleSeancesFrom(rule.id, day);
+
+    // The occurrence the caller pointed at is itself part of the tail, unless a
+    // hand had detached it — in which case it is removed explicitly.
+    if (seance.isDetached) {
+      await deleteSeance(seance.id);
+
+      return { removed: removed + 1 };
+    }
+
+    return { removed };
+  }
+
+  if (seance.ruleId) {
+    const rule = await requireRuleInOrg(seance.ruleId, organizationId);
+    const exdates = [...new Set([...(rule.exdates ?? []), day])];
+    await updateSeanceRule(rule.id, { exdates });
+  }
+
+  const removed = await deleteSeance(seance.id);
   if (!removed) {
     throw new AppError('Failed to delete the séance', ErrorCodes.SEANCE_DELETE_FAILED, 500);
   }
 
-  return seance;
+  return { removed: 1 };
 }
 
-/** The Monday 00:00 UTC of the week an instant falls in. */
-function mondayOf(instant: string): Date {
-  const date = new Date(instant);
-  const day = date.getUTCDay();
-  const daysSinceMonday = (day + 6) % 7;
+// ── The rules ─────────────────────────────────────────────────────
 
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - daysSinceMonday));
+export async function listSeanceRulesService(organizationId: string, cohortId?: string): Promise<SeanceRuleRow[]> {
+  return listSeanceRules(organizationId, cohortId);
 }
 
 /**
- * « Dupliquer cette semaine sur la période » — the whole of the recurrence
- * story, and it is an action, not a rule.
+ * Writes out the occurrences of a rule from `fromDay`, skipping the days that
+ * already carry one.
  *
- * It reads the séances of one week for one class and writes copies shifted by
- * whole weeks, up to and including the last week that starts on or before
- * `until`. What exists afterwards is rows: each of them moves or is cancelled on
- * its own, and no exception has to be modelled (§ 5.1).
- *
- * Weeks are cut at Monday 00:00 **UTC**. The school sits in a single timezone
- * one hour off UTC, so no séance of a working day changes week; a school
- * straddling several would need the org's timezone here, and it does not exist
- * yet.
+ * Materialisation is what makes the appel possible: the rule is never consulted
+ * to read a timetable, only to produce the lines somebody will teach (§ 5.1).
  */
-export async function duplicateWeekService(
+async function materialise(rule: TSeanceRule, fromDay: string, profileId: string): Promise<number> {
+  const horizon = shiftDays(fromDay, HORIZON_DAYS);
+  const occupied = new Set(await listRuleOccupiedDays(rule.id, fromDay));
+
+  const occurrences = expandRule(
+    {
+      rrule: rule.rrule,
+      startsOn: rule.startsOn,
+      startsAtLocal: rule.startsAtLocal,
+      exdates: rule.exdates ?? []
+    },
+    fromDay,
+    horizon
+  ).filter((occurrence) => !occupied.has(occurrence.date));
+
+  return createSeances(
+    occurrences.map((occurrence) => ({
+      organizationId: rule.organizationId,
+      cohortId: rule.cohortId,
+      subjectId: rule.subjectId,
+      teacherProfileId: rule.teacherProfileId,
+      room: rule.room,
+      startsLocal: `${occurrence.date}T${rule.startsAtLocal}:00`,
+      endsLocal: `${occurrence.date}T${rule.endsAtLocal}:00`,
+      timezone: rule.timezone,
+      ruleId: rule.id,
+      createdByProfileId: profileId
+    }))
+  );
+}
+
+export async function createSeanceRuleService(
   organizationId: string,
   profileId: string,
-  data: TDuplicateWeek
-): Promise<{ created: number; weeks: number }> {
+  data: TCreateSeanceRule
+): Promise<{ rule: TSeanceRule; created: number }> {
   await requireClassInOrg(data.cohortId, organizationId);
+  await requireSubjectInOrg(data.subjectId, organizationId);
+  await requireTeacherOnTeam(data.teacherProfileId, organizationId);
 
-  const weekStart = mondayOf(data.weekOf);
-  const nextWeek = new Date(weekStart.getTime() + WEEK_IN_MS);
-
-  const source = await listSeancesInWindow({
+  const rule = await createSeanceRule({
     organizationId,
-    from: weekStart.toISOString(),
-    to: nextWeek.toISOString(),
-    cohortIds: [data.cohortId]
+    cohortId: data.cohortId,
+    subjectId: data.subjectId,
+    teacherProfileId: data.teacherProfileId,
+    room: data.room,
+    startsOn: data.startsOn,
+    startsAtLocal: data.startsAtLocal,
+    endsAtLocal: data.endsAtLocal,
+    rrule: data.rrule,
+    createdByProfileId: profileId
   });
 
-  if (source.length === 0) {
-    throw new AppError('This week holds no séance to duplicate', ErrorCodes.SEANCE_WEEK_EMPTY, 400, 'weekOf');
+  if (!rule) {
+    throw new AppError('Failed to create the recurring slot', ErrorCodes.SEANCE_RULE_CREATE_FAILED, 500);
   }
 
-  const lastCovered = new Date(data.until).getTime();
-  const rows = [];
+  const created = await materialise(rule, data.startsOn, profileId);
 
-  for (let week = 1; ; week += 1) {
-    const shift = week * WEEK_IN_MS;
-    if (weekStart.getTime() + shift > lastCovered) break;
-
-    for (const seance of source) {
-      rows.push({
-        organizationId,
-        cohortId: seance.cohortId,
-        subjectId: seance.subjectId,
-        teacherProfileId: seance.teacherProfileId,
-        room: seance.room,
-        startsAt: new Date(new Date(seance.startsAt).getTime() + shift).toISOString(),
-        endsAt: new Date(new Date(seance.endsAt).getTime() + shift).toISOString(),
-        createdByProfileId: profileId
-      });
-    }
+  // A rule that produces nothing is a rule nobody can see, and almost always a
+  // mistake in its days: said out loud rather than left as an empty week.
+  if (created === 0) {
+    throw new AppError('This rule produces no séance in the year ahead', ErrorCodes.SEANCE_RULE_EMPTY, 400, 'rrule');
   }
 
-  const created = await createSeances(rows);
+  return { rule, created };
+}
 
-  return { created, weeks: rows.length / source.length };
+/**
+ * Rewrites a rule, and its **future** occurrences.
+ *
+ * The past is left exactly as it was — a timetable is also a record of what was
+ * taught — and detached occurrences are left alone at any date, since somebody
+ * decided them one by one.
+ */
+export async function updateSeanceRuleService(
+  ruleId: string,
+  organizationId: string,
+  profileId: string,
+  data: TUpdateSeanceRule
+): Promise<{ rule: TSeanceRule; created: number; removed: number }> {
+  await requireRuleInOrg(ruleId, organizationId);
+  await requireClassInOrg(data.cohortId, organizationId);
+  await requireSubjectInOrg(data.subjectId, organizationId);
+  await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+
+  const updated = await updateSeanceRule(ruleId, {
+    cohortId: data.cohortId,
+    subjectId: data.subjectId,
+    teacherProfileId: data.teacherProfileId,
+    room: data.room,
+    startsOn: data.startsOn,
+    startsAtLocal: data.startsAtLocal,
+    endsAtLocal: data.endsAtLocal,
+    rrule: data.rrule
+  });
+
+  if (!updated) {
+    throw new AppError('Failed to update the recurring slot', ErrorCodes.SEANCE_RULE_UPDATE_FAILED, 500);
+  }
+
+  const from = today();
+  const removed = await deleteRuleSeancesFrom(ruleId, from);
+  const created = await materialise(updated, from, profileId);
+
+  return { rule: updated, created, removed };
+}
+
+/**
+ * Removes a rule, and its future occurrences with it.
+ *
+ * What was already taught stays: past séances keep their line, and their appel.
+ * Detached ones stay too, at any date — they are no longer the rule's business.
+ */
+export async function deleteSeanceRuleService(ruleId: string, organizationId: string): Promise<{ removed: number }> {
+  await requireRuleInOrg(ruleId, organizationId);
+
+  const removed = await deleteRuleSeancesFrom(ruleId, today());
+  await deleteSeanceRule(ruleId);
+
+  return { removed };
 }

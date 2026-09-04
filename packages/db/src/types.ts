@@ -335,6 +335,9 @@ export type TNewClassTeacher = typeof schema.classTeacher.$inferInsert;
 export type TSeance = typeof schema.seance.$inferSelect;
 export type TNewSeance = typeof schema.seance.$inferInsert;
 
+export type TSeanceRule = typeof schema.seanceRule.$inferSelect;
+export type TNewSeanceRule = typeof schema.seanceRule.$inferInsert;
+
 export type TCourseType = (typeof schema.courseType.enumValues)[number];
 
 export type TLocale = (typeof schema.locale.enumValues)[number];

@@ -1,27 +1,55 @@
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 
 /**
- * The timetable — concrete séances. Request types are inferred from the RPC
- * client, response types narrowed to the success arm; nothing is imported from
- * `@cio/db/queries`.
+ * The timetable — a rule that generates, and the séances it produced.
+ *
+ * Every hour here is **wall-clock text** (`YYYY-MM-DDTHH:MM`): no offset, no
+ * `Z`, nothing a timezone database has to resolve. « Lundi 8 h » is 8 o'clock on
+ * the corridor clock, and the return to GMT of 20 September 2026 must not move
+ * a single séance.
  */
 
 export type ListTimetableRequest = typeof classroomio.timetable.$get;
 export type ListTimetableSuccess = Extract<InferResponseType<ListTimetableRequest>, { success: true }>;
-/** One séance as a grid block shows it: its class, its subject, who stands in front, and where. */
+/** One séance as a calendar block shows it. */
 export type SeanceItem = ListTimetableSuccess['data'][number];
 
 export type CreateSeanceRequest = typeof classroomio.timetable.$post;
 export type UpdateSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$put'];
 export type DeleteSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$delete'];
-export type DuplicateWeekRequest = (typeof classroomio.timetable)['duplicate-week']['$post'];
 
-/** The séance form, as the dialog holds it: local datetime strings until it is sent. */
+export type ListSeanceRulesRequest = (typeof classroomio.timetable)['rules']['$get'];
+export type ListSeanceRulesSuccess = Extract<InferResponseType<ListSeanceRulesRequest>, { success: true }>;
+/** One recurring slot, as the list of rules shows it. */
+export type SeanceRuleItem = ListSeanceRulesSuccess['data'][number];
+
+export type CreateSeanceRuleRequest = (typeof classroomio.timetable)['rules']['$post'];
+export type UpdateSeanceRuleRequest = (typeof classroomio.timetable)['rules'][':ruleId']['$put'];
+export type DeleteSeanceRuleRequest = (typeof classroomio.timetable)['rules'][':ruleId']['$delete'];
+
+/** The séance form, as the dialog holds it — wall-clock text throughout. */
 export interface SeanceDraft {
   cohortId: string;
   subjectId: string;
   teacherProfileId: string;
   room: string;
-  startsAt: string;
-  endsAt: string;
+  startsLocal: string;
+  endsLocal: string;
+}
+
+/** The recurring-slot form: the same fields, plus when it repeats and when it stops. */
+export interface SeanceRuleDraft {
+  cohortId: string;
+  subjectId: string;
+  teacherProfileId: string;
+  room: string;
+  startsOn: string;
+  startsAtLocal: string;
+  endsAtLocal: string;
+  /** `MO`, `TU`, … — the days the slot falls on. */
+  byDay: string[];
+  /** Every week, every other week… */
+  interval: number;
+  /** `YYYY-MM-DD`, empty for « until further notice ». */
+  until: string;
 }

@@ -4319,13 +4319,87 @@ export const subject = pgTable(
 );
 
 /**
- * One séance — a class, a subject, a room, between two instants.
+ * A recurring slot — « le lundi 8 h–10 h, maths, MPSI 1, salle B12, jusqu'au
+ * 30 juin ».
  *
- * **The timetable is the set of séances, and nothing generates them** (model A,
- * prd/scolarite/classes-seances-assiduite.md § 5.1). There is no recurrence
- * rule and no `rrule` column: a weekly rule is cheap, its exceptions are not,
- * and a school produces exceptions every week. « Dupliquer la semaine » writes
- * lines, and each of them is then moved or cancelled on its own.
+ * **The rule generates, it does not govern** (prd/scolarite/classes-seances-assiduite.md
+ * § 5.1). What exists after materialisation is `seance` rows: each occurrence is
+ * moved, cancelled or re-roomed on its own line, and the rule is not consulted
+ * to read a timetable, to call a roll, or to justify an absence.
+ *
+ * **The hours are wall-clock, and the timezone is named beside them.** « Lundi
+ * 8 h » means 8 o'clock on the corridor clock, whatever offset is in force that
+ * day: Morocco returns to GMT on 20 September 2026 (décret n° 2.26.530) and the
+ * ICU bundled in our runtime does not know it. Storing an instant computed at
+ * write time would freeze a wrong hour for every occurrence after that date.
+ *
+ * `exdates` holds the days the rule skips — a holiday, an occurrence deleted by
+ * hand. `rrule` holds the RFC 5545 body without `DTSTART`; « this one and the
+ * following » is expressed by rewriting its `UNTIL`.
+ */
+export const seanceRule = pgTable(
+  'seance_rule',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    cohortId: uuid('cohort_id').notNull(),
+    subjectId: uuid('subject_id').notNull(),
+    teacherProfileId: uuid('teacher_profile_id'),
+    room: varchar({ length: 120 }),
+    /** The day the rule starts producing, and the wall-clock hours it produces. */
+    startsOn: date('starts_on').notNull(),
+    startsAtLocal: varchar('starts_at_local', { length: 5 }).notNull(),
+    endsAtLocal: varchar('ends_at_local', { length: 5 }).notNull(),
+    timezone: varchar({ length: 64 }).default('Africa/Casablanca').notNull(),
+    rrule: varchar({ length: 500 }).notNull(),
+    /** Days the rule skips, `YYYY-MM-DD` — the `EXDATE` of the norm. */
+    exdates: jsonb().$type<string[]>().default([]).notNull(),
+    createdByProfileId: uuid('created_by_profile_id')
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'seance_rule_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'seance_rule_cohort_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'seance_rule_subject_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.teacherProfileId],
+      foreignColumns: [profile.id],
+      name: 'seance_rule_teacher_profile_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.createdByProfileId],
+      foreignColumns: [profile.id],
+      name: 'seance_rule_created_by_profile_id_fkey'
+    }),
+    index('idx_seance_rule_organization_id').on(table.organizationId),
+    index('idx_seance_rule_cohort_id').on(table.cohortId)
+  ]
+);
+
+/**
+ * One séance — a class, a subject, a room, between two wall-clock times.
+ *
+ * **A séance is a row, always** — whether a hand laid it down or a
+ * `seance_rule` produced it (§ 5.1, révisé le 4 septembre 2026). The appel of
+ * lot 6, a justification, a stand-in and a colle's mark all point at this line;
+ * an occurrence computed at display time would have no identity for any of
+ * them. The rule generates, it does not govern.
  *
  * **`cohort_id` is singular here, and that is not a contradiction with
  * `assessment_cohort`.** A paper may target several classes; a séance holds
@@ -4354,8 +4428,25 @@ export const seance = pgTable(
     subjectId: uuid('subject_id').notNull(),
     teacherProfileId: uuid('teacher_profile_id'),
     room: varchar({ length: 120 }),
-    startsAt: timestamp('starts_at', { withTimezone: true, mode: 'string' }).notNull(),
-    endsAt: timestamp('ends_at', { withTimezone: true, mode: 'string' }).notNull(),
+    /**
+     * Wall-clock bounds, in `timezone`. **No instant is stored, and that is the
+     * decision** (§ 5.2): « lundi 8 h » is 8 o'clock on the corridor clock, and
+     * an instant computed at write time would freeze the offset in force that
+     * day — the one our runtime gets wrong for every date after 20 September
+     * 2026. Windows, ordering and the weekly grid all read this column.
+     */
+    startsLocal: timestamp('starts_local', { mode: 'string' }).notNull(),
+    endsLocal: timestamp('ends_local', { mode: 'string' }).notNull(),
+    timezone: varchar({ length: 64 }).default('Africa/Casablanca').notNull(),
+    /** The rule that produced this occurrence, `null` when it was laid down by hand. */
+    ruleId: uuid('rule_id'),
+    /**
+     * True once someone has moved, re-roomed or cancelled this occurrence.
+     * Regeneration rewrites only the future occurrences that are **not**
+     * detached; without this column, editing a rule would resurrect the séances
+     * somebody had deliberately removed.
+     */
+    isDetached: boolean('is_detached').default(false).notNull(),
     createdByProfileId: uuid('created_by_profile_id')
   },
   (table) => [
@@ -4364,6 +4455,11 @@ export const seance = pgTable(
       foreignColumns: [organization.id],
       name: 'seance_organization_id_fkey'
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ruleId],
+      foreignColumns: [seanceRule.id],
+      name: 'seance_rule_id_fkey'
+    }).onDelete('set null'),
     foreignKey({
       columns: [table.cohortId],
       foreignColumns: [cohort.id],
@@ -4386,7 +4482,8 @@ export const seance = pgTable(
     }),
     index('idx_seance_organization_id').on(table.organizationId),
     index('idx_seance_cohort_id').on(table.cohortId),
-    index('idx_seance_starts_at').on(table.startsAt)
+    index('idx_seance_rule_id').on(table.ruleId),
+    index('idx_seance_starts_local').on(table.startsLocal)
   ]
 );
 

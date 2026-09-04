@@ -1,5 +1,5 @@
 import type { TNewSeance, TSeance } from '@db/types';
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { db } from '@db/drizzle';
@@ -8,8 +8,9 @@ import { db } from '@db/drizzle';
  * Query layer for the timetable. Pure functions, no rules; every `catch` logs
  * the function name and rethrows.
  *
- * Nothing here generates a séance from a rule — the timetable *is* the rows
- * (model A, prd/scolarite/classes-seances-assiduite.md § 5.1).
+ * **Everything is wall-clock.** `starts_local` is a timestamp without a zone,
+ * compared as text would be, and no query here converts anything: « lundi 8 h »
+ * is 8 o'clock whatever offset is in force that day (§ 5.2).
  */
 
 /** One séance with what a grid shows of it: its class, its subject, and who stands in front. */
@@ -23,8 +24,11 @@ export interface SeanceRow {
   teacherProfileId: string | null;
   teacherName: string | null;
   room: string | null;
-  startsAt: string;
-  endsAt: string;
+  startsLocal: string;
+  endsLocal: string;
+  timezone: string;
+  ruleId: string | null;
+  isDetached: boolean;
 }
 
 const seanceSelection = {
@@ -37,22 +41,27 @@ const seanceSelection = {
   teacherProfileId: schema.seance.teacherProfileId,
   teacherName: schema.profile.fullname,
   room: schema.seance.room,
-  startsAt: schema.seance.startsAt,
-  endsAt: schema.seance.endsAt
+  startsLocal: schema.seance.startsLocal,
+  endsLocal: schema.seance.endsLocal,
+  timezone: schema.seance.timezone,
+  ruleId: schema.seance.ruleId,
+  isDetached: schema.seance.isDetached
 };
 
 /**
- * The séances of an organization inside a window, ordered as a week is read.
+ * The séances of an organization inside a wall-clock window, ordered as a week
+ * is read.
  *
  * The teacher join is a **left** join: a slot laid down before anyone was put in
- * front of it is a normal state, not a missing row.
- *
- * The window is half-open — `[from, to)` — so two consecutive weeks never both
- * claim the séance that sits exactly on the boundary.
+ * front of it is a normal state, not a missing row. The window is half-open —
+ * `[from, to)` — so two consecutive weeks never both claim the séance sitting on
+ * the boundary.
  */
 export async function listSeancesInWindow(options: {
   organizationId: string;
+  /** `YYYY-MM-DD`, inclusive. */
   from: string;
+  /** `YYYY-MM-DD`, exclusive. */
   to: string;
   cohortIds?: string[];
   teacherProfileId?: string;
@@ -60,8 +69,8 @@ export async function listSeancesInWindow(options: {
   try {
     const filters = [
       eq(schema.seance.organizationId, options.organizationId),
-      gte(schema.seance.startsAt, options.from),
-      lt(schema.seance.startsAt, options.to)
+      gte(schema.seance.startsLocal, `${options.from}T00:00:00`),
+      lt(schema.seance.startsLocal, `${options.to}T00:00:00`)
     ];
 
     if (options.cohortIds) {
@@ -74,16 +83,14 @@ export async function listSeancesInWindow(options: {
       filters.push(eq(schema.seance.teacherProfileId, options.teacherProfileId));
     }
 
-    const rows = await db
+    return await db
       .select(seanceSelection)
       .from(schema.seance)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seance.cohortId))
       .innerJoin(schema.subject, eq(schema.subject.id, schema.seance.subjectId))
       .leftJoin(schema.profile, eq(schema.profile.id, schema.seance.teacherProfileId))
       .where(and(...filters))
-      .orderBy(asc(schema.seance.startsAt), asc(schema.cohort.name));
-
-    return rows;
+      .orderBy(asc(schema.seance.startsLocal), asc(schema.cohort.name));
   } catch (error) {
     console.error('listSeancesInWindow error:', error);
     throw new Error('Failed to list the séances');
@@ -101,7 +108,7 @@ export async function createSeance(data: TNewSeance): Promise<TSeance | null> {
   }
 }
 
-/** Writes a whole duplicated week at once: a half-copied week is a timetable nobody can trust. */
+/** Writes a whole materialisation at once: a half-written rule is a timetable nobody can trust. */
 export async function createSeances(rows: TNewSeance[]): Promise<number> {
   if (rows.length === 0) return 0;
 
@@ -111,7 +118,7 @@ export async function createSeances(rows: TNewSeance[]): Promise<number> {
     return created.length;
   } catch (error) {
     console.error('createSeances error:', error);
-    throw new Error('Failed to duplicate the week');
+    throw new Error('Failed to materialise the rule');
   }
 }
 
@@ -148,13 +155,57 @@ export async function updateSeance(seanceId: string, data: Partial<TNewSeance>):
 
 export async function deleteSeance(seanceId: string): Promise<boolean> {
   try {
-    const removed = await db.delete(schema.seance).where(eq(schema.seance.id, seanceId)).returning({
-      id: schema.seance.id
-    });
+    const removed = await db
+      .delete(schema.seance)
+      .where(eq(schema.seance.id, seanceId))
+      .returning({ id: schema.seance.id });
 
     return removed.length > 0;
   } catch (error) {
     console.error('deleteSeance error:', error);
     throw new Error('Failed to delete the séance');
+  }
+}
+
+/**
+ * Clears the occurrences a rule owns from `fromDay` onwards — **except those
+ * somebody has touched**.
+ *
+ * That exception is the whole point of `is_detached`: a séance moved to another
+ * room or another hour is a decision, and regenerating the rule must not undo
+ * it. Deleting a detached occurrence is done by hand, on its line.
+ */
+export async function deleteRuleSeancesFrom(ruleId: string, fromDay: string): Promise<number> {
+  try {
+    const removed = await db
+      .delete(schema.seance)
+      .where(
+        and(
+          eq(schema.seance.ruleId, ruleId),
+          gte(schema.seance.startsLocal, `${fromDay}T00:00:00`),
+          ne(schema.seance.isDetached, true)
+        )
+      )
+      .returning({ id: schema.seance.id });
+
+    return removed.length;
+  } catch (error) {
+    console.error('deleteRuleSeancesFrom error:', error);
+    throw new Error('Failed to clear the occurrences of this rule');
+  }
+}
+
+/** The days a rule already occupies from `fromDay` on, detached ones included — what materialisation must not duplicate. */
+export async function listRuleOccupiedDays(ruleId: string, fromDay: string): Promise<string[]> {
+  try {
+    const rows = await db
+      .select({ startsLocal: schema.seance.startsLocal })
+      .from(schema.seance)
+      .where(and(eq(schema.seance.ruleId, ruleId), gte(schema.seance.startsLocal, `${fromDay}T00:00:00`)));
+
+    return rows.map((row) => row.startsLocal.slice(0, 10));
+  } catch (error) {
+    console.error('listRuleOccupiedDays error:', error);
+    throw new Error('Failed to read the occurrences of this rule');
   }
 }

@@ -1,16 +1,22 @@
 import {
   ZCreateSeance,
-  ZDuplicateWeek,
+  ZCreateSeanceRule,
   ZSeanceParam,
+  ZSeanceRuleParam,
+  ZSeanceScope,
   ZTimetableQuery,
-  ZUpdateSeance
+  ZUpdateSeance,
+  ZUpdateSeanceRule
 } from '@cio/utils/validation/timetable';
 import {
   type TimetableViewer,
+  createSeanceRuleService,
   createSeanceService,
+  deleteSeanceRuleService,
   deleteSeanceService,
-  duplicateWeekService,
+  listSeanceRulesService,
   listTimetableService,
+  updateSeanceRuleService,
   updateSeanceService
 } from '@api/services/timetable';
 
@@ -22,10 +28,15 @@ import { handleError } from '@api/utils/errors';
 import { orgCapabilityMiddleware } from '@api/middlewares/org-capability';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { zValidator } from '@hono/zod-validator';
+import * as z from 'zod';
+
+/** A rule listing may be narrowed to one class, and to nothing else. */
+const ZSeanceRuleQuery = z.object({ cohortId: z.string().uuid().optional() });
 
 /**
- * The timetable — concrete séances, never a recurrence rule (model A,
- * prd/scolarite/classes-seances-assiduite.md § 5.1).
+ * The timetable — a rule that generates, and the séances it produced
+ * (prd/scolarite/classes-seances-assiduite.md § 5.1, révisé le 4 septembre
+ * 2026). Every hour travels as wall-clock text: no field here carries an offset.
  *
  * Writing asks for `timetable:write` (ADMIN, STAFF): the emploi du temps is the
  * scolarité's instrument. **Reading asks for no capability** — only for
@@ -73,25 +84,83 @@ export const seanceRouter = new Hono()
   )
 
   /**
-   * Duplicating a week writes lines and says how many. Declared before
-   * `/:seanceId`, since Hono matches in registration order and the parameterised
-   * route would otherwise swallow the literal segment.
+   * The recurring slots. Declared before `/:seanceId`, since Hono matches in
+   * registration order and the parameterised route would otherwise swallow the
+   * literal segment.
    */
-  .post(
-    '/duplicate-week',
+  .get(
+    '/rules',
     authMiddleware,
     orgCapabilityMiddleware(CAPABILITY.TIMETABLE_WRITE),
-    zValidator('json', ZDuplicateWeek),
+    zValidator('query', ZSeanceRuleQuery),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { cohortId } = c.req.valid('query');
+        const rules = await listSeanceRulesService(orgId, cohortId);
+
+        return c.json({ success: true, data: rules }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list the recurring slots');
+      }
+    }
+  )
+
+  /** Creating a rule writes its séances at once, and answers how many. */
+  .post(
+    '/rules',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.TIMETABLE_WRITE),
+    zValidator('json', ZCreateSeanceRule),
     async (c) => {
       try {
         const user = c.get('user')!;
         const orgId = c.req.header('cio-org-id')!;
         const data = c.req.valid('json');
-        const result = await duplicateWeekService(orgId, user.id, data);
+        const result = await createSeanceRuleService(orgId, user.id, data);
 
         return c.json({ success: true, data: result }, 201);
       } catch (error) {
-        return handleError(c, error, 'Failed to duplicate the week');
+        return handleError(c, error, 'Failed to create the recurring slot');
+      }
+    }
+  )
+
+  .put(
+    '/rules/:ruleId',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.TIMETABLE_WRITE),
+    zValidator('param', ZSeanceRuleParam),
+    zValidator('json', ZUpdateSeanceRule),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
+        const { ruleId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const result = await updateSeanceRuleService(ruleId, orgId, user.id, data);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update the recurring slot');
+      }
+    }
+  )
+
+  .delete(
+    '/rules/:ruleId',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.TIMETABLE_WRITE),
+    zValidator('param', ZSeanceRuleParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { ruleId } = c.req.valid('param');
+        const result = await deleteSeanceRuleService(ruleId, orgId);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete the recurring slot');
       }
     }
   )
@@ -116,18 +185,25 @@ export const seanceRouter = new Hono()
     }
   )
 
+  /**
+   * Cancelling asks what it applies to — « cette séance » ou « toute la série ».
+   * The only interface question recurrence adds, and it is never guessed: the
+   * scope travels in the query string rather than being inferred from the row.
+   */
   .delete(
     '/:seanceId',
     authMiddleware,
     orgCapabilityMiddleware(CAPABILITY.TIMETABLE_WRITE),
     zValidator('param', ZSeanceParam),
+    zValidator('query', ZSeanceScope),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const { seanceId } = c.req.valid('param');
-        const seance = await deleteSeanceService(seanceId, orgId);
+        const { scope } = c.req.valid('query');
+        const result = await deleteSeanceService(seanceId, orgId, scope);
 
-        return c.json({ success: true, data: seance }, 200);
+        return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to delete the séance');
       }
