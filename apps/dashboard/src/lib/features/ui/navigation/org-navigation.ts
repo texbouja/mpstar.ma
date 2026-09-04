@@ -17,6 +17,7 @@ import {
 import type { AccountOrg } from '$features/app/types';
 import BotIcon from '@lucide/svelte/icons/bot';
 import CalculatorIcon from '@lucide/svelte/icons/calculator';
+import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 import CalendarRangeIcon from '@lucide/svelte/icons/calendar-range';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import ScaleIcon from '@lucide/svelte/icons/scale';
@@ -247,8 +248,9 @@ export const baseNavConfig: NavItemConfig[] = [
     supportsDynamicSegment: true,
     nestedRoutes: [{ path: 'moyennes', titleKey: 'org_navigation.averages' }],
     // Everything under /scolarite except the averages, the terms, the subjects,
-    // the coefficient grids and the classes, which are sibling entries below.
-    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres|/grilles|/classes)(/.*)?$'
+    // the coefficient grids, the classes and the timetable, which are sibling
+    // entries below.
+    matchPattern: '^/org/[^/]+/scolarite(?!/moyennes|/trimestres|/matieres|/grilles|/classes|/emploi-du-temps)(/.*)?$'
   },
   {
     group: 'scolarite',
@@ -273,6 +275,16 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: BookOpenIcon,
     requiresScolarite: true,
     matchPattern: '^/org/[^/]+/scolarite/matieres/?$'
+  },
+  {
+    group: 'scolarite',
+    titleKey: 'org_navigation.timetable',
+    path: '/scolarite/emploi-du-temps',
+    icon: CalendarDaysIcon,
+    // Reading a timetable asks for no capability — a teacher sees his hours —
+    // so the entry follows the section, and the API cuts what is answered.
+    requiresScolarite: true,
+    matchPattern: '^/org/[^/]+/scolarite/emploi-du-temps/?$'
   },
   {
     group: 'scolarite',

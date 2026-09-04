@@ -501,6 +501,17 @@ Ajouter `TIMETABLE_WRITE` à la matrice : ADMIN et STAFF. La lecture de son prop
 
 Aucune détection de conflit dans ce lot : ni salle, ni professeur double-affecté. Le signaler à l'écran serait un mensonge de fiabilité tant que les salles sont du texte libre.
 
+### Ce qui a été livré — **4 septembre 2026**
+
+Table `seance` (migration `0024`), capacité `timetable:write` (ADMIN, STAFF), cinq routes sous `/timetable`, l'écran *Scolarité → Emploi du temps* et vingt-deux tests. Quatre points valent d'être relus :
+
+- **Lire ne demande aucune capacité, seulement une portée.** Qui pose l'emploi du temps le lit en entier ; les autres lisent les classes qu'ils tiennent ou auxquelles ils appartiennent, **plus les heures où ils sont eux-mêmes devant**. Cette dernière union n'est pas un détail : un collègue qui assure un remplacement d'une heure n'est membre de rien dans cette classe, et l'heure est pourtant la sienne. Demander une classe qu'il ne tient pas n'est donc pas refusé — c'est **réduit à ses propres heures**, parce qu'un 404 aurait à la fois caché son heure et appris l'existence de la classe.
+- **Les semaines sont coupées au lundi 00:00 UTC**, côté service comme côté écran. L'établissement vit dans un seul fuseau à une heure d'UTC, donc aucune séance d'un jour ouvré ne change de semaine ; un établissement à cheval sur plusieurs fuseaux demanderait le fuseau de l'organisation, qui n'existe pas encore. C'est écrit dans le service plutôt que deviné.
+- **Dupliquer une semaine vide est refusé en 400.** « Rien ne s'est passé » est le pire retour possible pour une action qui devait produire vingt lignes.
+- **Une séance que la grille ne peut pas placer** — avant 8 h, après 19 h, un dimanche — est **listée sous la grille** au lieu d'être ignorée. Une séance invisible reste une séance que quelqu'un doit assurer.
+
+La grille va du lundi au samedi : rien ne se donne le dimanche, et une colonne vide ne prend que de la place. Un bloc dit ses heures en toutes lettres plutôt que de dessiner sa durée en fusionnant des lignes — une mise en page qu'aucune imprimante ne rend deux fois pareil.
+
 ### Point d'arrêt 5
 
 Poser une semaine réelle pour une classe, la dupliquer sur un mois, la lire en professeur. Vérifier qu'une séance sans professeur s'affiche sans casser la grille.

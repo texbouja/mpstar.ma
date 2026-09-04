@@ -140,6 +140,14 @@ export const canEnrollInCourses = derived(currentOrg, ($currentOrg) =>
 export const canManageClasses = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.CLASS_MANAGE)
 );
+/**
+ * Laying the timetable down — the scolarité's instrument. **Reading it needs no
+ * capability**: a teacher sees his hours and a member those of his class, and
+ * the API cuts what each of them is answered.
+ */
+export const canWriteTimetable = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.TIMETABLE_WRITE)
+);
 /** Naming who teaches a class, and for which subject — the scolarité staffs, the teacher is staffed. */
 export const canAssignClassTeachers = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.CLASS_TEACHER_ASSIGN)

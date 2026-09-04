@@ -585,6 +585,14 @@
       "results_save_failed": "Échec de l'enregistrement des notes",
       "roster_failed": "Échec du chargement de la liste des élèves"
     },
+    "timetable": {
+      "fetch_failed": "Impossible de charger l'emploi du temps",
+      "created": "Séance créée",
+      "updated": "Séance enregistrée",
+      "deleted": "Séance annulée",
+      "save_failed": "Impossible d'enregistrer la séance",
+      "duplicate_failed": "Impossible de dupliquer la semaine"
+    },
     "academic_term": {
       "created": "Trimestre créé",
       "updated": "Trimestre mis à jour",
@@ -3136,7 +3144,8 @@
     "upgrade_left": "Il reste {count}",
     "exam_papers": "Sujets",
     "coefficient_grids": "Grilles de coefficients",
-    "classes": "Classes"
+    "classes": "Classes",
+    "timetable": "Emploi du temps"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - MPStar",
@@ -5450,6 +5459,46 @@
         "remove": "Retirer",
         "no_subject": "Déclarez d'abord une matière — un professeur est affecté pour une matière."
       }
+    }
+  },
+  "timetable": {
+    "heading": "Emploi du temps",
+    "subtitle": "La semaine telle qu'elle se fait : un bloc par séance, posée classe par classe.",
+    "week_of": "Semaine du {date}",
+    "previous_week": "Semaine précédente",
+    "next_week": "Semaine suivante",
+    "this_week": "Cette semaine",
+    "all_classes": "Toutes les classes",
+    "only_mine": "Mes séances seulement",
+    "hour": "Heure",
+    "no_teacher": "Professeur non attribué",
+    "no_class": "Aucune classe — un emploi du temps se pose classe par classe.",
+    "off_grid": "Hors de la grille",
+    "actions": {
+      "create": "Nouvelle séance",
+      "duplicate_week": "Dupliquer cette semaine",
+      "delete": "Annuler cette séance"
+    },
+    "form": {
+      "create_title": "Nouvelle séance",
+      "edit_title": "Modifier cette séance",
+      "description": "Une séance accueille une classe, pour une matière, entre deux heures.",
+      "class": "Classe",
+      "pick_class": "Choisir une classe",
+      "subject": "Matière",
+      "pick_subject": "Choisir une matière",
+      "teacher": "Professeur",
+      "no_teacher": "Non attribué",
+      "teacher_help": "Un créneau peut être posé avant d'être attribué.",
+      "room": "Salle",
+      "starts_at": "Début",
+      "ends_at": "Fin"
+    },
+    "duplicate": {
+      "title": "Dupliquer cette semaine",
+      "description": "La semaine du {date} pour {class} est réécrite sur chaque semaine suivante.",
+      "until": "Jusqu'au",
+      "help": "Cela écrit des séances. Chacune se déplace ou s'annule ensuite seule — rien n'est programmé."
     }
   },
   "exam_papers": {

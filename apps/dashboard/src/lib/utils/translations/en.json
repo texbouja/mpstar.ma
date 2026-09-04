@@ -1429,7 +1429,8 @@
     "cohorts": "Cohorts",
     "exam_papers": "Exam papers",
     "coefficient_grids": "Coefficient grids",
-    "classes": "Classes"
+    "classes": "Classes",
+    "timetable": "Timetable"
   },
   "pricing": {
     "plan_names": {
@@ -4556,6 +4557,14 @@
       "results_save_failed": "Could not save the marks",
       "roster_failed": "Could not load the student list"
     },
+    "timetable": {
+      "fetch_failed": "Could not load the timetable",
+      "created": "Séance created",
+      "updated": "Séance saved",
+      "deleted": "Séance cancelled",
+      "save_failed": "Could not save the séance",
+      "duplicate_failed": "Could not duplicate the week"
+    },
     "academic_term": {
       "created": "Term created",
       "updated": "Term updated",
@@ -5450,6 +5459,46 @@
         "remove": "Remove",
         "no_subject": "Declare a subject first — a teacher is assigned for a subject."
       }
+    }
+  },
+  "timetable": {
+    "heading": "Timetable",
+    "subtitle": "The week as it is taught: one block per séance, laid down class by class.",
+    "week_of": "Week of {date}",
+    "previous_week": "Previous week",
+    "next_week": "Next week",
+    "this_week": "This week",
+    "all_classes": "All classes",
+    "only_mine": "My séances only",
+    "hour": "Hour",
+    "no_teacher": "No teacher yet",
+    "no_class": "No class yet — a timetable is laid down class by class.",
+    "off_grid": "Outside the grid",
+    "actions": {
+      "create": "New séance",
+      "duplicate_week": "Duplicate this week",
+      "delete": "Cancel this séance"
+    },
+    "form": {
+      "create_title": "New séance",
+      "edit_title": "Edit this séance",
+      "description": "A séance opens one class, for one subject, between two times.",
+      "class": "Class",
+      "pick_class": "Choose a class",
+      "subject": "Subject",
+      "pick_subject": "Choose a subject",
+      "teacher": "Teacher",
+      "no_teacher": "Not assigned yet",
+      "teacher_help": "A slot can be laid down before anyone is put in front of it.",
+      "room": "Room",
+      "starts_at": "Starts",
+      "ends_at": "Ends"
+    },
+    "duplicate": {
+      "title": "Duplicate this week",
+      "description": "The week of {date} for {class} is written again on every following week.",
+      "until": "Until",
+      "help": "This writes séances. Each of them can then be moved or cancelled on its own — nothing is scheduled."
     }
   },
   "exam_papers": {
