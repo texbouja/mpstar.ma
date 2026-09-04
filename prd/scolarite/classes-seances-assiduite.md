@@ -10,6 +10,7 @@
 - **Révision du 2 septembre 2026 au soir** : l'égalité `classe = cohorte` était trop serrée. Les DS communs, les professeurs à plusieurs classes et les activités hors de ses propres classes ne rentraient pas. La classe devient une **cohorte spécialisée**, et un public est un **ensemble de classes** — voir la décision de fond, réécrite.
 - **Arbitrages du 2 septembre 2026 au soir**, sur les esquisses de plan : **le trimestre entre au lot 4** (le conseil de classe et le bulletin se tiennent par trimestre) ; **le retard disparaît** — passé un délai l'accès à la salle est refusé, et cela compte comme une absence ; **le bulletin n'est pas implémenté ici, son API suffit** et devient le lot 7. Les trois sections concernées ont été réécrites.
 - Deux décisions de plus, prises le même jour sur des précisions d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin ; **la note brute n'est pas sur 20**, elle vaut le total que le correcteur a fixé et c'est l'harmonisation qui la ramène sur 20. Voir les deux sections « décision de fond » ci-dessous.
+- **Révision du 4 septembre 2026** : trois précisions d'usage, venues du fonctionnement réel du centre. La **saisie appartient au service dans les deux schémas**, le professeur passe en **lecture seule sur ses classes** avec une demande de rectification ; et la **table d'anonymat rentre dans la plateforme**, parce qu'elle n'y demande aucun matériel. Voir § La sixième décision de fond, le lot 4ter et le lot 8.
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
 ## Le défaut qu'on répare, nommé
@@ -52,9 +53,11 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 | --- | --- | --- |
 | 4 | La classe, la matière, le trimestre, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
 | 4bis | `class_teacher` — l'affectation d'un professeur à une classe pour une matière | lot 4 |
+| 4ter | La saisie au service, le professeur en lecture — scission lecture/écriture et demande de rectification | lot 4bis |
 | 5 | L'emploi du temps — la séance | lot 4 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
 | 7 | L'API du bulletin — une lecture, aucun écran | lots 4 et 6 |
+| 8 | La table d'anonymat — la plateforme tient le tableur, le matériel reste dehors | lot 4 |
 
 ## Ce que ce plan ne couvre pas, et pourquoi
 
@@ -66,7 +69,7 @@ Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « p
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
 - **La semaine type et les semaines A/B.** Voir la décision de récurrence au lot 5 : ce plan matérialise des séances, il n'embarque pas de moteur de règles.
 - **L'emploi du temps vu par l'élève.** Grande valeur, mais c'est une surface LMS et non dashboard ; à traiter avec la refonte de `/lms`.
-- **La numérisation, les codes-barres et l'annotation de copies** — **abandonnés** le 2 septembre 2026, pas reportés : l'établissement les traite déjà hors de la plateforme. Le schéma 2 se réduit à une saisie manuelle par le STAFF (`README.md` § Le schéma 2). Rien à prévoir ici, et rien à rouvrir.
+- **La numérisation, la lecture des codes-barres et l'annotation de copies** — **abandonnées** le 2 septembre 2026, et elles le restent : impression, liseuse portable, application intranet et scans se passent hors de la plateforme, sur du matériel que le centre possède déjà. **Ce qui est rouvert le 4 septembre 2026, et seulement cela : la table d'appariement** — la feuille de calcul que le service tient à la main aujourd'hui (élève, épreuve, code d'anonymat, salle). Elle n'exige aucun matériel, c'est de la donnée ; la laisser dehors oblige le service à tenir deux fois la même liste d'élèves. C'est le lot 8. La fermeture du 2 septembre visait la chaîne entière parce qu'on la croyait indivisible ; elle ne l'est pas.
 
 ## Vocabulaire : collisions à éviter
 
@@ -231,13 +234,36 @@ Sans lui, la lecture générale du §4.4 — celle qui sert aux bourses de méri
 
 **Le sélecteur de trimestre est un élément d'écran, pas un paramètre d'URL qu'on oublie.** La page des moyennes s'ouvre sur le trimestre courant — celui dont l'intervalle contient la date du jour — et non sur « tout ». Si aucune période ne contient la date du jour, elle s'ouvre sur la dernière close, et le dit.
 
+## La sixième décision de fond : la saisie appartient au service, le professeur lit
+
+Prise le 4 septembre 2026, sur le fonctionnement réel du centre. Elle renverse la doctrine « le professeur note » que les lots 1 à 3 ont livrée, et elle vaut pour les **deux** schémas.
+
+**Le fait matériel d'abord.** Sous anonymat, les copies sont **mélangées** : un correcteur reçoit un paquet qui ne correspond pas à ses classes, et le nom de l'élève ne lui est pas connu quand il note. Il ne peut donc pas saisir — ni dans la grille de sa classe, qu'il ne tient pas devant lui, ni dans aucune autre. Le schéma 1, où il le pourrait, ne suffit pas à justifier un second chemin d'écriture : deux chemins pour un même objet, et personne ne sait plus, devant une note, qui a le droit de la corriger.
+
+**La règle, donc, sans condition de schéma :**
+
+- **le correcteur remet les copies papier, le service de scolarité saisit.** `ASSESSMENT_RESULT_WRITE` passe à ADMIN + STAFF ; le TUTOR la perd ;
+- **le professeur garde une lecture seule sur les résultats des classes dont il a la charge**, et rien au-delà — donc adossée à `class_teacher`, qui cesse d'être un confort du classeur pour devenir la table qui définit sa vue ;
+- **un changement se demande, il ne se fait pas** : un bouton en bas de la grille adresse une **demande de rectification** au service, qui décide et saisit.
+
+**Pourquoi minimiser la surface d'écriture plutôt que la partager.** Ce n'est pas une question de confiance ni de droit théorique : deux personnes qui peuvent corriger la même note finissent par se contredire, et le conflit se règle entre des gens qui travaillent dans le même bâtiment. Un seul point d'écriture rend la contradiction impossible avant qu'elle n'ait lieu, et donne au service la trace de qui a demandé quoi.
+
+**Ce que cela coûte en code, et qu'il faut voir avant de commencer.** `ASSESSMENT_RESULT_WRITE` sert aujourd'hui de laissez-passer en **lecture** : neuf routes du domaine sont gardées par « `AGGREGATE` ou `RESULT_WRITE` », où la seconde signifie « le côté enseignant lit le registre ». La retirer au TUTOR sans rien d'autre ne lui ôterait pas la plume : elle l'aveuglerait. Le travail réel est de **scinder la lecture de l'écriture** — une capacité `assessment:read` tenue par les trois rôles, dont la **portée** est restreinte aux classes du professeur dans le service, comme `requireClass` le fait déjà pour les classes. Une portée ne s'exprime pas dans la matrice de capacités ; elle s'applique là où la donnée est lue.
+
+**Deux points laissés ouverts, à trancher avant le lot 4ter :**
+
+- **L'étendue de sa lecture.** « Les classes dont il a la charge » se lit de deux façons, et `class_teacher` (`cohort_id`, `subject_id`, `profile_id`) permet les deux : toutes les matières de ses classes — ce qu'il lui faut pour un conseil de classe — ou sa seule matière dans ses classes. La première est la vue du professeur principal, la seconde celle du correcteur.
+- **La nature de la demande de rectification.** Un objet persisté, avec un état et un fil, que le service traite comme une file de travail ; ou un simple signalement qui part en notification et ne laisse rien derrière lui. Le premier est un lot en soi, le second un bouton.
+
+**Collision de vocabulaire à ne pas laisser s'installer.** « Réclamation » est déjà pris dans ce plan : c'est l'**élève** qui conteste sa correction et obtient des points (§ La note brute n'est pas sur 20). La demande du **professeur au service** est une autre chose, avec un autre auteur et un autre destinataire. Les nommer pareil produirait deux tables homonymes ; le second geste s'appelle **demande de rectification**.
+
 ## Invariants
 
 Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 
 1. **Le nouveau domaine ne joint jamais `group_attendance`, ni `lesson`, ni `submission`.** L'assiduité de séance et l'assiduité de leçon ne se rencontrent nulle part. Motif : seule la première fait autorité, seule la première va au bulletin.
 2. **Une `seance` n'est jamais jointe à `session`.** Aucune requête ne mentionne les deux.
-3. **Une note et une présence ont le même auteur légitime : le professeur.** `ATTENDANCE_MARK` est accordée à ADMIN et TUTOR, jamais à STAFF — exactement comme `ASSESSMENT_RESULT_WRITE`. Le STAFF régularise, il ne fait pas l'appel.
+3. **L'appel est fait par qui tient la salle : le professeur.** `ATTENDANCE_MARK` est accordée à ADMIN et TUTOR, jamais à STAFF ; le STAFF régularise, il ne fait pas l'appel. *(Révisé le 4 septembre 2026 : cet invariant s'adossait à la symétrie « une note et une présence ont le même auteur ». Elle est fausse depuis que la saisie des notes est passée au service. Le motif tient sans elle, et il est meilleur — la présence se constate là où elle a lieu, la note se recopie d'une copie papier.)*
 4. **Une justification n'est jamais posée par un TUTOR.** `ATTENDANCE_JUSTIFY` est accordée à ADMIN et STAFF. La symétrie avec le registre est délibérée : celui qui constate n'est pas celui qui excuse. Le corollaire est dans le schéma — le constat et l'excuse sont deux jeux de colonnes, jamais un statut unique (§6.1).
 5. **Aucune appartenance d'élève n'est créée par ce plan.** Aucune ligne `groupmember` — les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà. Et **aucun groupe n'est fabriqué pour viser un public** : une publication, une épreuve ou une activité enregistrent les **classes** qu'elles visent, jamais une liste d'élèves. `cohort_member` reste la seule appartenance, et elle n'existe que pour les classes.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
@@ -298,7 +324,9 @@ Deux conséquences en cascade, à ne pas oublier :
 
 Le commit `5e1b222` a ouvert la grille à tous les élèves de l'organisation, faute de mieux. Avec `assessment_cohort`, la grille s'ouvre **sur l'union des classes visées par l'épreuve**, avec l'ajout d'un élève hors classe resté possible. C'est la correction d'un pis-aller, pas une fonctionnalité neuve — le dire ainsi dans le commit.
 
-Sur un DS commun, la grille peut donc porter plusieurs centaines de lignes. Elle doit se **filtrer par classe** pour la saisie — un professeur reporte les copies qu'il a corrigées, pas les 300 du niveau — sans que ce filtre ne change l'épreuve ni son harmonisation.
+Sur un DS commun, la grille peut donc porter plusieurs centaines de lignes. Elle doit se **filtrer par classe** pour la saisie, sans que ce filtre ne change l'épreuve ni son harmonisation.
+
+*(Révisé le 4 septembre 2026 : le motif écrit ici — « un professeur reporte les copies qu'il a corrigées, pas les 300 du niveau » — est caduc, la saisie appartient au service. Le filtre reste, avec deux motifs qui valent au moins autant : le service saisit un paquet de copies à la fois, et le professeur lit ses classes et non le niveau. Sous anonymat le paquet ne suit ni les classes ni les salles, et c'est le lot 8 qui donne alors le bon axe de saisie — le code. À faire quand même : la saisie par classe est le cas du schéma 1, qui reste le plus courant.)*
 
 ### 4.4 Les moyennes — deux lectures, pas une
 
@@ -392,6 +420,24 @@ Puis la réclamation, qui est le vrai test de l'architecture : reprendre la meil
 Puis le conseil de classe, sur des données réelles : deux grilles de coefficients différentes sur la même classe doivent produire **deux classements différents**, sans qu'aucune note ni aucun rang par matière ne bouge. Si le classement par matière change en changeant de grille, l'invariant 8 est rompu.
 
 Puis le trimestre : poser trois périodes, en tenter une quatrième qui chevauche la deuxième — refus attendu, avec un message qui dit laquelle. Déplacer le `held_on` d'une épreuve d'un trimestre à l'autre et vérifier que les deux moyennes se déplacent avec elle, sans qu'aucune donnée n'ait été rattachée à la main. Vérifier enfin qu'une épreuve datée hors de toute période reste lisible et signalée, jamais silencieusement absente.
+
+## Lot 4ter — La saisie au service, le professeur en lecture
+
+Dépend du lot 4bis (`class_teacher`) : sans lui, « ses classes » ne s'adosse à aucune donnée et la lecture du professeur n'a pas de portée. Motif complet : § La sixième décision de fond.
+
+**Le geste.** Le correcteur remet ses copies au service, qui saisit. Le professeur ouvre l'épreuve, lit les notes de ses classes, et s'il voit une erreur il la signale au lieu de la corriger.
+
+**Ce qui change, dans l'ordre où il faut le faire :**
+
+1. **Scinder la lecture de l'écriture.** Une capacité `assessment:read` (ADMIN, STAFF, TUTOR) remplace `ASSESSMENT_RESULT_WRITE` partout où celle-ci sert aujourd'hui de laissez-passer en lecture — neuf routes gardées par « `AGGREGATE` ou `RESULT_WRITE` ». Tant que cette étape n'est pas faite, la suivante rend le registre invisible au professeur.
+2. **`ASSESSMENT_RESULT_WRITE` passe à ADMIN + STAFF.** Le TUTOR la perd. `POST /:assessmentId/results` est la seule route qui la garde.
+3. **La portée de la lecture du TUTOR** s'applique dans le service, pas dans la matrice : les résultats rendus sont ceux des classes que `class_teacher` lui attribue. Une épreuve qu'il ne peut voir répond 404, jamais 403 — un refus ne doit pas apprendre que la ligne existe, la même règle que `requireClass`.
+4. **La grille de report devient lisible sans être éditable** quand le lecteur ne tient pas la capacité d'écriture. Pas un second écran : le même, dont les champs sont désactivés et dont la barre d'enregistrement laisse place au bouton de demande.
+5. **La demande de rectification**, dont la nature reste à trancher (voir les deux points ouverts).
+
+**Les tests.** Un TUTOR lit les résultats d'une classe qu'il enseigne et reçoit 404 sur une autre ; il est refusé en écriture sur les deux. Un STAFF écrit sur les deux schémas. Un ADMIN garde tout. Et le test d'invariant du lot 1 est **retourné** : il affirme aujourd'hui que le STAFF ne peut pas écrire de note, il devra affirmer l'inverse — le modifier sans le comprendre serait le pire usage possible de ce fichier.
+
+**Ce que ce lot ne fait pas.** Il ne touche ni à l'appel ni aux justificatifs : la présence se constate là où elle a lieu, elle reste au professeur (invariant 3).
 
 ## Lot 5 — L'emploi du temps
 
@@ -510,6 +556,24 @@ Les types front sont posés même sans écran : c'est ce qui rend le lot vérifi
 Éprouver sur des données réelles : un élève d'une classe, un trimestre, la lecture complète. Comparer chaque ligne à ce que la page des moyennes affiche pour la même matière et le même trimestre — **les deux doivent dire exactement le même nombre**. Une divergence ici signifie que deux calculs coexistent, et il faut en supprimer un.
 
 Puis les cas qui font les vrais bulletins : un élève arrivé en cours de trimestre, une matière sans note, un élève sans aucune absence, et une épreuve datée hors trimestre qui ne doit apparaître nulle part.
+
+## Lot 8 — La table d'anonymat
+
+La plateforme prend le rôle du tableur, et rien de plus. **Aucun matériel n'est en jeu** : l'impression des étiquettes, la liseuse portable et l'application intranet du centre restent où elles sont. C'est ce qui rend ce lot possible alors que la chaîne entière avait été écartée le 2 septembre.
+
+**Le geste, tel que le service le fait aujourd'hui.** Avant l'épreuve, il tient une feuille de calcul : identifiant de l'élève, nom, prénom, identifiant du devoir, **code d'anonymat** — un nombre libre, sans lien avec l'élève — et **numéro de la salle**. Après correction, cette feuille sert à rendre son nom à chaque copie.
+
+**Ce que la plateforme y gagne, et pourquoi ce n'est pas un confort.** Les trois premières colonnes, elle les tient déjà : ce sont les élèves des classes visées par l'épreuve. Les retaper dans un tableur, c'est tenir deux fois la même liste, et en tenir une qui vieillit — un élève inscrit après coup n'y est pas. La feuille devient une **table** (`assessment_id`, `profile_id`, code, salle), unique sur la paire épreuve/code comme sur la paire épreuve/élève, engendrée depuis les classes visées.
+
+**Ce que cela ouvre pour la saisie**, et qui est le vrai gain : le service saisit **par code** au lieu de saisir par nom, dans l'ordre du paquet de copies qu'il a sous la main, et c'est la plateforme qui lève l'anonymat en écrivant la note sur le bon élève. C'est exactement le travail que la feuille de calcul fait, avec l'erreur de recopie en moins.
+
+**Points à trancher à l'ouverture du lot :**
+
+- **Qui engendre le code.** La plateforme (un tirage sans collision par épreuve) ou l'application intranet, la plateforme important alors ce qu'elle reçoit. La réponse décide s'il faut un import, un export, ou les deux.
+- **La salle**, ici, est un texte libre — comme au lot 5, et pour la même raison.
+- **La durée de vie de la table.** Une fois l'anonymat levé et les notes saisies, la table est-elle conservée comme pièce du registre, ou effacée ? Elle relie un élève à un code : la garder est une trace, l'effacer est une hygiène.
+
+**Ce que ce lot ne fait pas** : ni impression, ni code-barres, ni lecture optique, ni dépôt de copie. Il produit et lit une table, et sait l'exporter dans le format que la chaîne existante attend.
 
 ## Vérification, à chaque point d'arrêt
 

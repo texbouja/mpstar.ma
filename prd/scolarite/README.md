@@ -5,6 +5,7 @@
 - Plan d'exécution. **Lots 1 à 3 livrés et déployés** ; la suite est dans `classes-seances-assiduite.md`.
 - Rédigé pour être exécuté par un agent, lot par lot, avec un point d'arrêt entre chaque lot.
 - **Révision du 2 septembre 2026 au soir** : la chaîne numérisation / code-barres / anonymat est **abandonnée** — le service la tient déjà hors de la plateforme — et le schéma 2 se réduit à une **saisie manuelle par le STAFF**. Cela révise l'invariant 4, livré au lot 1. Voir § Le schéma 2.
+- **Révision du 4 septembre 2026** : **la saisie des notes appartient au service de scolarité dans les deux schémas** ; le professeur passe en **lecture seule sur ses classes** et demande une rectification au lieu de corriger lui-même. Cela révise l'invariant 4 une seconde fois et retire `ASSESSMENT_RESULT_TRANSCRIBE` avant même sa livraison. La chaîne d'anonymat est **partiellement rouverte** : la plateforme peut tenir la table d'appariement, le matériel reste dehors. Voir § Le schéma 2, et `classes-seances-assiduite.md` § La sixième décision de fond.
 - Spécification fonctionnelle de référence : artefact « Scolarité MPStar ». Ce document n'en est que la traduction technique ; en cas de contradiction, la spécification fait foi et l'écart doit être signalé, pas tranché seul.
 
 ## Le cadrage : pourquoi la scolarité prime sur le numérique
@@ -56,14 +57,19 @@ Tranché le 2 septembre 2026 au soir. Le schéma 2 n'était pas bloqué par une 
 2. La levée d'anonymat se fait **au même endroit, hors de la plateforme**.
 3. Ce qui revient à la plateforme est une **saisie manuelle des notes par le STAFF**, sur la même grille de report que le schéma 1.
 
-C'est tout. Pas d'appariement, pas de dépôt de scans, pas d'annotation. La différence entre les deux schémas se réduit à **qui saisit** : le professeur qui a corrigé (schéma 1), ou le service de scolarité qui recopie un résultat déjà produit (schéma 2).
+### Révision du 4 septembre 2026 — ce paragraphe est caduc sur deux points
 
-**Conséquence sur l'invariant 4, à écrire et non à découvrir.** L'invariant dit aujourd'hui qu'une note ne peut être écrite que par un ADMIN ou un TUTOR, et le lot 1 l'a livré ainsi. Le schéma 2 le contredit frontalement. La révision :
+Ce qui précède reste vrai du **papier** : correction manuscrite, levée d'anonymat au centre, aucun dépôt de scans, aucune annotation dans le produit. Deux conclusions tombent.
 
-- l'invariant 4 devient : **une note d'épreuve de schéma 1 ne peut être écrite que par un ADMIN ou un TUTOR** — c'est la doctrine « le professeur note », intacte là où elle a un sens ;
-- une capacité distincte, **`ASSESSMENT_RESULT_TRANSCRIBE` (ADMIN, STAFF)**, autorise la saisie, et le service ne l'accepte **que sur une épreuve dont `scheme = 2`**. La garde porte donc sur une **donnée**, pas seulement sur un rôle : un STAFF ne peut pas saisir sur une épreuve de schéma 1, quelle que soit la route empruntée.
+**1. La différence entre les schémas n'est plus « qui saisit ».** Le service saisit dans les deux. Le motif vient de l'usage, et il est décisif : sous anonymat les copies sont **mélangées**, un correcteur ne reçoit pas les copies de ses classes, et le nom de l'élève ne lui est pas connu au moment où il note. Il ne peut donc pas saisir. Faire du schéma 1 l'exception où il saisirait quand même donnerait deux chemins d'écriture pour un même objet, et un service de scolarité qui ne saurait pas, en regardant une note, qui a le droit de la corriger.
 
-Élargir `ASSESSMENT_RESULT_WRITE` à STAFF aurait été plus court d'une ligne, et aurait effacé la distinction : le service de scolarité aurait pu écrire n'importe quelle note, y compris celles que le professeur n'a pas encore reportées. La capacité séparée coûte une entrée dans la matrice et garde la règle lisible.
+La règle devient donc, sans condition de schéma : **le correcteur remet les copies papier, le service saisit.** La différence entre les deux schémas se réduit à ce qu'elle est physiquement — **la copie porte-t-elle un code d'anonymat** — et c'est la seule chose que `scheme` commande encore.
+
+**2. `ASSESSMENT_RESULT_TRANSCRIBE` est retirée avant d'exister.** Elle n'avait de sens que pour autoriser le STAFF sur les seules épreuves de schéma 2. La condition disparaissant, la capacité aussi : `ASSESSMENT_RESULT_WRITE` passe à **ADMIN + STAFF**, et le TUTOR la perd.
+
+**Le professeur ne perd pas la vue, il perd la plume.** Il garde une **lecture seule sur les résultats des classes dont il a la charge** — donc adossée à `class_teacher` (lot 4bis), qui devient une dépendance de ce changement et non plus seulement du classeur — et un bouton qui **adresse une demande de rectification au service**. On minimise la surface d'écriture pour la raison la plus terre à terre qui soit : deux personnes qui corrigent la même note finissent par se contredire, et le conflit se règle entre humains, pas entre versions.
+
+**Piège à voir tout de suite : `ASSESSMENT_RESULT_WRITE` sert aujourd'hui de laissez-passer en lecture.** Neuf routes du domaine sont gardées par `AGGREGATE ou RESULT_WRITE` — la seconde y signifie « le côté enseignant lit le registre ». Retirer la capacité au TUTOR sans rien d'autre ne le priverait pas seulement de la saisie : il ne verrait plus rien. Le travail réel est donc de **scinder la lecture de l'écriture** (`assessment:read`, tenue par les trois rôles, avec une portée restreinte à ses classes pour le TUTOR, appliquée dans le service comme `requireClass` le fait déjà), et non de déplacer une ligne dans la matrice.
 
 **`assessment.is_anonymous` reste, et ne commande rien.** La colonne est en production depuis le lot 2. Elle dit désormais une seule chose : *cette épreuve a été corrigée anonymement, dehors*. C'est une information de registre, utile à la relecture d'une année ; aucun comportement du produit ne s'y accroche. C'est `scheme` qui commande, elle seule.
 
@@ -82,7 +88,7 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit. Si
 1. **Aucun prédicat d'équipe existant n'accepte STAFF.** Les quinze sites qui testent « ADMIN ou TUTOR » restent inchangés.
 2. **STAFF ne franchit ni `orgAdminMiddleware`, ni `courseTeamMemberMiddleware`, ni `cohortTeamMemberMiddleware`.**
 3. **Le registre ne joint jamais `submission` ni `exercise`.** Aucune requête du domaine `assessment` ne les mentionne.
-4. **Une note d'épreuve de schéma 1 ne peut être écrite que par un ADMIN ou un TUTOR.** STAFF lit et agrège. Sur une épreuve de **schéma 2** — et seulement là — il saisit, sous `ASSESSMENT_RESULT_TRANSCRIBE` ; voir § Le schéma 2. *(Révisé le 2 septembre 2026 : l'invariant interdisait toute écriture au STAFF, ce qui rendait le schéma 2 impossible.)*
+4. **Une note d'épreuve n'est écrite que par un ADMIN ou un STAFF, quel que soit le schéma.** Le TUTOR lit les résultats des classes dont il a la charge et n'écrit aucune note ; il demande une rectification. *(Révisé deux fois : le 2 septembre 2026 pour rendre le schéma 2 possible, puis le 4 septembre 2026 — sous anonymat les copies sont mélangées et le correcteur ne sait pas de qui elles sont, donc il ne peut pas saisir ; deux chemins d'écriture selon le schéma auraient été un piège. Voir § Le schéma 2.)*
 5. **Aucune ligne `groupmember` n'est créée pour un STAFF.** Contrairement au personnel pédagogique (`resolveCourseGroupMemberId`), le registre n'attribue rien à une appartenance de cours.
 6. **Aucune capacité de facturation, de plan ou de SSO pour STAFF.**
 
