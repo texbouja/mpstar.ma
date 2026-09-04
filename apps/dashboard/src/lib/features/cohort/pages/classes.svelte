@@ -4,6 +4,7 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import { Input } from '@cio/ui/base/input';
   import * as Page from '@cio/ui/base/page';
+  import * as Select from '@cio/ui/base/select';
   import * as Table from '@cio/ui/base/table';
   import { Empty } from '@cio/ui/custom/empty';
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
@@ -12,6 +13,7 @@
   import { getFiliereForNiveau } from '@cio/utils/constants';
   import { classApi } from '$features/cohort/api';
   import type { ClassItem } from '$features/cohort/utils/types';
+  import type { SubjectItem } from '$features/assessment/utils/types';
   import { orgApi } from '$features/org/api/org.svelte';
   import type { OrganizationAudienceMember } from '$features/org/utils/types';
   import { currentOrg } from '$lib/utils/store/org';
@@ -19,12 +21,26 @@
 
   interface Props {
     initialClasses: ClassItem[];
+    subjects: SubjectItem[];
+    /** Naming who teaches — `class:teacher:assign`. Reading the staffing needs nothing more than opening the class. */
+    canStaff: boolean;
   }
 
-  let { initialClasses }: Props = $props();
+  let { initialClasses, subjects, canStaff }: Props = $props();
 
   const classes = $derived(classApi.classes);
   const opened = $derived(classApi.opened);
+  const teachers = $derived(classApi.teachers);
+
+  const NONE = '';
+  let draftSubjectId = $state(NONE);
+  let draftProfileId = $state(NONE);
+
+  const canAssign = $derived(draftSubjectId !== NONE && draftProfileId !== NONE);
+  const subjectLabel = $derived(subjects.find((subject) => subject.id === draftSubjectId)?.name ?? '');
+  const teacherLabel = $derived(
+    classApi.teachingTeam.find((member) => member.profileId === draftProfileId)?.name ?? ''
+  );
 
   let isPickerOpen = $state(false);
   let pickerSearch = $state('');
@@ -50,11 +66,36 @@
   }
 
   async function openClass(cohortId: string) {
+    draftSubjectId = NONE;
+    draftProfileId = NONE;
     await classApi.open(cohortId);
+
+    // The picker's pool is the same for every class, so it is fetched once the
+    // first time a class is opened rather than on every open.
+    if (canStaff && classApi.teachingTeam.length === 0) {
+      await classApi.loadTeachingTeam();
+    }
   }
 
   function closeClass() {
     classApi.opened = null;
+    classApi.teachers = [];
+  }
+
+  async function assignTeacher() {
+    if (!opened || !canAssign) return;
+
+    const assigned = await classApi.assignTeacher(opened.id, draftSubjectId, draftProfileId);
+    if (assigned) {
+      draftSubjectId = NONE;
+      draftProfileId = NONE;
+    }
+  }
+
+  async function removeTeacher(assignmentId: string) {
+    if (!opened) return;
+
+    await classApi.removeTeacher(opened.id, assignmentId);
   }
 
   async function runPickerSearch() {
@@ -195,6 +236,94 @@
               <!-- Leaving a class is not leaving the school, and the screen says
                    so where the gesture is. -->
               <p class="ui:text-muted-foreground text-sm">{$t('scolarite.classes.roster.removal_is_not_deletion')}</p>
+            </section>
+
+            <!-- Who teaches this class. It is read with the class, and written
+                 only by whoever holds `class:teacher:assign` — naming a teacher
+                 decides what he will read of the grading ledger. -->
+            <section class="space-y-3">
+              <div>
+                <h2 class="text-sm font-semibold">{$t('scolarite.classes.teachers.heading')}</h2>
+                <p class="ui:text-muted-foreground text-sm">{$t('scolarite.classes.teachers.description')}</p>
+              </div>
+
+              {#if teachers.length === 0}
+                <p class="ui:text-muted-foreground text-sm">{$t('scolarite.classes.teachers.empty')}</p>
+              {:else}
+                <div class="overflow-x-auto rounded-md border">
+                  <Table.Root>
+                    <Table.Header>
+                      <Table.Row>
+                        <Table.Head>{$t('scolarite.classes.teachers.subject')}</Table.Head>
+                        <Table.Head>{$t('scolarite.classes.teachers.teacher')}</Table.Head>
+                        <Table.Head>{$t('scolarite.classes.roster.email')}</Table.Head>
+                        <Table.Head class="w-32"></Table.Head>
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {#each teachers as assignment (assignment.id)}
+                        <Table.Row>
+                          <Table.Cell class="font-medium">{assignment.subjectName}</Table.Cell>
+                          <Table.Cell>{assignment.teacherName}</Table.Cell>
+                          <Table.Cell class="ui:text-muted-foreground">{assignment.teacherEmail ?? '—'}</Table.Cell>
+                          <Table.Cell class="text-right">
+                            {#if canStaff}
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                loading={classApi.isLoading}
+                                onclick={() => removeTeacher(assignment.id)}
+                              >
+                                {$t('scolarite.classes.teachers.remove')}
+                              </Button>
+                            {/if}
+                          </Table.Cell>
+                        </Table.Row>
+                      {/each}
+                    </Table.Body>
+                  </Table.Root>
+                </div>
+              {/if}
+
+              {#if canStaff}
+                {#if subjects.length === 0}
+                  <p class="ui:text-muted-foreground text-sm">{$t('scolarite.classes.teachers.no_subject')}</p>
+                {:else}
+                  <div class="flex flex-wrap items-end gap-3">
+                    <div class="min-w-48 space-y-2">
+                      <p class="text-sm font-medium">{$t('scolarite.classes.teachers.subject')}</p>
+                      <Select.Root type="single" bind:value={draftSubjectId}>
+                        <Select.Trigger class="w-56">
+                          {subjectLabel || $t('scolarite.classes.teachers.pick_subject')}
+                        </Select.Trigger>
+                        <Select.Content>
+                          {#each subjects as subject (subject.id)}
+                            <Select.Item value={subject.id}>{subject.name}</Select.Item>
+                          {/each}
+                        </Select.Content>
+                      </Select.Root>
+                    </div>
+
+                    <div class="min-w-48 space-y-2">
+                      <p class="text-sm font-medium">{$t('scolarite.classes.teachers.teacher')}</p>
+                      <Select.Root type="single" bind:value={draftProfileId}>
+                        <Select.Trigger class="w-56">
+                          {teacherLabel || $t('scolarite.classes.teachers.pick_teacher')}
+                        </Select.Trigger>
+                        <Select.Content>
+                          {#each classApi.teachingTeam as member (member.profileId)}
+                            <Select.Item value={member.profileId}>{member.name || member.email}</Select.Item>
+                          {/each}
+                        </Select.Content>
+                      </Select.Root>
+                    </div>
+
+                    <Button disabled={!canAssign} loading={classApi.isLoading} onclick={assignTeacher}>
+                      {$t('scolarite.classes.teachers.assign')}
+                    </Button>
+                  </div>
+                {/if}
+              {/if}
             </section>
           {/if}
         {/if}

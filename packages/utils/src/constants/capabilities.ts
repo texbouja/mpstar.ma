@@ -51,6 +51,16 @@ export const CAPABILITY = {
    * organization. See prd/espace-de-cours/plan-execution.md § F.1 corrigé.
    */
   CLASS_MANAGE: 'class:manage',
+  /**
+   * Name who teaches a class, and for which subject — the `class_teacher` rows.
+   *
+   * Split from CLASS_MANAGE, which explicitly did not carry it: seating the
+   * students and staffing the class are two decisions, and only the second says
+   * what a teacher will be allowed to read of the ledger. Held by the same pair
+   * (ADMIN, STAFF) all the same — the scolarité staffs the classes, it is the
+   * same September act as cutting the year into terms.
+   */
+  CLASS_TEACHER_ASSIGN: 'class:teacher:assign',
   ORG_BILLING: 'org:billing'
 } as const;
 
@@ -66,6 +76,7 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.COURSE_ENROLL,
     CAPABILITY.CLASS_MANAGE,
+    CAPABILITY.CLASS_TEACHER_ASSIGN,
     CAPABILITY.ORG_BILLING
   ],
   [ROLE.TUTOR]: [
@@ -78,7 +89,8 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.ASSESSMENT_PLAN,
     CAPABILITY.ASSESSMENT_AGGREGATE,
     CAPABILITY.AUDIENCE_MANAGE,
-    CAPABILITY.CLASS_MANAGE
+    CAPABILITY.CLASS_MANAGE,
+    CAPABILITY.CLASS_TEACHER_ASSIGN
   ],
   [ROLE.STUDENT]: []
 };

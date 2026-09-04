@@ -179,6 +179,8 @@ export const ErrorCodes = {
   // Classes — the cohorts bearing a niveau, and only those
   CLASS_NOT_FOUND: 'CLASS_NOT_FOUND',
   CLASS_STUDENT_NOT_IN_ORG: 'CLASS_STUDENT_NOT_IN_ORG',
+  CLASS_TEACHER_NOT_IN_TEAM: 'CLASS_TEACHER_NOT_IN_TEAM',
+  CLASS_TEACHER_NOT_FOUND: 'CLASS_TEACHER_NOT_FOUND',
 
   // Assessment (grading ledger) errors
   ASSESSMENT_NOT_FOUND: 'ASSESSMENT_NOT_FOUND',

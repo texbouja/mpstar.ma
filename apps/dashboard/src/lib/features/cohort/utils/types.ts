@@ -80,5 +80,19 @@ export type ClassDetail = GetClassSuccess['data'];
 export type ClassStudent = ClassDetail['students'][number];
 
 export type AddClassStudentsRequest = (typeof classroomio.cohort.classes)[':cohortId']['students']['$post'];
+
+export type ListClassTeachersRequest = (typeof classroomio.cohort.classes)[':cohortId']['teachers']['$get'];
+type ListClassTeachersSuccess = Extract<InferResponseType<ListClassTeachersRequest>, { success: true }>;
+/** One teaching assignment: a subject, and who holds it in this class. */
+export type ClassTeacher = ListClassTeachersSuccess['data'][number];
+
+export type AssignClassTeacherRequest = (typeof classroomio.cohort.classes)[':cohortId']['teachers']['$post'];
+export type RemoveClassTeacherRequest =
+  (typeof classroomio.cohort.classes)[':cohortId']['teachers'][':assignmentId']['$delete'];
+
+export type ListTeachingTeamRequest = (typeof classroomio.cohort.classes)['teaching-team']['$get'];
+type ListTeachingTeamSuccess = Extract<InferResponseType<ListTeachingTeamRequest>, { success: true }>;
+/** A member of the teaching team, as the assignment picker offers them. */
+export type TeachingProfile = ListTeachingTeamSuccess['data'][number];
 export type RemoveClassStudentRequest =
   (typeof classroomio.cohort.classes)[':cohortId']['students'][':profileId']['$delete'];

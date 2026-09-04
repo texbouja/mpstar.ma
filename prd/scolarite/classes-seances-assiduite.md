@@ -421,6 +421,20 @@ Puis le conseil de classe, sur des données réelles : deux grilles de coefficie
 
 Puis le trimestre : poser trois périodes, en tenter une quatrième qui chevauche la deuxième — refus attendu, avec un message qui dit laquelle. Déplacer le `held_on` d'une épreuve d'un trimestre à l'autre et vérifier que les deux moyennes se déplacent avec elle, sans qu'aucune donnée n'ait été rattachée à la main. Vérifier enfin qu'une épreuve datée hors de toute période reste lisible et signalée, jamais silencieusement absente.
 
+## Lot 4bis — `class_teacher` — **livré le 4 septembre 2026**
+
+La table qui donne un sens à « ses classes » : `(cohort_id, subject_id, profile_id)`, unique sur le triple, migration `0022`. Un professeur de langues y a plusieurs lignes ; deux professeurs se partageant une matière dans une classe, deux lignes aussi. Rien n'interdit ni n'exige l'un ou l'autre.
+
+**L'écran** est une section de *Scolarité → Classes*, sous la liste des élèves : la matière, le professeur, son adresse, et le retrait. Un formulaire à deux sélecteurs ajoute une affectation.
+
+Trois choses valent d'être relues :
+
+- **Une capacité neuve, `class:teacher:assign` (ADMIN, STAFF).** `class:manage` excluait explicitement la désignation des enseignants, et l'exclusion est confirmée plutôt que levée : asseoir un élève ne décide de rien, nommer un professeur décide de **ce qu'il lira du registre**. La lecture des affectations, elle, reste sous `class:manage` — c'est une partie de la lecture de la classe.
+- **Une route de vivier à part, `GET /cohort/classes/teaching-team`.** Le sélecteur ne pouvait pas lire `GET /organization/team` : le STAFF ne franchit pas `orgTeamMemberMiddleware` (invariant 2 du README), et cet invariant ne vaut pas d'être plié pour un sélecteur. Elle est déclarée **avant** `/:cohortId`, sinon la route paramétrée avale le segment littéral et le refuse comme uuid malformé — le même piège que le routeur des épreuves.
+- **Deux refus, les mêmes que pour un élève.** Une matière d'une autre organisation répond 404 ; un profil qui n'est ni ADMIN ni TUTOR est refusé en 400. Staffer une classe n'est pas une porte d'entrée dans l'établissement, et ni un STAFF ni un élève n'enseigne. Rejouer une affectation n'échoue pas.
+
+`subject_id` est conservé bien que la **portée de lecture soit la classe** et non le couple : il dit *ce qu'il y enseigne*, dont l'emploi du temps et le classeur ont besoin, et resserrer la portée plus tard ne serait qu'une clause `where`.
+
 ## Lot 4ter — La saisie au service, le professeur en lecture
 
 Dépend du lot 4bis (`class_teacher`) : sans lui, « ses classes » ne s'adosse à aucune donnée et la lecture du professeur n'a pas de portée. Motif complet : § La sixième décision de fond.

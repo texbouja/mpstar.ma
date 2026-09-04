@@ -155,6 +155,13 @@
       "when": 1788466861898,
       "tag": "0021_lonely_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1788530066054,
+      "tag": "0022_yummy_lord_hawal",
+      "breakpoints": true
     }
   ]
 }

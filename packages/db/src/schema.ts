@@ -4319,6 +4319,58 @@ export const subject = pgTable(
 );
 
 /**
+ * Who teaches what, in which class — `(cohort_id, subject_id, profile_id)`.
+ *
+ * This is what gives « ses classes » a meaning for a teacher. Without it, the
+ * phrase is adossée à rien: the read scope of a TUTOR over the grading ledger,
+ * and the default audience of a publication, both resolve through this table
+ * (prd/scolarite/classes-seances-assiduite.md § La sixième décision de fond).
+ *
+ * **A row per subject taught, not per teacher.** A langue teacher holding three
+ * classes has three rows; two teachers sharing a subject in one class have two.
+ * The unique constraint is on the triple, so nothing forbids either.
+ *
+ * **The teacher's read scope is the class, not the pair.** Decided on
+ * 4 September 2026: a teacher sees every subject of the classes he holds, which
+ * is what a conseil de classe demands. The `subject_id` is kept all the same —
+ * it says *what* he teaches there, which the emploi du temps and the classeur
+ * both need, and narrowing the scope later would only be a `where` clause.
+ */
+export const classTeacher = pgTable(
+  'class_teacher',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    cohortId: uuid('cohort_id').notNull(),
+    subjectId: uuid('subject_id').notNull(),
+    profileId: uuid('profile_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'class_teacher_cohort_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'class_teacher_subject_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'class_teacher_profile_id_fkey'
+    }).onDelete('cascade'),
+    unique('class_teacher_cohort_id_subject_id_profile_id_unique').on(table.cohortId, table.subjectId, table.profileId),
+    index('idx_class_teacher_cohort_id').on(table.cohortId),
+    index('idx_class_teacher_profile_id').on(table.profileId)
+  ]
+);
+
+/**
  * A period of the school year — the unit of time of the scolarité.
  *
  * A conseil de classe and a bulletin are held per term, so every reading of the

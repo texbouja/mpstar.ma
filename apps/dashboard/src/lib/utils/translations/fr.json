@@ -608,6 +608,8 @@
     "class": {
       "students_added": "Élèves ajoutés à la classe",
       "student_removed": "Élève retiré de la classe",
+      "teacher_assigned": "Professeur affecté",
+      "teacher_removed": "Professeur retiré",
       "fetch_failed": "Impossible de charger les classes",
       "save_failed": "Impossible d'enregistrer la liste de la classe"
     }
@@ -5417,6 +5419,18 @@
       "empty": {
         "title": "Aucune classe pour l'instant",
         "description": "Une cohorte devient une classe le jour où on lui donne un niveau, dans ses réglages. Rien ici n'en invente un pour les cohortes qui existent déjà."
+      },
+      "teachers": {
+        "heading": "Professeurs",
+        "description": "Qui enseigne dans cette classe, et pour quelle matière. Un professeur lit les notes des classes dont il a la charge.",
+        "empty": "Aucun professeur n'est encore affecté à cette classe.",
+        "subject": "Matière",
+        "teacher": "Professeur",
+        "pick_subject": "Choisir une matière",
+        "pick_teacher": "Choisir un professeur",
+        "assign": "Affecter",
+        "remove": "Retirer",
+        "no_subject": "Déclarez d'abord une matière — un professeur est affecté pour une matière."
       }
     }
   },

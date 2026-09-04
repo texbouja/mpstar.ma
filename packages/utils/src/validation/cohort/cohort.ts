@@ -57,6 +57,20 @@ export const ZAddClassStudents = z.object({
 });
 export type TAddClassStudents = z.infer<typeof ZAddClassStudents>;
 
+/**
+ * Who teaches a class, and for which subject.
+ *
+ * The pair travels together: an assignment without a subject would say « il
+ * enseigne ici » without saying quoi, and the emploi du temps could not label
+ * the hour. The teacher is named by profile id — staffing a class never invites
+ * anyone, exactly like seating a student.
+ */
+export const ZAssignClassTeacher = z.object({
+  subjectId: z.string().uuid(),
+  profileId: z.string().uuid()
+});
+export type TAssignClassTeacher = z.infer<typeof ZAssignClassTeacher>;
+
 export const ZUpdateCohortMember = z.object({
   roleId: z.union([z.literal(ROLE.TUTOR), z.literal(ROLE.STUDENT)])
 });

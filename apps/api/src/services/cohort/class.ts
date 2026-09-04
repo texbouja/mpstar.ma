@@ -1,5 +1,11 @@
 import {
   addCohortMember,
+  assignClassTeacher,
+  type ClassTeacherRow,
+  listClassTeachers,
+  listTeachingProfiles,
+  removeClassTeacher,
+  type TeachingProfileRow,
   getCohortById,
   getCohortMemberByProfileId,
   getCohortMembers,
@@ -8,6 +14,7 @@ import {
   removeCohortMember,
   type ClassRow
 } from '@cio/db/queries/cohort';
+import { getSubjectById } from '@cio/db/queries/assessment';
 import { getOrgMembersByProfileIds } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 
@@ -139,4 +146,72 @@ export async function removeClassStudentService(
   const students = await readStudents(cohortId);
 
   return { id: cohort.id, name: cohort.name, niveau: cohort.niveau!, students };
+}
+
+/**
+ * Who teaches this class, and for what. Reading the assignments is part of
+ * reading the class, so it stays on `class:manage`; writing them asks for
+ * `class:teacher:assign` at the route.
+ */
+export async function listClassTeachersService(cohortId: string, organizationId: string): Promise<ClassTeacherRow[]> {
+  await requireClass(cohortId, organizationId);
+
+  return listClassTeachers(cohortId);
+}
+
+/**
+ * Seats a teacher in front of a class for one subject, and answers with the
+ * staffing as it now stands.
+ *
+ * Two refusals, and they are the same refusal as for a student: a subject of
+ * another organization, and a profile that is not of the teaching team, are
+ * both 400 — staffing a class is not a way into the organization, and a STAFF
+ * or a student never teaches. Replaying an assignment is not an error.
+ */
+export async function assignClassTeacherService(
+  cohortId: string,
+  organizationId: string,
+  data: { subjectId: string; profileId: string }
+): Promise<ClassTeacherRow[]> {
+  await requireClass(cohortId, organizationId);
+
+  const subject = await getSubjectById(data.subjectId);
+  if (!subject || subject.organizationId !== organizationId) {
+    throw new AppError('Subject not found', ErrorCodes.SUBJECT_NOT_FOUND, 404);
+  }
+
+  const teachers = await listTeachingProfiles(organizationId);
+  const isOnTheTeam = teachers.some((teacher) => teacher.profileId === data.profileId);
+
+  if (!isOnTheTeam) {
+    throw new AppError('This person is not on the teaching team', ErrorCodes.CLASS_TEACHER_NOT_IN_TEAM, 400);
+  }
+
+  await assignClassTeacher({ cohortId, subjectId: data.subjectId, profileId: data.profileId });
+
+  return listClassTeachers(cohortId);
+}
+
+/**
+ * Removes one assignment. The teacher keeps everything else — their account,
+ * their other classes, and the marks they have read.
+ */
+export async function removeClassTeacherService(
+  cohortId: string,
+  organizationId: string,
+  assignmentId: string
+): Promise<ClassTeacherRow[]> {
+  await requireClass(cohortId, organizationId);
+
+  const removed = await removeClassTeacher(assignmentId, cohortId);
+  if (!removed) {
+    throw new AppError('Assignment not found in this class', ErrorCodes.CLASS_TEACHER_NOT_FOUND, 404);
+  }
+
+  return listClassTeachers(cohortId);
+}
+
+/** The people the picker offers: the ADMIN and TUTOR members of the organization. */
+export async function listTeachingProfilesService(organizationId: string): Promise<TeachingProfileRow[]> {
+  return listTeachingProfiles(organizationId);
 }

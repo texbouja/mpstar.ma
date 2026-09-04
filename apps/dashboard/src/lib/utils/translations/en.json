@@ -4579,6 +4579,8 @@
     "class": {
       "students_added": "Students added to the class",
       "student_removed": "Student removed from the class",
+      "teacher_assigned": "Teacher assigned",
+      "teacher_removed": "Teacher removed",
       "fetch_failed": "Could not load the classes",
       "save_failed": "Could not save the class roster"
     }
@@ -5417,6 +5419,18 @@
       "empty": {
         "title": "No class yet",
         "description": "A cohort becomes a class the day it is given a niveau, in its own settings. Nothing here invents one for the cohorts that already exist."
+      },
+      "teachers": {
+        "heading": "Teachers",
+        "description": "Who teaches this class, and for which subject. A teacher reads the marks of the classes he holds.",
+        "empty": "No teacher is assigned to this class yet.",
+        "subject": "Subject",
+        "teacher": "Teacher",
+        "pick_subject": "Choose a subject",
+        "pick_teacher": "Choose a teacher",
+        "assign": "Assign",
+        "remove": "Remove",
+        "no_subject": "Declare a subject first — a teacher is assigned for a subject."
       }
     }
   },

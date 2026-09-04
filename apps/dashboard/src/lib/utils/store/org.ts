@@ -132,6 +132,10 @@ export const canEnrollInCourses = derived(currentOrg, ($currentOrg) =>
 export const canManageClasses = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.CLASS_MANAGE)
 );
+/** Naming who teaches a class, and for which subject — the scolarité staffs, the teacher is staffed. */
+export const canAssignClassTeachers = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.CLASS_TEACHER_ASSIGN)
+);
 /** Whether the "Scolarité" section is reachable at all — any of the three ledger capabilities. */
 export const canAccessScolarite = derived(
   [canPlanAssessments, canReportMarks, canAggregateAssessments],

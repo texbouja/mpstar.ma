@@ -3,15 +3,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAPABILITY, ROLE, hasCapability } from '@cio/utils/constants';
 import {
   addCohortMember,
+  assignClassTeacher,
   getCohortById,
   getCohortMemberByProfileId,
   getCohortMembers,
   getExistingCohortMembers,
+  listClassTeachers,
   listClassesByOrg,
-  removeCohortMember
+  listTeachingProfiles,
+  removeCohortMember,
+  removeClassTeacher
 } from '@cio/db/queries/cohort';
+import { getSubjectById } from '@cio/db/queries/assessment';
 import { getOrgMembersByProfileIds } from '@cio/db/queries/organization';
-import { addClassStudentsService, getClassService, removeClassStudentService } from '@api/services/cohort/class';
+import {
+  addClassStudentsService,
+  assignClassTeacherService,
+  getClassService,
+  removeClassStudentService,
+  removeClassTeacherService
+} from '@api/services/cohort/class';
 import type { TCohort } from '@cio/db/queries/cohort';
 
 // A class is a cohort **bearing a niveau**, and this file exists to fail the day
@@ -27,7 +38,15 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getCohortMemberByProfileId: vi.fn(),
   getExistingCohortMembers: vi.fn(),
   addCohortMember: vi.fn(),
-  removeCohortMember: vi.fn()
+  removeCohortMember: vi.fn(),
+  listClassTeachers: vi.fn(),
+  assignClassTeacher: vi.fn(),
+  removeClassTeacher: vi.fn(),
+  listTeachingProfiles: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/assessment', () => ({
+  getSubjectById: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
@@ -42,6 +61,11 @@ const mockedGetExistingCohortMembers = vi.mocked(getExistingCohortMembers);
 const mockedAddCohortMember = vi.mocked(addCohortMember);
 const mockedRemoveCohortMember = vi.mocked(removeCohortMember);
 const mockedGetOrgMembersByProfileIds = vi.mocked(getOrgMembersByProfileIds);
+const mockedListClassTeachers = vi.mocked(listClassTeachers);
+const mockedAssignClassTeacher = vi.mocked(assignClassTeacher);
+const mockedRemoveClassTeacher = vi.mocked(removeClassTeacher);
+const mockedListTeachingProfiles = vi.mocked(listTeachingProfiles);
+const mockedGetSubjectById = vi.mocked(getSubjectById);
 
 const ORG = 'org-1';
 const CLASS_ID = 'cohort-1';
@@ -84,6 +108,8 @@ beforeEach(() => {
   mockedGetCohortMembers.mockResolvedValue([]);
   mockedGetExistingCohortMembers.mockResolvedValue(new Set());
   mockedListClassesByOrg.mockResolvedValue([]);
+  mockedListClassTeachers.mockResolvedValue([]);
+  mockedListTeachingProfiles.mockResolvedValue([]);
 });
 
 describe('a class is a cohort bearing a niveau', () => {
@@ -195,5 +221,76 @@ describe('who holds the classes', () => {
     // right: the classes entry is the scolarité's, not the teaching team's.
     expect(hasCapability(ROLE.TUTOR, CAPABILITY.CLASS_MANAGE)).toBe(false);
     expect(hasCapability(ROLE.STUDENT, CAPABILITY.CLASS_MANAGE)).toBe(false);
+  });
+});
+
+// Staffing a class is what gives « ses classes » a meaning for a teacher, so it
+// is guarded on its own and refuses anyone who does not teach.
+describe('staffing a class', () => {
+  const SUBJECT = { id: 'subject-1', organizationId: ORG } as never;
+  const TEACHER = { profileId: 'tutor-1', name: 'Prof', email: 'prof@example.com' };
+
+  it('refuses a subject of another organization, as not found', async () => {
+    mockedGetCohortById.mockResolvedValue(buildCohort());
+    mockedGetSubjectById.mockResolvedValue({ id: 'subject-1', organizationId: 'org-2' } as never);
+
+    await expect(
+      assignClassTeacherService(CLASS_ID, ORG, { subjectId: 'subject-1', profileId: 'tutor-1' })
+    ).rejects.toMatchObject({ code: 'SUBJECT_NOT_FOUND', statusCode: 404 });
+
+    expect(mockedAssignClassTeacher).not.toHaveBeenCalled();
+  });
+
+  it('refuses someone who is not on the teaching team', async () => {
+    mockedGetCohortById.mockResolvedValue(buildCohort());
+    mockedGetSubjectById.mockResolvedValue(SUBJECT);
+    mockedListTeachingProfiles.mockResolvedValue([TEACHER]);
+
+    await expect(
+      assignClassTeacherService(CLASS_ID, ORG, { subjectId: 'subject-1', profileId: 'staff-1' })
+    ).rejects.toMatchObject({ code: 'CLASS_TEACHER_NOT_IN_TEAM', statusCode: 400 });
+
+    expect(mockedAssignClassTeacher).not.toHaveBeenCalled();
+  });
+
+  it('seats a teacher of the team for one subject', async () => {
+    mockedGetCohortById.mockResolvedValue(buildCohort());
+    mockedGetSubjectById.mockResolvedValue(SUBJECT);
+    mockedListTeachingProfiles.mockResolvedValue([TEACHER]);
+
+    await assignClassTeacherService(CLASS_ID, ORG, { subjectId: 'subject-1', profileId: 'tutor-1' });
+
+    expect(mockedAssignClassTeacher).toHaveBeenCalledWith({
+      cohortId: CLASS_ID,
+      subjectId: 'subject-1',
+      profileId: 'tutor-1'
+    });
+  });
+
+  it('refuses to staff a cohort that is not a class', async () => {
+    mockedGetCohortById.mockResolvedValue(buildCohort({ niveau: null }));
+
+    await expect(
+      assignClassTeacherService(CLASS_ID, ORG, { subjectId: 'subject-1', profileId: 'tutor-1' })
+    ).rejects.toMatchObject({ code: 'CLASS_NOT_FOUND' });
+
+    expect(mockedGetSubjectById).not.toHaveBeenCalled();
+  });
+
+  it("answers not found when the assignment is not this class's", async () => {
+    mockedGetCohortById.mockResolvedValue(buildCohort());
+    mockedRemoveClassTeacher.mockResolvedValue(false);
+
+    await expect(removeClassTeacherService(CLASS_ID, ORG, 'assignment-1')).rejects.toMatchObject({
+      code: 'CLASS_TEACHER_NOT_FOUND',
+      statusCode: 404
+    });
+  });
+
+  it('is held by the scolarité, never by the teacher it seats', () => {
+    expect(hasCapability(ROLE.ADMIN, CAPABILITY.CLASS_TEACHER_ASSIGN)).toBe(true);
+    expect(hasCapability(ROLE.STAFF, CAPABILITY.CLASS_TEACHER_ASSIGN)).toBe(true);
+    expect(hasCapability(ROLE.TUTOR, CAPABILITY.CLASS_TEACHER_ASSIGN)).toBe(false);
+    expect(hasCapability(ROLE.STUDENT, CAPABILITY.CLASS_TEACHER_ASSIGN)).toBe(false);
   });
 });
