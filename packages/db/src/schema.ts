@@ -4319,6 +4319,49 @@ export const subject = pgTable(
 );
 
 /**
+ * A message on a paper — in practice, a teacher's **demande de rectification**
+ * and the scolarité's answer.
+ *
+ * Since 4 September 2026 a TUTOR reads the marks of his classes and writes
+ * none: seeing an error, he asks. Rather than a workflow object with a state
+ * and a queue, this is the comment mechanism the product already knows —
+ * a thread on the paper, deliberately light (prd/scolarite § Lot 4ter).
+ *
+ * `content` holds what the author typed and nothing else: no markup, no copied
+ * name, no localized sentence. Who wrote it is `author_profile_id`, joined at
+ * read time, so a renamed teacher is renamed everywhere.
+ *
+ * A message belongs to its author: he is the only one who deletes it. The
+ * scolarité answers, it does not erase what it was told.
+ */
+export const assessmentMessage = pgTable(
+  'assessment_message',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    assessmentId: uuid('assessment_id').notNull(),
+    authorProfileId: uuid('author_profile_id').notNull(),
+    content: text().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.assessmentId],
+      foreignColumns: [assessment.id],
+      name: 'assessment_message_assessment_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.authorProfileId],
+      foreignColumns: [profile.id],
+      name: 'assessment_message_author_profile_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_assessment_message_assessment_id').on(table.assessmentId)
+  ]
+);
+
+/**
  * Who teaches what, in which class — `(cohort_id, subject_id, profile_id)`.
  *
  * This is what gives « ses classes » a meaning for a teacher. Without it, the

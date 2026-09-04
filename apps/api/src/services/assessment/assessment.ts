@@ -19,6 +19,7 @@ import { getCohortsByOrg } from '@cio/db/queries/cohort';
 import type { TAssessment, TAssessmentResult, TNewAssessmentResult } from '@cio/db/types';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { type LedgerViewer, isAssessmentVisible, visibleCohortIdsForViewer } from './scope';
 
 /**
  * The grading ledger service. Composes the assessment query layer, applies the
@@ -38,6 +39,31 @@ async function requireAssessmentInOrg(assessmentId: string, organizationId: stri
   }
 
   return found;
+}
+
+/**
+ * The same 404 as above, one step further: a paper outside the reader's portée
+ * does not exist for him either. A TUTOR asking for the roster of a class he
+ * does not hold is told the paper is not there, never that he lacks a right.
+ */
+async function requireVisibleAssessment(
+  assessmentId: string,
+  organizationId: string,
+  viewer: LedgerViewer
+): Promise<TAssessment> {
+  const assessment = await requireAssessmentInOrg(assessmentId, organizationId);
+  const visibleCohortIds = await visibleCohortIdsForViewer(viewer, organizationId);
+
+  if (visibleCohortIds !== null) {
+    const cohorts = await listCohortsForAssessments([assessmentId]);
+    const cohortIds = (cohorts.get(assessmentId) ?? []).map((cohort) => cohort.cohortId);
+
+    if (!isAssessmentVisible(cohortIds, visibleCohortIds)) {
+      throw new AppError('Assessment not found', ErrorCodes.ASSESSMENT_NOT_FOUND, 404);
+    }
+  }
+
+  return assessment;
 }
 
 export async function createAssessmentService(
@@ -172,17 +198,28 @@ async function assertCohortsInOrg(organizationId: string, cohortIds: string[] | 
   }
 }
 
-export async function listAssessmentsService(organizationId: string): Promise<AssessmentWithAxes[]> {
+export async function listAssessmentsService(
+  organizationId: string,
+  viewer: LedgerViewer
+): Promise<AssessmentWithAxes[]> {
   const assessments = await listAssessmentsByOrg(organizationId);
   const subjects = await listSubjects(organizationId);
   const cohortsByAssessment = await listCohortsForAssessments(assessments.map((item) => item.id));
   const subjectNameById = new Map(subjects.map((item) => [item.id, item.name]));
+  const visibleCohortIds = await visibleCohortIdsForViewer(viewer, organizationId);
 
-  return assessments.map((assessment) => ({
-    ...assessment,
-    subjectName: assessment.subjectId ? (subjectNameById.get(assessment.subjectId) ?? null) : null,
-    cohorts: cohortsByAssessment.get(assessment.id) ?? []
-  }));
+  return assessments
+    .map((assessment) => ({
+      ...assessment,
+      subjectName: assessment.subjectId ? (subjectNameById.get(assessment.subjectId) ?? null) : null,
+      cohorts: cohortsByAssessment.get(assessment.id) ?? []
+    }))
+    .filter((assessment) =>
+      isAssessmentVisible(
+        assessment.cohorts.map((cohort) => cohort.cohortId),
+        visibleCohortIds
+      )
+    );
 }
 
 /**
@@ -195,9 +232,10 @@ export async function listAssessmentsService(organizationId: string): Promise<As
  */
 export async function listAssessmentRosterService(
   assessmentId: string,
-  organizationId: string
+  organizationId: string,
+  viewer: LedgerViewer
 ): Promise<{ profileId: string; studentName: string }[]> {
-  await requireAssessmentInOrg(assessmentId, organizationId);
+  await requireVisibleAssessment(assessmentId, organizationId, viewer);
 
   const cohorts = await listCohortsForAssessments([assessmentId]);
   const cohortIds = (cohorts.get(assessmentId) ?? []).map((cohort) => cohort.cohortId);
@@ -207,9 +245,10 @@ export async function listAssessmentRosterService(
 
 export async function listAssessmentResultsService(
   assessmentId: string,
-  organizationId: string
+  organizationId: string,
+  viewer: LedgerViewer
 ): Promise<AssessmentResultWithStudent[]> {
-  await requireAssessmentInOrg(assessmentId, organizationId);
+  await requireVisibleAssessment(assessmentId, organizationId, viewer);
 
   return listResultsByAssessmentWithStudent(assessmentId);
 }
@@ -225,13 +264,32 @@ export interface AssessmentLedger {
  * averages view derives the weighted means from this — the query layer stays out
  * of the arithmetic.
  */
-export async function getAssessmentLedgerService(organizationId: string): Promise<AssessmentLedger> {
+export async function getAssessmentLedgerService(
+  organizationId: string,
+  viewer: LedgerViewer
+): Promise<AssessmentLedger> {
   const [assessments, results] = await Promise.all([
     listAssessmentsByOrg(organizationId),
     listOrgResultsWithStudent(organizationId)
   ]);
 
-  return { assessments, results };
+  const visibleCohortIds = await visibleCohortIdsForViewer(viewer, organizationId);
+  if (visibleCohortIds === null) return { assessments, results };
+
+  const cohortsByAssessment = await listCohortsForAssessments(assessments.map((item) => item.id));
+  const visibleAssessments = assessments.filter((assessment) =>
+    isAssessmentVisible(
+      (cohortsByAssessment.get(assessment.id) ?? []).map((cohort) => cohort.cohortId),
+      visibleCohortIds
+    )
+  );
+
+  // The marks follow the papers: a result of a paper he cannot see is a mark of
+  // a class he does not hold, and it must not travel in the payload either.
+  const visibleAssessmentIds = new Set(visibleAssessments.map((assessment) => assessment.id));
+  const visibleResults = results.filter((result) => visibleAssessmentIds.has(result.assessmentId));
+
+  return { assessments: visibleAssessments, results: visibleResults };
 }
 
 /**

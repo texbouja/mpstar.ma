@@ -19,6 +19,7 @@ import { getCohortMembers } from '@cio/db/queries/cohort';
 import type { TBulletinQuery } from '@cio/utils/validation/assessment';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { type LedgerViewer, isAssessmentVisible, visibleCohortIdsForViewer } from './scope';
 
 /**
  * Assembles the three readings of the ledger for one term, one class and
@@ -36,7 +37,20 @@ export interface BulletinPayload extends BulletinReading {
   gridId: string | null;
 }
 
-export async function getBulletinService(organizationId: string, query: TBulletinQuery): Promise<BulletinPayload> {
+export async function getBulletinService(
+  organizationId: string,
+  query: TBulletinQuery,
+  viewer: LedgerViewer
+): Promise<BulletinPayload> {
+  const visibleCohortIds = await visibleCohortIdsForViewer(viewer, organizationId);
+
+  // A class he does not hold is not there for him — the same 404 as a class of
+  // another organization, and for the same reason: a refusal must not teach
+  // that the row exists.
+  if (visibleCohortIds !== null && query.cohortId && !visibleCohortIds.has(query.cohortId)) {
+    throw new AppError('Class not found', ErrorCodes.CLASS_NOT_FOUND, 404, 'cohortId');
+  }
+
   const term = query.termId ? await getAcademicTermById(query.termId) : null;
   if (query.termId && (!term || term.organizationId !== organizationId)) {
     throw new AppError('Academic term not found', ErrorCodes.ACADEMIC_TERM_NOT_FOUND, 404, 'termId');
@@ -69,19 +83,27 @@ export async function getBulletinService(organizationId: string, query: TBulleti
     cohortIds: (cohortsByAssessment.get(assessment.id) ?? []).map((cohort) => cohort.cohortId)
   }));
 
-  const inTerm = assessmentsInTerm(allAssessments, term);
+  const readable = allAssessments.filter((assessment) => isAssessmentVisible(assessment.cohortIds, visibleCohortIds));
+  const inTerm = assessmentsInTerm(readable, term);
   const assessments = assessmentsForCohort(inTerm, query.cohortId ?? null);
+
+  // The marks are cut to the same portée as the papers, and *before* the roster
+  // is derived from them: with no class picked the students come out of the
+  // marks themselves, so an unfiltered list would name pupils of classes this
+  // reader does not hold.
+  const readableIds = new Set(readable.map((assessment) => assessment.id));
+  const readableResults = results.filter((result) => readableIds.has(result.assessmentId));
 
   // Who is read: the class when one is picked, otherwise everyone who has a
   // mark. Without a class the roster is derived from the marks themselves —
   // there is no organization-wide list of students that would be right here.
-  const students = await resolveStudents(organizationId, query.cohortId ?? null, results);
+  const students = await resolveStudents(organizationId, query.cohortId ?? null, readableResults);
 
   const gridEntries = grid ? await listCoefficientGridEntries([grid.id]) : [];
   const reading = readBulletin({
     students,
     assessments,
-    results: results.map((result) => ({
+    results: readableResults.map((result) => ({
       assessmentId: result.assessmentId,
       profileId: result.profileId,
       value: result.value

@@ -1,21 +1,29 @@
 import {
+  ZAssessmentMessageParam,
   ZAssessmentParam,
   ZBulletinQuery,
   ZCreateAssessment,
+  ZPostAssessmentMessage,
   ZReportResults,
   ZUpdateAssessment
 } from '@cio/utils/validation/assessment';
 import {
+  type LedgerViewer,
   createAssessmentService,
+  deleteAssessmentMessageService,
   deleteAssessmentService,
   getAssessmentLedgerService,
   getBulletinService,
   listAssessmentRosterService,
+  listAssessmentMessagesService,
   listAssessmentResultsService,
   listAssessmentsService,
+  postAssessmentMessageService,
   reportAssessmentResultsService,
   updateAssessmentService
 } from '@api/services/assessment';
+
+import type { Context } from 'hono';
 
 import { CAPABILITY } from '@cio/utils/constants';
 import { Hono } from '@api/utils/hono';
@@ -30,44 +38,46 @@ import { zValidator } from '@hono/zod-validator';
  *
  *   - planning an assessment            → assessment:plan   (ADMIN, STAFF)
  *   - deleting one, marks and all       → assessment:delete (ADMIN)
- *   - reporting a batch of marks        → assessment:result:write (ADMIN, TUTOR)
- *   - reading the assessments / results → either of the two
+ *   - reporting a batch of marks        → assessment:result:write (ADMIN, STAFF)
+ *   - reading the ledger                → assessment:read   (ADMIN, STAFF, TUTOR)
  *
- * STAFF never reaches the report route — invariant #4, a mark is only ever
- * written by an ADMIN or a TUTOR.
+ * **The TUTOR reads and does not write** (invariant 4, revised on 4 September
+ * 2026): under anonymity the copies are shuffled, so the correcteur cannot know
+ * whose paper he is marking — the service saisit, in both schemes. What he reads
+ * is cut to the classes `class_teacher` gives him, and that portée is applied in
+ * the service, never here: a capability cannot express it.
  */
+
+/** The session as the read services need it: who, and with which role in this org. */
+function toViewer(c: Context): LedgerViewer {
+  const user = c.get('user')!;
+  const orgId = c.req.header('cio-org-id')!;
+  const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
+
+  return { profileId: user.id, roleId: orgRoles[orgId] };
+}
 export const assessmentLedgerRouter = new Hono()
-  .get(
-    '/',
-    authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
-    async (c) => {
-      try {
-        const orgId = c.req.header('cio-org-id')!;
-        const assessments = await listAssessmentsService(orgId);
+  .get('/', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const assessments = await listAssessmentsService(orgId, toViewer(c));
 
-        return c.json({ success: true, data: assessments }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to list assessments');
-      }
+      return c.json({ success: true, data: assessments }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list assessments');
     }
-  )
+  })
 
-  .get(
-    '/ledger',
-    authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
-    async (c) => {
-      try {
-        const orgId = c.req.header('cio-org-id')!;
-        const ledger = await getAssessmentLedgerService(orgId);
+  .get('/ledger', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const ledger = await getAssessmentLedgerService(orgId, toViewer(c));
 
-        return c.json({ success: true, data: ledger }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to load the assessment ledger');
-      }
+      return c.json({ success: true, data: ledger }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to load the assessment ledger');
     }
-  )
+  })
 
   /**
    * The three readings at once — per paper, per subject, and general when a grid
@@ -77,13 +87,13 @@ export const assessmentLedgerRouter = new Hono()
   .get(
     '/bulletin',
     authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
     zValidator('query', ZBulletinQuery),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const query = c.req.valid('query');
-        const bulletin = await getBulletinService(orgId, query);
+        const bulletin = await getBulletinService(orgId, query, toViewer(c));
 
         return c.json({ success: true, data: bulletin }, 200);
       } catch (error) {
@@ -158,13 +168,13 @@ export const assessmentLedgerRouter = new Hono()
   .get(
     '/:assessmentId/roster',
     authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
     zValidator('param', ZAssessmentParam),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const { assessmentId } = c.req.valid('param');
-        const roster = await listAssessmentRosterService(assessmentId, orgId);
+        const roster = await listAssessmentRosterService(assessmentId, orgId, toViewer(c));
 
         return c.json({ success: true, data: roster }, 200);
       } catch (error) {
@@ -176,13 +186,13 @@ export const assessmentLedgerRouter = new Hono()
   .get(
     '/:assessmentId/results',
     authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
     zValidator('param', ZAssessmentParam),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const { assessmentId } = c.req.valid('param');
-        const results = await listAssessmentResultsService(assessmentId, orgId);
+        const results = await listAssessmentResultsService(assessmentId, orgId, toViewer(c));
 
         return c.json({ success: true, data: results }, 200);
       } catch (error) {
@@ -208,6 +218,68 @@ export const assessmentLedgerRouter = new Hono()
         return c.json({ success: true, data: results }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to report assessment results');
+      }
+    }
+  )
+
+  /**
+   * The thread carried by a paper. A teacher who sees an error writes here — he
+   * does not correct the mark — and the scolarité reads it on the paper it
+   * concerns. Reading and writing ask for `assessment:read` plus the same
+   * portée as the marks: a paper outside his classes is a 404 here too.
+   */
+  .get(
+    '/:assessmentId/messages',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
+    zValidator('param', ZAssessmentParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assessmentId } = c.req.valid('param');
+        const messages = await listAssessmentMessagesService(assessmentId, orgId, toViewer(c));
+
+        return c.json({ success: true, data: messages }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list the messages of this assessment');
+      }
+    }
+  )
+
+  .post(
+    '/:assessmentId/messages',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
+    zValidator('param', ZAssessmentParam),
+    zValidator('json', ZPostAssessmentMessage),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assessmentId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const messages = await postAssessmentMessageService(assessmentId, orgId, toViewer(c), data);
+
+        return c.json({ success: true, data: messages }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to post the message');
+      }
+    }
+  )
+
+  .delete(
+    '/:assessmentId/messages/:messageId',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ),
+    zValidator('param', ZAssessmentMessageParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assessmentId, messageId } = c.req.valid('param');
+        const messages = await deleteAssessmentMessageService(assessmentId, orgId, toViewer(c), messageId);
+
+        return c.json({ success: true, data: messages }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete the message');
       }
     }
   );

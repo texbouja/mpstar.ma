@@ -9,6 +9,27 @@ import { ROLE } from './roles';
 export const CAPABILITY = {
   COURSE_CONTENT_WRITE: 'course:content:write',
   ASSESSMENT_PLAN: 'assessment:plan',
+  /**
+   * Read the grading ledger.
+   *
+   * Held by the three of them, and it is the **portée** that differs, not the
+   * capability: an ADMIN and a STAFF read the whole organization, a TUTOR reads
+   * the classes `class_teacher` gives him. A portée cannot be expressed in this
+   * matrix; it is applied where the data is read (`services/assessment/scope.ts`).
+   *
+   * Split from ASSESSMENT_RESULT_WRITE on 4 September 2026, when the write moved
+   * to the scolarité: nine routes used « peut écrire » as a laissez-passer en
+   * lecture, and taking the write from the TUTOR would have blinded him.
+   */
+  ASSESSMENT_READ: 'assessment:read',
+  /**
+   * Write a mark.
+   *
+   * ADMIN and STAFF, never the TUTOR — the correcteur hands in the paper copies
+   * and the service saisit, in both schemes (prd/scolarite/README.md § Le
+   * schéma 2, révision du 4 septembre 2026). A teacher who sees an error asks
+   * for a rectification; he does not correct.
+   */
   ASSESSMENT_RESULT_WRITE: 'assessment:result:write',
   ASSESSMENT_AGGREGATE: 'assessment:aggregate',
   /**
@@ -70,6 +91,7 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
   [ROLE.ADMIN]: [
     CAPABILITY.COURSE_CONTENT_WRITE,
     CAPABILITY.ASSESSMENT_PLAN,
+    CAPABILITY.ASSESSMENT_READ,
     CAPABILITY.ASSESSMENT_RESULT_WRITE,
     CAPABILITY.ASSESSMENT_AGGREGATE,
     CAPABILITY.ASSESSMENT_DELETE,
@@ -81,12 +103,14 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
   ],
   [ROLE.TUTOR]: [
     CAPABILITY.COURSE_CONTENT_WRITE,
-    CAPABILITY.ASSESSMENT_RESULT_WRITE,
+    CAPABILITY.ASSESSMENT_READ,
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.COURSE_ENROLL
   ],
   [ROLE.STAFF]: [
     CAPABILITY.ASSESSMENT_PLAN,
+    CAPABILITY.ASSESSMENT_READ,
+    CAPABILITY.ASSESSMENT_RESULT_WRITE,
     CAPABILITY.ASSESSMENT_AGGREGATE,
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.CLASS_MANAGE,

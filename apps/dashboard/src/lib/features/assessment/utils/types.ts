@@ -15,6 +15,18 @@ export type CreateAssessmentRequest = typeof classroomio.assessment.$post;
 export type UpdateAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$put'];
 export type DeleteAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$delete'];
 
+export type ListAssessmentMessagesRequest = (typeof classroomio.assessment)[':assessmentId']['messages']['$get'];
+export type ListAssessmentMessagesSuccess = Extract<
+  InferResponseType<ListAssessmentMessagesRequest>,
+  { success: true }
+>;
+/** One message on a paper: who wrote it, when, and what he typed. */
+export type AssessmentMessage = ListAssessmentMessagesSuccess['data'][number];
+
+export type PostAssessmentMessageRequest = (typeof classroomio.assessment)[':assessmentId']['messages']['$post'];
+export type DeleteAssessmentMessageRequest =
+  (typeof classroomio.assessment)[':assessmentId']['messages'][':messageId']['$delete'];
+
 export type ListAssessmentResultsRequest = (typeof classroomio.assessment)[':assessmentId']['results']['$get'];
 export type ListAssessmentResultsSuccess = Extract<InferResponseType<ListAssessmentResultsRequest>, { success: true }>;
 export type AssessmentResultItem = ListAssessmentResultsSuccess['data'][number];

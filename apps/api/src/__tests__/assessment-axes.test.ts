@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ROLE } from '@cio/utils/constants';
 import { ZCreateAssessment, ZUpdateAssessment } from '@cio/utils/validation/assessment';
 import {
   createAssessment,
@@ -10,7 +11,7 @@ import {
   setAssessmentCohorts,
   updateAssessment
 } from '@cio/db/queries/assessment';
-import { getCohortsByOrg } from '@cio/db/queries/cohort';
+import { getCohortsByOrg, listCohortIdsForTeacher } from '@cio/db/queries/cohort';
 import { createAssessmentService, listAssessmentsService, updateAssessmentService } from '@api/services/assessment';
 import type { TAssessment, TSubject } from '@cio/db/types';
 
@@ -33,7 +34,8 @@ vi.mock('@cio/db/queries/assessment', () => ({
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
-  getCohortsByOrg: vi.fn()
+  getCohortsByOrg: vi.fn(),
+  listCohortIdsForTeacher: vi.fn()
 }));
 
 const mockedCreateAssessment = vi.mocked(createAssessment);
@@ -44,6 +46,10 @@ const mockedListCohortsForAssessments = vi.mocked(listCohortsForAssessments);
 const mockedListSubjects = vi.mocked(listSubjects);
 const mockedSetAssessmentCohorts = vi.mocked(setAssessmentCohorts);
 const mockedGetCohortsByOrg = vi.mocked(getCohortsByOrg);
+const mockedListCohortIdsForTeacher = vi.mocked(listCohortIdsForTeacher);
+
+/** The scolarité reads the whole ledger — the portée of a TUTOR is tested in `ledger-read-scope.test.ts`. */
+const STAFF_VIEWER = { profileId: 'staff-1', roleId: ROLE.STAFF };
 
 const ORG = 'org-1';
 const AUTEUR = 'profile-1';
@@ -176,7 +182,7 @@ describe('the list carries both axes, resolved once', () => {
       new Map([['assessment-1', [{ cohortId: 'mpsi-1', name: 'MPSI 1', niveau: 'MPSI' }]]])
     );
 
-    const [row] = await listAssessmentsService(ORG);
+    const [row] = await listAssessmentsService(ORG, STAFF_VIEWER);
 
     expect(row?.subjectName).toBe('Mathématiques');
     expect(row?.cohorts).toEqual([{ cohortId: 'mpsi-1', name: 'MPSI 1', niveau: 'MPSI' }]);
@@ -186,7 +192,7 @@ describe('the list carries both axes, resolved once', () => {
     mockedListAssessmentsByOrg.mockResolvedValue([{ ...DS, subjectId: null }]);
     mockedListCohortsForAssessments.mockResolvedValue(new Map());
 
-    const [row] = await listAssessmentsService(ORG);
+    const [row] = await listAssessmentsService(ORG, STAFF_VIEWER);
 
     expect(row?.subjectName).toBeNull();
     expect(row?.cohorts).toEqual([]);

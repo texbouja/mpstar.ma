@@ -1,14 +1,18 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type {
   AssessmentLedger,
+  AssessmentMessage,
   AssessmentLedgerRequest,
   AssessmentListItem,
   AssessmentMutationFailure,
   AssessmentResultItem,
   CreateAssessmentRequest,
+  DeleteAssessmentMessageRequest,
   DeleteAssessmentRequest,
+  ListAssessmentMessagesRequest,
   ListAssessmentResultsRequest,
   ListAssessmentsRequest,
+  PostAssessmentMessageRequest,
   ReportAssessmentResultsRequest,
   UpdateAssessmentRequest
 } from '../utils/types';
@@ -18,7 +22,12 @@ import type {
   OrganizationAudienceSuccess
 } from '$features/org/utils/types';
 import type { TCreateAssessment, TReportResults, TUpdateAssessment } from '@cio/utils/validation/assessment';
-import { ZCreateAssessment, ZReportResults, ZUpdateAssessment } from '@cio/utils/validation/assessment';
+import {
+  ZCreateAssessment,
+  ZPostAssessmentMessage,
+  ZReportResults,
+  ZUpdateAssessment
+} from '@cio/utils/validation/assessment';
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
@@ -40,6 +49,8 @@ const ROSTER_PAGE_SIZE = 1000;
 class AssessmentApi extends BaseApiWithErrors {
   assessments = $state<AssessmentListItem[]>([]);
   results = $state<AssessmentResultItem[]>([]);
+  /** The thread carried by the paper being read — demandes de rectification and answers. */
+  messages = $state<AssessmentMessage[]>([]);
   ledger = $state<AssessmentLedger>(EMPTY_LEDGER);
 
   async list() {
@@ -252,6 +263,67 @@ class AssessmentApi extends BaseApiWithErrors {
    * a 403 from a STAFF trying to write a mark, a 404, a plan limit — still shows
    * a message rather than falling silent.
    */
+  async listMessages(assessmentId: string) {
+    return this.execute<ListAssessmentMessagesRequest>({
+      requestFn: () => classroomio.assessment[':assessmentId'].messages.$get({ param: { assessmentId } }),
+      logContext: 'listing the messages of an assessment',
+      onSuccess: (response) => {
+        this.messages = response.data;
+      },
+      onError: () => {
+        snackbar.error('snackbar.assessment.messages_fetch_failed');
+      }
+    });
+  }
+
+  /**
+   * What a teacher does instead of correcting: he says what he saw, and the
+   * scolarité acts. The author is taken from the session server-side, never
+   * sent from here.
+   */
+  async postMessage(assessmentId: string, content: string): Promise<boolean> {
+    const parsed = ZPostAssessmentMessage.safeParse({ content });
+    if (!parsed.success) {
+      this.errors = mapZodErrorsToTranslations(parsed.error);
+      return false;
+    }
+
+    let posted = false;
+
+    await this.execute<PostAssessmentMessageRequest>({
+      requestFn: () =>
+        classroomio.assessment[':assessmentId'].messages.$post({ param: { assessmentId }, json: parsed.data }),
+      logContext: 'posting a message on an assessment',
+      onSuccess: (response) => {
+        posted = true;
+        this.messages = response.data;
+        snackbar.success('snackbar.assessment.message_posted');
+      },
+      onError: (result) => this.reportMutationError(result, 'snackbar.assessment.message_failed')
+    });
+
+    return posted;
+  }
+
+  /** A message belongs to its author, and only he takes it back. */
+  async deleteMessage(assessmentId: string, messageId: string): Promise<boolean> {
+    let removed = false;
+
+    await this.execute<DeleteAssessmentMessageRequest>({
+      requestFn: () =>
+        classroomio.assessment[':assessmentId'].messages[':messageId'].$delete({ param: { assessmentId, messageId } }),
+      logContext: 'deleting a message of an assessment',
+      onSuccess: (response) => {
+        removed = true;
+        this.messages = response.data;
+        snackbar.success('snackbar.assessment.message_deleted');
+      },
+      onError: (result) => this.reportMutationError(result, 'snackbar.assessment.message_failed')
+    });
+
+    return removed;
+  }
+
   private reportMutationError(result: AssessmentMutationFailure | string, fallbackKey: string) {
     if (typeof result === 'string') {
       snackbar.error(result);

@@ -28,21 +28,16 @@ import { zValidator } from '@hono/zod-validator';
  * capability matrix would otherwise look incomplete.
  */
 export const coefficientGridRouter = new Hono()
-  .get(
-    '/',
-    authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
-    async (c) => {
-      try {
-        const orgId = c.req.header('cio-org-id')!;
-        const grids = await listCoefficientGridsService(orgId);
+  .get('/', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const grids = await listCoefficientGridsService(orgId);
 
-        return c.json({ success: true, data: grids }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to list the coefficient grids');
-      }
+      return c.json({ success: true, data: grids }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list the coefficient grids');
     }
-  )
+  })
 
   .post(
     '/',

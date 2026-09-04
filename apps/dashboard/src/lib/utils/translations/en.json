@@ -4547,6 +4547,10 @@
       "save_failed": "Could not save the assessment",
       "deleted": "Assessment deleted",
       "delete_failed": "Could not delete the assessment",
+      "messages_fetch_failed": "Could not load the messages",
+      "message_posted": "Message sent",
+      "message_deleted": "Message deleted",
+      "message_failed": "Could not send the message",
       "results_fetch_failed": "Could not load the marks",
       "results_reported": "Marks saved",
       "results_save_failed": "Could not save the marks",
@@ -5200,6 +5204,14 @@
       "title": "Delete this assessment?",
       "description": "Deleting \"{title}\" also deletes every mark reported on it. This cannot be undone."
     },
+    "messages": {
+      "heading": "Rectification requests",
+      "description": "A teacher reads the marks of his classes and does not write them. What looks wrong is said here, and the school office acts on it.",
+      "empty": "No message on this paper yet.",
+      "placeholder": "Say what should be corrected, and for which student.",
+      "send": "Send",
+      "delete": "Delete"
+    },
     "table": {
       "title": "Title",
       "kind": "Kind",
@@ -5266,7 +5278,8 @@
       },
       "invalid_marks": "A mark must be between 0 and {total}: {names}",
       "nothing_to_save": "Enter at least one mark or comment first.",
-      "mark_out_of": "Mark / {total}"
+      "mark_out_of": "Mark / {total}",
+      "read_only": "A teacher reads this paper; the school office enters the marks."
     },
     "averages": {
       "heading": "Averages",

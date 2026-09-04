@@ -1,5 +1,7 @@
 import type {
+  AssessmentMessage,
   AssessmentRosterSuccess,
+  ListAssessmentMessagesSuccess,
   ListAssessmentResultsSuccess,
   ListAssessmentsSuccess
 } from '$features/assessment/utils/types';
@@ -16,13 +18,16 @@ export const load = async ({ parent, cookies, params }) => {
 
   const headers = getApiHeaders(cookies, orgId);
 
-  const [listResult, resultsResult, rosterResult] = await Promise.all([
+  const [listResult, resultsResult, rosterResult, messagesResult] = await Promise.all([
     safeServerApi<ListAssessmentsSuccess>(() => classroomio.assessment.$get(undefined, headers)),
     safeServerApi<ListAssessmentResultsSuccess>(() =>
       classroomio.assessment[':assessmentId'].results.$get({ param: { assessmentId: params.assessmentId } }, headers)
     ),
     safeServerApi<AssessmentRosterSuccess>(() =>
       classroomio.assessment[':assessmentId'].roster.$get({ param: { assessmentId: params.assessmentId } }, headers)
+    ),
+    safeServerApi<ListAssessmentMessagesSuccess>(() =>
+      classroomio.assessment[':assessmentId'].messages.$get({ param: { assessmentId: params.assessmentId } }, headers)
     )
   ]);
 
@@ -46,6 +51,7 @@ export const load = async ({ parent, cookies, params }) => {
     // Empty when the paper targets no class: the grid then falls back to
     // whoever already has a mark, as it always did.
     cohortStudents: rosterResult.ok ? rosterResult.body.data : [],
+    initialMessages: messagesResult.ok ? messagesResult.body.data : ([] as AssessmentMessage[]),
     orgSlug: params.slug,
     // The breadcrumb resolver reads this for the dynamic segment.
     breadcrumb: assessment.title

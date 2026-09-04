@@ -576,6 +576,10 @@
       "save_failed": "Échec de l'enregistrement de l'épreuve",
       "deleted": "Épreuve supprimée",
       "delete_failed": "Échec de la suppression de l'épreuve",
+      "messages_fetch_failed": "Impossible de charger les messages",
+      "message_posted": "Message envoyé",
+      "message_deleted": "Message supprimé",
+      "message_failed": "Impossible d'envoyer le message",
       "results_fetch_failed": "Échec du chargement des notes",
       "results_reported": "Notes enregistrées",
       "results_save_failed": "Échec de l'enregistrement des notes",
@@ -5200,6 +5204,14 @@
       "title": "Supprimer cette épreuve ?",
       "description": "Supprimer « {title} » efface aussi toutes les notes qui y ont été portées. Cette action est irréversible."
     },
+    "messages": {
+      "heading": "Demandes de rectification",
+      "description": "Un professeur lit les notes de ses classes et ne les écrit pas. Ce qui paraît erroné se signale ici, et la scolarité agit.",
+      "empty": "Aucun message sur cette épreuve.",
+      "placeholder": "Dites ce qui doit être corrigé, et pour quel élève.",
+      "send": "Envoyer",
+      "delete": "Supprimer"
+    },
     "table": {
       "title": "Intitulé",
       "kind": "Type",
@@ -5266,7 +5278,8 @@
       },
       "invalid_marks": "Une note doit être comprise entre 0 et {total} : {names}",
       "nothing_to_save": "Saisissez au moins une note ou une appréciation.",
-      "mark_out_of": "Note / {total}"
+      "mark_out_of": "Note / {total}",
+      "read_only": "Un professeur lit cette épreuve ; la scolarité saisit les notes."
     },
     "averages": {
       "heading": "Moyennes",

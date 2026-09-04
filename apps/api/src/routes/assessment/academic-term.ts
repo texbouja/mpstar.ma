@@ -30,22 +30,17 @@ export const academicTermRouter = new Hono()
    * screens each doing their own "which period contains today" would eventually
    * disagree, and nothing would report the disagreement.
    */
-  .get(
-    '/',
-    authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
-    async (c) => {
-      try {
-        const orgId = c.req.header('cio-org-id')!;
-        const terms = await listAcademicTermsService(orgId);
-        const currentTerm = await getCurrentAcademicTermService(orgId);
+  .get('/', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const terms = await listAcademicTermsService(orgId);
+      const currentTerm = await getCurrentAcademicTermService(orgId);
 
-        return c.json({ success: true, data: { terms, currentTermId: currentTerm?.id ?? null } }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to list academic terms');
-      }
+      return c.json({ success: true, data: { terms, currentTermId: currentTerm?.id ?? null } }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list academic terms');
     }
-  )
+  })
 
   .post(
     '/',

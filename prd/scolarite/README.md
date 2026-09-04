@@ -224,10 +224,12 @@ Répartition, telle que la spécification la fixe :
 | Capacité | ADMIN | TUTOR | STAFF | STUDENT |
 | --- | --- | --- | --- | --- |
 | `course:content:write` | oui | oui | non | non |
+| `assessment:read` | oui | oui | oui | non |
 | `assessment:plan` | oui | non | oui | non |
-| `assessment:result:write` | oui | oui | non | non |
+| `assessment:result:write` | oui | **non** | **oui** | non |
 | `assessment:aggregate` | oui | non | oui | non |
 | `assessment:delete` | oui | non | non | non |
+| `class:teacher:assign` | oui | non | oui | non |
 | `org:billing` | oui | non | non | non |
 
 **`assessment:delete`, ajoutée le 4 septembre 2026 :** supprimer une épreuve

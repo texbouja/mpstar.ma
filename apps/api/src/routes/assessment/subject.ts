@@ -23,21 +23,16 @@ import { zValidator } from '@hono/zod-validator';
  * an assessment belongs to.
  */
 export const subjectRouter = new Hono()
-  .get(
-    '/',
-    authMiddleware,
-    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_AGGREGATE, CAPABILITY.ASSESSMENT_RESULT_WRITE),
-    async (c) => {
-      try {
-        const orgId = c.req.header('cio-org-id')!;
-        const subjects = await listSubjectsService(orgId);
+  .get('/', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const subjects = await listSubjectsService(orgId);
 
-        return c.json({ success: true, data: subjects }, 200);
-      } catch (error) {
-        return handleError(c, error, 'Failed to list subjects');
-      }
+      return c.json({ success: true, data: subjects }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list subjects');
     }
-  )
+  })
 
   .post(
     '/',

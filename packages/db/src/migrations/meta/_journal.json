@@ -162,6 +162,13 @@
       "when": 1788530066054,
       "tag": "0022_yummy_lord_hawal",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1788531096441,
+      "tag": "0023_elite_havok",
+      "breakpoints": true
     }
   ]
 }

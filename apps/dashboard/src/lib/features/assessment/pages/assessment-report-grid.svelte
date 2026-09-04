@@ -31,6 +31,12 @@
      * stays possible through the roster picker.
      */
     cohortStudents: { profileId: string; studentName: string }[];
+    /**
+     * Whether this reader may write a mark — `assessment:result:write`, held by
+     * ADMIN and STAFF only since 4 September 2026. A teacher reads his classes
+     * here and asks for a rectification in the thread below the grid.
+     */
+    canReport: boolean;
     hasUnsavedChanges?: boolean;
   }
 
@@ -39,6 +45,7 @@
     initialResults,
     pointsTotal,
     cohortStudents,
+    canReport,
     hasUnsavedChanges = $bindable(false)
   }: Props = $props();
 
@@ -137,12 +144,16 @@
 </script>
 
 <div class="space-y-4">
-  <div class="flex justify-end">
-    <Button variant="secondary" onclick={openRoster}>
-      <UsersRoundIcon size={16} />
-      {$t('scolarite.report.add_students')}
-    </Button>
-  </div>
+  {#if canReport}
+    <div class="flex justify-end">
+      <Button variant="secondary" onclick={openRoster}>
+        <UsersRoundIcon size={16} />
+        {$t('scolarite.report.add_students')}
+      </Button>
+    </div>
+  {:else}
+    <p class="ui:text-muted-foreground text-sm">{$t('scolarite.report.read_only')}</p>
+  {/if}
 
   {#if rows.length === 0}
     <Empty
@@ -151,7 +162,9 @@
       icon={UsersRoundIcon}
       variant="page"
     >
-      <Button onclick={openRoster}>{$t('scolarite.report.add_students')}</Button>
+      {#if canReport}
+        <Button onclick={openRoster}>{$t('scolarite.report.add_students')}</Button>
+      {/if}
     </Empty>
   {:else}
     <div class="overflow-x-auto rounded-md border">
@@ -177,11 +190,16 @@
                   step="0.25"
                   class="tabular-nums"
                   placeholder={$t('scolarite.report.absent')}
+                  disabled={!canReport}
                   bind:value={row.valueText}
                 />
               </Table.Cell>
               <Table.Cell>
-                <Input bind:value={row.comment} placeholder={$t('scolarite.report.comment_placeholder')} />
+                <Input
+                  bind:value={row.comment}
+                  disabled={!canReport}
+                  placeholder={$t('scolarite.report.comment_placeholder')}
+                />
               </Table.Cell>
             </Table.Row>
           {/each}

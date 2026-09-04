@@ -138,6 +138,25 @@ export const ZAssessmentParam = z.object({
 });
 export type TAssessmentParam = z.infer<typeof ZAssessmentParam>;
 
+export const ZAssessmentMessageParam = z.object({
+  assessmentId: z.string().uuid(),
+  messageId: z.string().uuid()
+});
+export type TAssessmentMessageParam = z.infer<typeof ZAssessmentMessageParam>;
+
+/**
+ * A message on a paper — what a teacher writes when he sees an error and cannot
+ * correct it himself.
+ *
+ * Plain text, trimmed, and nothing else: no title, no state, no recipient. The
+ * gesture is « je signale », the scolarité reads it on the paper it concerns,
+ * and the thread is the whole workflow (prd/scolarite § Lot 4ter).
+ */
+export const ZPostAssessmentMessage = z.object({
+  content: z.string().trim().min(1).max(2000)
+});
+export type TPostAssessmentMessage = z.infer<typeof ZPostAssessmentMessage>;
+
 /**
  * The academic term — the unit of time of the scolarité.
  *

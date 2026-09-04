@@ -250,10 +250,10 @@ Prise le 4 septembre 2026, sur le fonctionnement réel du centre. Elle renverse 
 
 **Ce que cela coûte en code, et qu'il faut voir avant de commencer.** `ASSESSMENT_RESULT_WRITE` sert aujourd'hui de laissez-passer en **lecture** : neuf routes du domaine sont gardées par « `AGGREGATE` ou `RESULT_WRITE` », où la seconde signifie « le côté enseignant lit le registre ». La retirer au TUTOR sans rien d'autre ne lui ôterait pas la plume : elle l'aveuglerait. Le travail réel est de **scinder la lecture de l'écriture** — une capacité `assessment:read` tenue par les trois rôles, dont la **portée** est restreinte aux classes du professeur dans le service, comme `requireClass` le fait déjà pour les classes. Une portée ne s'exprime pas dans la matrice de capacités ; elle s'applique là où la donnée est lue.
 
-**Deux points laissés ouverts, à trancher avant le lot 4ter :**
+**Les deux points ouverts ont été tranchés le 4 septembre 2026 :**
 
-- **L'étendue de sa lecture.** « Les classes dont il a la charge » se lit de deux façons, et `class_teacher` (`cohort_id`, `subject_id`, `profile_id`) permet les deux : toutes les matières de ses classes — ce qu'il lui faut pour un conseil de classe — ou sa seule matière dans ses classes. La première est la vue du professeur principal, la seconde celle du correcteur.
-- **La nature de la demande de rectification.** Un objet persisté, avec un état et un fil, que le service traite comme une file de travail ; ou un simple signalement qui part en notification et ne laisse rien derrière lui. Le premier est un lot en soi, le second un bouton.
+- **L'étendue de sa lecture : la classe entière, toutes matières.** C'est la vue dont un conseil de classe a besoin, et un professeur de prépa suit ses élèves au-delà de sa discipline. `subject_id` reste sur `class_teacher` — il dit ce qu'il enseigne, dont l'emploi du temps a besoin — mais il ne restreint pas la lecture.
+- **La demande de rectification est un fil de messages, pas une file de travail.** Le mécanisme des commentaires, posé sur l'épreuve : le professeur écrit ce qu'il a vu, la scolarité le lit sur l'épreuve concernée et agit. Ni état, ni destinataire, ni accusé. Un message appartient à son auteur, qui seul peut le retirer.
 
 **Collision de vocabulaire à ne pas laisser s'installer.** « Réclamation » est déjà pris dans ce plan : c'est l'**élève** qui conteste sa correction et obtient des points (§ La note brute n'est pas sur 20). La demande du **professeur au service** est une autre chose, avec un autre auteur et un autre destinataire. Les nommer pareil produirait deux tables homonymes ; le second geste s'appelle **demande de rectification**.
 
@@ -435,23 +435,27 @@ Trois choses valent d'être relues :
 
 `subject_id` est conservé bien que la **portée de lecture soit la classe** et non le couple : il dit *ce qu'il y enseigne*, dont l'emploi du temps et le classeur ont besoin, et resserrer la portée plus tard ne serait qu'une clause `where`.
 
-## Lot 4ter — La saisie au service, le professeur en lecture
-
-Dépend du lot 4bis (`class_teacher`) : sans lui, « ses classes » ne s'adosse à aucune donnée et la lecture du professeur n'a pas de portée. Motif complet : § La sixième décision de fond.
+## Lot 4ter — La saisie au service, le professeur en lecture — **livré le 4 septembre 2026**
 
 **Le geste.** Le correcteur remet ses copies au service, qui saisit. Le professeur ouvre l'épreuve, lit les notes de ses classes, et s'il voit une erreur il la signale au lieu de la corriger.
 
-**Ce qui change, dans l'ordre où il faut le faire :**
+**Ce qui a été fait, dans cet ordre — et l'ordre comptait :**
 
-1. **Scinder la lecture de l'écriture.** Une capacité `assessment:read` (ADMIN, STAFF, TUTOR) remplace `ASSESSMENT_RESULT_WRITE` partout où celle-ci sert aujourd'hui de laissez-passer en lecture — neuf routes gardées par « `AGGREGATE` ou `RESULT_WRITE` ». Tant que cette étape n'est pas faite, la suivante rend le registre invisible au professeur.
-2. **`ASSESSMENT_RESULT_WRITE` passe à ADMIN + STAFF.** Le TUTOR la perd. `POST /:assessmentId/results` est la seule route qui la garde.
-3. **La portée de la lecture du TUTOR** s'applique dans le service, pas dans la matrice : les résultats rendus sont ceux des classes que `class_teacher` lui attribue. Une épreuve qu'il ne peut voir répond 404, jamais 403 — un refus ne doit pas apprendre que la ligne existe, la même règle que `requireClass`.
-4. **La grille de report devient lisible sans être éditable** quand le lecteur ne tient pas la capacité d'écriture. Pas un second écran : le même, dont les champs sont désactivés et dont la barre d'enregistrement laisse place au bouton de demande.
-5. **La demande de rectification**, dont la nature reste à trancher (voir les deux points ouverts).
+1. **La lecture est scindée de l'écriture.** `assessment:read` (ADMIN, STAFF, TUTOR) remplace `ASSESSMENT_RESULT_WRITE` sur les neuf routes où celle-ci servait de laissez-passer en lecture. Faire l'étape 2 d'abord aurait rendu le registre **invisible** au professeur, sans qu'aucun test ne le dise.
+2. **`ASSESSMENT_RESULT_WRITE` est passée à ADMIN + STAFF.** `POST /:assessmentId/results` est la seule route qui la garde encore.
+3. **La portée du TUTOR vit dans le service** (`services/assessment/scope.ts`), jamais dans la matrice : `visibleCohortIdsForViewer` rend `null` pour qui agrège — l'absence de restriction, et non « aucune classe » — et l'ensemble de ses classes pour les autres. Liste, registre, bulletin, trombinoscope et notes d'une épreuve passent tous par là. Une épreuve hors de sa portée répond **404**, jamais 403.
+4. **La grille de report est lisible sans être éditable** : le même écran, champs désactivés, la barre d'enregistrement absente plutôt que grisée — le geste n'est pas le sien, il n'est pas montré.
+5. **Le fil de l'épreuve** (`assessment_message`, migration `0023`) porte la demande de rectification. Auteur pris dans la session, jamais dans la charge utile ; suppression réservée à l'auteur — 403 et non 404, car la ligne n'est un secret pour personne qui lit le fil.
 
-**Les tests.** Un TUTOR lit les résultats d'une classe qu'il enseigne et reçoit 404 sur une autre ; il est refusé en écriture sur les deux. Un STAFF écrit sur les deux schémas. Un ADMIN garde tout. Et le test d'invariant du lot 1 est **retourné** : il affirme aujourd'hui que le STAFF ne peut pas écrire de note, il devra affirmer l'inverse — le modifier sans le comprendre serait le pire usage possible de ce fichier.
+Trois points à ne pas défaire :
 
-**Ce que ce lot ne fait pas.** Il ne touche ni à l'appel ni aux justificatifs : la présence se constate là où elle a lieu, elle reste au professeur (invariant 3).
+- **Une épreuve sans classe est invisible au professeur, et visible à la scolarité.** Rien ne la lui rattache ; c'est le service qui peut la corriger en lui nommant ses classes.
+- **Le bulletin coupe les notes avant de dériver la liste d'élèves.** Sans classe choisie, les élèves sortent des notes elles-mêmes : une liste non filtrée aurait nommé les élèves des autres classes dans la lecture générale d'un professeur.
+- **Le fil n'a pas d'état.** Pas de « traité », pas d'accusé, pas de destinataire. Deux personnes qui ont l'épreuve ouverte échangent dessus ; y ajouter une file de travail serait un lot, et personne ne l'a demandé.
+
+**Les tests** : 14 dans `ledger-read-scope.test.ts` — qui écrit, qui lit, ce que la portée cache, et le fil. Le test d'invariant du lot 1 n'affirmait rien sur l'écriture des notes ; il l'affirme maintenant, dans le sens neuf.
+
+**Ce que ce lot ne fait pas.** Il ne touche ni à l'appel ni aux justificatifs : la présence se constate là où elle a lieu, elle reste au professeur (invariant 3). Et il ne dit nulle part au professeur **quelles** classes il tient : il l'apprend en ne voyant que les leurs.
 
 ## Lot 5 — L'emploi du temps
 

@@ -3,8 +3,11 @@
   import { Button } from '@cio/ui/base/button';
   import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 
+  import { AssessmentMessages } from '$features/assessment/components';
   import { AssessmentReportGrid } from '$features/assessment/pages';
   import { assessmentKindLabelKey } from '$features/assessment/utils/assessment-utils';
+  import { canReportMarks } from '$lib/utils/store/org';
+  import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
 
   let { data } = $props();
@@ -53,26 +56,41 @@
   <Page.Body>
     {#snippet child()}
       {#key data.assessment.id}
-        <AssessmentReportGrid
-          bind:this={grid}
-          bind:hasUnsavedChanges
-          assessmentId={data.assessment.id}
-          initialResults={data.initialResults}
-          pointsTotal={data.assessment.pointsTotal}
-          cohortStudents={data.cohortStudents}
-        />
+        <div class="space-y-8">
+          <AssessmentReportGrid
+            bind:this={grid}
+            bind:hasUnsavedChanges
+            assessmentId={data.assessment.id}
+            initialResults={data.initialResults}
+            pointsTotal={data.assessment.pointsTotal}
+            cohortStudents={data.cohortStudents}
+            canReport={$canReportMarks}
+          />
+
+          <!-- A teacher reads and does not write: what he sees wrong, he says
+               here, and the scolarité acts. -->
+          <AssessmentMessages
+            assessmentId={data.assessment.id}
+            initialMessages={data.initialMessages}
+            viewerProfileId={$profile.id}
+          />
+        </div>
       {/key}
     {/snippet}
   </Page.Body>
 
-  <Page.SettingsActions
-    hasChanges={hasUnsavedChanges}
-    loading={isSaving}
-    disabled={isSaving}
-    statusLabel={$t('common.unsaved_changes.label')}
-    discardLabel={$t('common.discard')}
-    saveLabel={$t('common.save_changes')}
-    onSave={handleSave}
-    onDiscard={handleDiscard}
-  />
+  <!-- The save bar exists only for whoever may write a mark. A teacher gets no
+       disabled Save: the gesture is not his, so it is not shown. -->
+  {#if $canReportMarks}
+    <Page.SettingsActions
+      hasChanges={hasUnsavedChanges}
+      loading={isSaving}
+      disabled={isSaving}
+      statusLabel={$t('common.unsaved_changes.label')}
+      discardLabel={$t('common.discard')}
+      saveLabel={$t('common.save_changes')}
+      onSave={handleSave}
+      onDiscard={handleDiscard}
+    />
+  {/if}
 </Page.Root>
