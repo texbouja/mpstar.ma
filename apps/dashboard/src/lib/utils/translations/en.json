@@ -5473,8 +5473,8 @@
     "no_teacher": "No teacher yet",
     "no_class": "No class yet — a timetable is laid down class by class.",
     "actions": {
-      "new_rule": "New recurring slot",
-      "cancel_seance": "Cancel this séance"
+      "cancel_seance": "Cancel this séance",
+      "new_seance": "New séance"
     },
     "form": {
       "create_title": "New séance",
@@ -5490,7 +5490,10 @@
       "room": "Room",
       "starts_at": "Starts",
       "ends_at": "Ends",
-      "from_a_rule": "This slot comes from a recurring rule."
+      "from_a_rule": "This slot comes from a recurring rule.",
+      "date": "Day",
+      "repeat": "Repeat every week",
+      "interval": "Every N weeks"
     },
     "cancel": {
       "title": "Cancel this séance?",

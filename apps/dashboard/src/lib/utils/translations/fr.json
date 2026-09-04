@@ -5473,8 +5473,8 @@
     "no_teacher": "Professeur non attribué",
     "no_class": "Aucune classe — un emploi du temps se pose classe par classe.",
     "actions": {
-      "new_rule": "Nouveau créneau",
-      "cancel_seance": "Annuler cette séance"
+      "cancel_seance": "Annuler cette séance",
+      "new_seance": "Nouvelle séance"
     },
     "form": {
       "create_title": "Nouvelle séance",
@@ -5490,7 +5490,10 @@
       "room": "Salle",
       "starts_at": "Début",
       "ends_at": "Fin",
-      "from_a_rule": "Cette séance vient d'un créneau récurrent."
+      "from_a_rule": "Cette séance vient d'un créneau récurrent.",
+      "date": "Jour",
+      "repeat": "Répéter chaque semaine",
+      "interval": "Toutes les N semaines"
     },
     "cancel": {
       "title": "Annuler cette séance ?",

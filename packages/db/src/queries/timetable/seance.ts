@@ -13,6 +13,19 @@ import { db } from '@db/drizzle';
  * is 8 o'clock whatever offset is in force that day (§ 5.2).
  */
 
+/**
+ * `YYYY-MM-DDTHH:MM:SS` — the shape every reader expects.
+ *
+ * Postgres hands a `timestamp` back **space-separated** (`2026-09-01 08:00:00`),
+ * and that single character breaks the chain silently: a `datetime-local` input
+ * refuses the value, shows itself empty, and the Save button stays disabled — no
+ * request is ever sent, so nothing appears in a log. Normalised here, once, at
+ * the only place the value leaves the database.
+ */
+function toIsoLocal(value: string): string {
+  return value.replace(' ', 'T');
+}
+
 /** One séance with what a grid shows of it: its class, its subject, and who stands in front. */
 export interface SeanceRow {
   id: string;
@@ -83,7 +96,7 @@ export async function listSeancesInWindow(options: {
       filters.push(eq(schema.seance.teacherProfileId, options.teacherProfileId));
     }
 
-    return await db
+    const rows = await db
       .select(seanceSelection)
       .from(schema.seance)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seance.cohortId))
@@ -91,6 +104,12 @@ export async function listSeancesInWindow(options: {
       .leftJoin(schema.profile, eq(schema.profile.id, schema.seance.teacherProfileId))
       .where(and(...filters))
       .orderBy(asc(schema.seance.startsLocal), asc(schema.cohort.name));
+
+    return rows.map((row) => ({
+      ...row,
+      startsLocal: toIsoLocal(row.startsLocal),
+      endsLocal: toIsoLocal(row.endsLocal)
+    }));
   } catch (error) {
     console.error('listSeancesInWindow error:', error);
     throw new Error('Failed to list the séances');

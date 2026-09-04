@@ -118,34 +118,70 @@
     await reload();
   }
 
-  // ── One séance ────────────────────────────────────────────────────
+  // ── One dialog for both gestures ──────────────────────────────────
+  //
+  // A séance is « un jour, de telle heure à telle heure » — one date and two
+  // times, never two full moments: two `datetime-local` fields let somebody ask
+  // for a class running from the 2nd to the 20th, which is not a séance.
+  //
+  // Recurrence lives here too, as a checkbox. The natural gesture is to draw on
+  // the calendar; if the repeat had to be found under another button, every slot
+  // drawn that way would be a singleton — which is exactly what happened.
   let isSeanceOpen = $state(false);
   let editing = $state<SeanceItem | null>(null);
+  let editingRule = $state<SeanceRuleItem | null>(null);
 
   const draft = $state({
     cohortId: '',
     subjectId: '',
     teacherProfileId: NO_TEACHER,
     room: '',
-    startsLocal: '',
-    endsLocal: ''
+    date: '',
+    startsAtLocal: '08:00',
+    endsAtLocal: '10:00',
+    repeats: false,
+    byDay: [] as string[],
+    interval: 1,
+    until: ''
   });
 
   const canSaveSeance = $derived(
-    draft.cohortId !== '' && draft.subjectId !== '' && draft.startsLocal !== '' && draft.endsLocal !== ''
+    draft.cohortId !== '' &&
+      draft.subjectId !== '' &&
+      draft.date !== '' &&
+      draft.startsAtLocal < draft.endsAtLocal &&
+      (!draft.repeats || draft.byDay.length > 0)
   );
 
-  function openSeance(startsLocal: string, endsLocal: string) {
+  /** `HH:MM` of a moment, read on the browser's own clock. */
+  function timeOf(moment: Date): string {
+    return toLocalDateTime(moment).slice(11, 16);
+  }
+
+  /** The weekday code of a wall-clock day — the repeat opens on the day drawn. */
+  function dayCodeOf(date: string): string {
+    const [year, month, day] = date.split('-').map((part) => Number.parseInt(part, 10));
+
+    return WEEK_DAYS[(new Date(year, month - 1, day).getDay() + 6) % 7] ?? 'MO';
+  }
+
+  function openSeance(date: string, startsAtLocal: string, endsAtLocal: string) {
     if (!canWrite) return;
 
     timetableApi.reset();
     editing = null;
+    editingRule = null;
     draft.cohortId = cohortId || (classes[0]?.id ?? '');
     draft.subjectId = subjects[0]?.id ?? '';
     draft.teacherProfileId = NO_TEACHER;
     draft.room = '';
-    draft.startsLocal = startsLocal;
-    draft.endsLocal = endsLocal;
+    draft.date = date;
+    draft.startsAtLocal = startsAtLocal;
+    draft.endsAtLocal = endsAtLocal;
+    draft.repeats = false;
+    draft.byDay = [dayCodeOf(date)];
+    draft.interval = 1;
+    draft.until = '';
     isSeanceOpen = true;
   }
 
@@ -155,35 +191,103 @@
 
     timetableApi.reset();
     editing = seance;
+    editingRule = null;
     draft.cohortId = seance.cohortId;
     draft.subjectId = seance.subjectId;
     draft.teacherProfileId = seance.teacherProfileId ?? NO_TEACHER;
     draft.room = seance.room ?? '';
-    draft.startsLocal = seance.startsLocal.slice(0, 16);
-    draft.endsLocal = seance.endsLocal.slice(0, 16);
+    draft.date = seance.startsLocal.slice(0, 10);
+    draft.startsAtLocal = seance.startsLocal.slice(11, 16);
+    draft.endsAtLocal = seance.endsLocal.slice(11, 16);
+    draft.repeats = false;
+    draft.byDay = [];
+    isSeanceOpen = true;
+  }
+
+  function openExistingRule(rule: SeanceRuleItem) {
+    timetableApi.reset();
+    editing = null;
+    editingRule = rule;
+    draft.cohortId = rule.cohortId;
+    draft.subjectId = rule.subjectId;
+    draft.teacherProfileId = rule.teacherProfileId ?? NO_TEACHER;
+    draft.room = rule.room ?? '';
+    draft.date = rule.startsOn;
+    draft.startsAtLocal = rule.startsAtLocal;
+    draft.endsAtLocal = rule.endsAtLocal;
+    draft.repeats = true;
+    draft.byDay = rruleByDay(rule.rrule);
+    draft.interval = rruleInterval(rule.rrule);
+    draft.until = rruleUntil(rule.rrule);
     isSeanceOpen = true;
   }
 
   function handleSeanceOpenChange(isOpen: boolean) {
     isSeanceOpen = isOpen;
-    if (!isOpen) editing = null;
+
+    if (!isOpen) {
+      editing = null;
+      editingRule = null;
+    }
   }
 
-  function toPayload() {
+  function toggleDay(day: string, checked: boolean) {
+    draft.byDay = checked ? [...draft.byDay, day] : draft.byDay.filter((code) => code !== day);
+  }
+
+  function commonFields() {
     return {
       cohortId: draft.cohortId,
       subjectId: draft.subjectId,
       teacherProfileId: draft.teacherProfileId === NO_TEACHER ? null : draft.teacherProfileId,
-      room: draft.room.trim() === '' ? null : draft.room.trim(),
-      startsLocal: draft.startsLocal,
-      endsLocal: draft.endsLocal
+      room: draft.room.trim() === '' ? null : draft.room.trim()
     };
   }
 
   async function saveSeance() {
     if (!canSaveSeance) return;
 
-    const saved = editing ? await timetableApi.update(editing.id, toPayload()) : await timetableApi.create(toPayload());
+    // Repeating turns the same form into a rule: one gesture, two outcomes, and
+    // the outcome is what the checkbox says rather than which button was pressed.
+    if (draft.repeats) {
+      const payload = {
+        ...commonFields(),
+        startsOn: draft.date,
+        startsAtLocal: draft.startsAtLocal,
+        endsAtLocal: draft.endsAtLocal,
+        rrule: draftToRrule({
+          ...commonFields(),
+          teacherProfileId: draft.teacherProfileId,
+          room: draft.room,
+          startsOn: draft.date,
+          startsAtLocal: draft.startsAtLocal,
+          endsAtLocal: draft.endsAtLocal,
+          byDay: draft.byDay,
+          interval: draft.interval,
+          until: draft.until
+        })
+      };
+
+      const saved = editingRule
+        ? await timetableApi.updateRule(editingRule.id, payload)
+        : (await timetableApi.createRule(payload)) > 0;
+
+      if (saved) {
+        handleSeanceOpenChange(false);
+        await timetableApi.listRules(cohortId || undefined);
+        await reload();
+      }
+
+      return;
+    }
+
+    const payload = {
+      ...commonFields(),
+      startsLocal: `${draft.date}T${draft.startsAtLocal}`,
+      endsLocal: `${draft.date}T${draft.endsAtLocal}`
+    };
+
+    const saved = editing ? await timetableApi.update(editing.id, payload) : await timetableApi.create(payload);
 
     if (saved) {
       handleSeanceOpenChange(false);
@@ -222,97 +326,6 @@
     }
   }
 
-  // ── The recurring slot ────────────────────────────────────────────
-  let isRuleOpen = $state(false);
-  let editingRule = $state<SeanceRuleItem | null>(null);
-
-  const ruleDraft = $state<SeanceRuleDraft>({
-    cohortId: '',
-    subjectId: '',
-    teacherProfileId: NO_TEACHER,
-    room: '',
-    startsOn: toLocalDate(new Date()),
-    startsAtLocal: '08:00',
-    endsAtLocal: '10:00',
-    byDay: ['MO'],
-    interval: 1,
-    until: ''
-  });
-
-  const canSaveRule = $derived(
-    ruleDraft.cohortId !== '' && ruleDraft.subjectId !== '' && ruleDraft.byDay.length > 0 && ruleDraft.startsOn !== ''
-  );
-
-  function openRule() {
-    timetableApi.reset();
-    editingRule = null;
-    ruleDraft.cohortId = cohortId || (classes[0]?.id ?? '');
-    ruleDraft.subjectId = subjects[0]?.id ?? '';
-    ruleDraft.teacherProfileId = NO_TEACHER;
-    ruleDraft.room = '';
-    ruleDraft.startsOn = weekOf;
-    ruleDraft.startsAtLocal = '08:00';
-    ruleDraft.endsAtLocal = '10:00';
-    ruleDraft.byDay = ['MO'];
-    ruleDraft.interval = 1;
-    ruleDraft.until = '';
-    isRuleOpen = true;
-  }
-
-  function openExistingRule(rule: SeanceRuleItem) {
-    timetableApi.reset();
-    editingRule = rule;
-    ruleDraft.cohortId = rule.cohortId;
-    ruleDraft.subjectId = rule.subjectId;
-    ruleDraft.teacherProfileId = rule.teacherProfileId ?? NO_TEACHER;
-    ruleDraft.room = rule.room ?? '';
-    ruleDraft.startsOn = rule.startsOn;
-    ruleDraft.startsAtLocal = rule.startsAtLocal;
-    ruleDraft.endsAtLocal = rule.endsAtLocal;
-    ruleDraft.byDay = rruleByDay(rule.rrule);
-    ruleDraft.interval = rruleInterval(rule.rrule);
-    ruleDraft.until = rruleUntil(rule.rrule);
-    isRuleOpen = true;
-  }
-
-  function toggleDay(day: string, checked: boolean) {
-    ruleDraft.byDay = checked ? [...ruleDraft.byDay, day] : ruleDraft.byDay.filter((code) => code !== day);
-  }
-
-  async function saveRule() {
-    if (!canSaveRule) return;
-
-    const payload = {
-      cohortId: ruleDraft.cohortId,
-      subjectId: ruleDraft.subjectId,
-      teacherProfileId: ruleDraft.teacherProfileId === NO_TEACHER ? null : ruleDraft.teacherProfileId,
-      room: ruleDraft.room.trim() === '' ? null : ruleDraft.room.trim(),
-      startsOn: ruleDraft.startsOn,
-      startsAtLocal: ruleDraft.startsAtLocal,
-      endsAtLocal: ruleDraft.endsAtLocal,
-      rrule: draftToRrule(ruleDraft)
-    };
-
-    const saved = editingRule
-      ? await timetableApi.updateRule(editingRule.id, payload)
-      : (await timetableApi.createRule(payload)) > 0;
-
-    if (saved) {
-      isRuleOpen = false;
-      editingRule = null;
-      await timetableApi.listRules(cohortId || undefined);
-      await reload();
-    }
-  }
-
-  async function removeRule(rule: SeanceRuleItem) {
-    const removed = await timetableApi.removeRule(rule.id);
-    if (removed) {
-      await timetableApi.listRules(cohortId || undefined);
-      await reload();
-    }
-  }
-
   untrack(() => {
     if (canWrite) void timetableApi.listRules();
   });
@@ -326,7 +339,7 @@
     </Page.HeaderContent>
     <Page.Action>
       {#if canWrite}
-        <Button onclick={openRule}>{$t('timetable.actions.new_rule')}</Button>
+        <Button onclick={() => openSeance(weekOf, '08:00', '10:00')}>{$t('timetable.actions.new_seance')}</Button>
       {/if}
     </Page.Action>
   </Page.Header>
@@ -375,7 +388,7 @@
                   selectable: canWrite,
                   datesSet: handleDatesSet,
                   eventClick: (info) => openExisting(String(info.event.id)),
-                  select: (info) => openSeance(toLocalDateTime(info.start), toLocalDateTime(info.end)),
+                  select: (info) => openSeance(toLocalDate(info.start), timeOf(info.start), timeOf(info.end)),
                   eventDrop: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end),
                   eventResize: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end)
                 }}
@@ -439,7 +452,15 @@
 <Dialog.Root open={isSeanceOpen} onOpenChange={handleSeanceOpenChange}>
   <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
     <Dialog.Header>
-      <Dialog.Title>{editing ? $t('timetable.form.edit_title') : $t('timetable.form.create_title')}</Dialog.Title>
+      <Dialog.Title>
+        {#if editingRule}
+          {$t('timetable.rules.edit_title')}
+        {:else if editing}
+          {$t('timetable.form.edit_title')}
+        {:else}
+          {$t('timetable.form.create_title')}
+        {/if}
+      </Dialog.Title>
       <Dialog.Description>{$t('timetable.form.description')}</Dialog.Description>
     </Dialog.Header>
 
@@ -490,13 +511,58 @@
 
       <InputField label={$t('timetable.form.room')} bind:value={draft.room} />
 
-      <div class="grid grid-cols-2 gap-4">
-        <InputField label={$t('timetable.form.starts_at')} type="datetime-local" bind:value={draft.startsLocal} />
-        <InputField label={$t('timetable.form.ends_at')} type="datetime-local" bind:value={draft.endsLocal} />
+      <!-- A day and two times: a séance runs from an hour to an hour, on a day.
+           Two full moments would let somebody ask for a class spanning three
+           weeks, which the form should not be able to express. -->
+      <div class="grid grid-cols-3 gap-4">
+        <InputField label={$t('timetable.form.date')} type="date" bind:value={draft.date} />
+        <InputField label={$t('timetable.form.starts_at')} type="time" bind:value={draft.startsAtLocal} />
+        <InputField label={$t('timetable.form.ends_at')} type="time" bind:value={draft.endsAtLocal} />
       </div>
 
       {#if editing?.ruleId}
         <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.from_a_rule')}</p>
+      {/if}
+
+      {#if !editing}
+        <!-- Recurrence lives in the same form as the séance: a timetable is
+             recurrent by nature, and hiding the repeat behind another button
+             makes every slot drawn on the calendar a singleton. -->
+        <div class="space-y-3 rounded-md border p-3">
+          <label class="flex items-center gap-2 text-sm font-medium">
+            <Checkbox checked={draft.repeats} onCheckedChange={(checked) => (draft.repeats = checked === true)} />
+            {$t('timetable.form.repeat')}
+          </label>
+
+          {#if draft.repeats}
+            <div class="space-y-3">
+              <div class="flex flex-wrap gap-3">
+                {#each WEEK_DAYS as day (day)}
+                  <label class="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={draft.byDay.includes(day)}
+                      onCheckedChange={(checked) => toggleDay(day, checked === true)}
+                    />
+                    {weekDayLabel(day)}
+                  </label>
+                {/each}
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <InputField
+                  label={$t('timetable.form.interval')}
+                  type="number"
+                  min="1"
+                  max="8"
+                  bind:value={draft.interval}
+                />
+                <InputField label={$t('timetable.rules.until_field')} type="date" bind:value={draft.until} />
+              </div>
+
+              <p class="ui:text-muted-foreground text-sm">{$t('timetable.rules.materialise_help')}</p>
+            </div>
+          {/if}
+        </div>
       {/if}
     </div>
 
@@ -531,97 +597,6 @@
         </Button>
       {/if}
       <Button loading={timetableApi.isLoading} onclick={() => cancel('this')}>{$t('timetable.cancel.this_one')}</Button>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
-
-<Dialog.Root open={isRuleOpen} onOpenChange={(isOpen) => (isRuleOpen = isOpen)}>
-  <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-    <Dialog.Header>
-      <Dialog.Title>{editingRule ? $t('timetable.rules.edit_title') : $t('timetable.rules.create_title')}</Dialog.Title>
-      <Dialog.Description>{$t('timetable.rules.description')}</Dialog.Description>
-    </Dialog.Header>
-
-    <div class="space-y-4">
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.class')}</p>
-        <Select.Root type="single" bind:value={ruleDraft.cohortId}>
-          <Select.Trigger class="w-full">
-            {classes.find((klass) => klass.id === ruleDraft.cohortId)?.name ?? $t('timetable.form.pick_class')}
-          </Select.Trigger>
-          <Select.Content>
-            {#each classes as klass (klass.id)}
-              <Select.Item value={klass.id}>{klass.name}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
-      </div>
-
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.subject')}</p>
-        <Select.Root type="single" bind:value={ruleDraft.subjectId}>
-          <Select.Trigger class="w-full">
-            {subjectById.get(ruleDraft.subjectId)?.name ?? $t('timetable.form.pick_subject')}
-          </Select.Trigger>
-          <Select.Content>
-            {#each subjects as subject (subject.id)}
-              <Select.Item value={subject.id}>{subject.name}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
-      </div>
-
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.teacher')}</p>
-        <Select.Root type="single" bind:value={ruleDraft.teacherProfileId}>
-          <Select.Trigger class="w-full">
-            {teachingTeam.find((member) => member.profileId === ruleDraft.teacherProfileId)?.name ??
-              $t('timetable.form.no_teacher')}
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value={NO_TEACHER}>{$t('timetable.form.no_teacher')}</Select.Item>
-            {#each teachingTeam as member (member.profileId)}
-              <Select.Item value={member.profileId}>{member.name || member.email}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
-      </div>
-
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.rules.days')}</p>
-        <div class="flex flex-wrap gap-3">
-          {#each WEEK_DAYS as day (day)}
-            <label class="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={ruleDraft.byDay.includes(day)}
-                onCheckedChange={(checked) => toggleDay(day, checked === true)}
-              />
-              {weekDayLabel(day)}
-            </label>
-          {/each}
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <InputField label={$t('timetable.form.starts_at')} type="time" bind:value={ruleDraft.startsAtLocal} />
-        <InputField label={$t('timetable.form.ends_at')} type="time" bind:value={ruleDraft.endsAtLocal} />
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <InputField label={$t('timetable.rules.starts_on')} type="date" bind:value={ruleDraft.startsOn} />
-        <InputField label={$t('timetable.rules.until_field')} type="date" bind:value={ruleDraft.until} />
-      </div>
-
-      <InputField label={$t('timetable.form.room')} bind:value={ruleDraft.room} />
-
-      <p class="ui:text-muted-foreground text-sm">{$t('timetable.rules.materialise_help')}</p>
-    </div>
-
-    <Dialog.Footer>
-      <Button variant="secondary" onclick={() => (isRuleOpen = false)}>{$t('scolarite.actions.cancel')}</Button>
-      <Button disabled={!canSaveRule} loading={timetableApi.isLoading} onclick={saveRule}>
-        {$t('scolarite.actions.save')}
-      </Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
