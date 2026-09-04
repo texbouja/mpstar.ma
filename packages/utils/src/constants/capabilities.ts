@@ -82,6 +82,16 @@ export const CAPABILITY = {
    * same September act as cutting the year into terms.
    */
   CLASS_TEACHER_ASSIGN: 'class:teacher:assign',
+  /**
+   * Lay down the timetable — create, move and cancel a séance.
+   *
+   * ADMIN and STAFF: the emploi du temps is the scolarité's own instrument, the
+   * same September act as cutting the year into terms. **Reading it asks for no
+   * capability at all**: a teacher sees his séances, a member those of his class
+   * (prd/scolarite/classes-seances-assiduite.md § 5.3), and that portée is
+   * applied where the rows are read.
+   */
+  TIMETABLE_WRITE: 'timetable:write',
   ORG_BILLING: 'org:billing'
 } as const;
 
@@ -99,6 +109,7 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.COURSE_ENROLL,
     CAPABILITY.CLASS_MANAGE,
     CAPABILITY.CLASS_TEACHER_ASSIGN,
+    CAPABILITY.TIMETABLE_WRITE,
     CAPABILITY.ORG_BILLING
   ],
   [ROLE.TUTOR]: [
@@ -114,7 +125,8 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.ASSESSMENT_AGGREGATE,
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.CLASS_MANAGE,
-    CAPABILITY.CLASS_TEACHER_ASSIGN
+    CAPABILITY.CLASS_TEACHER_ASSIGN,
+    CAPABILITY.TIMETABLE_WRITE
   ],
   [ROLE.STUDENT]: []
 };

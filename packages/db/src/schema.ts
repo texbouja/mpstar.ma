@@ -4319,6 +4319,78 @@ export const subject = pgTable(
 );
 
 /**
+ * One séance — a class, a subject, a room, between two instants.
+ *
+ * **The timetable is the set of séances, and nothing generates them** (model A,
+ * prd/scolarite/classes-seances-assiduite.md § 5.1). There is no recurrence
+ * rule and no `rrule` column: a weekly rule is cheap, its exceptions are not,
+ * and a school produces exceptions every week. « Dupliquer la semaine » writes
+ * lines, and each of them is then moved or cancelled on its own.
+ *
+ * **`cohort_id` is singular here, and that is not a contradiction with
+ * `assessment_cohort`.** A paper may target several classes; a séance holds
+ * one. On a DS commun each class sits in its own room with its own invigilator,
+ * so a common slot produces as many séances as classes — which is exactly what
+ * makes the appel possible, room by room (lot 6).
+ *
+ * `teacher_profile_id` is nullable: a slot is often laid down before anyone is
+ * put in front of it. `room` is free text while rooms are not a resource.
+ *
+ * **No `kind` column in this lot.** A colle is both a séance and an épreuve, and
+ * `assessment.kind` already carries « COLLE »; typing séances now would settle
+ * that articulation by accident. It is settled at the colloscope, after lot 6.
+ */
+export const seance = pgTable(
+  'seance',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    cohortId: uuid('cohort_id').notNull(),
+    subjectId: uuid('subject_id').notNull(),
+    teacherProfileId: uuid('teacher_profile_id'),
+    room: varchar({ length: 120 }),
+    startsAt: timestamp('starts_at', { withTimezone: true, mode: 'string' }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true, mode: 'string' }).notNull(),
+    createdByProfileId: uuid('created_by_profile_id')
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'seance_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'seance_cohort_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'seance_subject_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.teacherProfileId],
+      foreignColumns: [profile.id],
+      name: 'seance_teacher_profile_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.createdByProfileId],
+      foreignColumns: [profile.id],
+      name: 'seance_created_by_profile_id_fkey'
+    }),
+    index('idx_seance_organization_id').on(table.organizationId),
+    index('idx_seance_cohort_id').on(table.cohortId),
+    index('idx_seance_starts_at').on(table.startsAt)
+  ]
+);
+
+/**
  * A message on a paper — in practice, a teacher's **demande de rectification**
  * and the scolarité's answer.
  *

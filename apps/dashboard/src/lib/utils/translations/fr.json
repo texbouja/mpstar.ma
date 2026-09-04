@@ -570,7 +570,7 @@
       "import_failed": "Échec de l'import de l'archive"
     },
     "assessment": {
-      "fetch_failed": "Échec du chargement des épreuves",
+      "fetch_failed": "Échec du chargement des devoirs",
       "created": "Épreuve créée",
       "updated": "Épreuve enregistrée",
       "save_failed": "Échec de l'enregistrement de l'épreuve",
@@ -3109,7 +3109,7 @@
     "content": "Contenu",
     "people": "Personnes",
     "scolarite": "Scolarité",
-    "assessments": "Épreuves",
+    "assessments": "Devoirs",
     "averages": "Moyennes",
     "academic_terms": "Trimestres",
     "subjects": "Matières",
@@ -5179,8 +5179,8 @@
     }
   },
   "scolarite": {
-    "heading": "Épreuves",
-    "subtitle": "Le registre de notation : les épreuves passées sur copie et les notes qui y sont portées. La scolarité les saisit ; un professeur lit ses classes.",
+    "heading": "Devoirs",
+    "subtitle": "Le registre de notation : les devoirs passées sur copie et les notes qui y sont portées. La scolarité les saisit ; un professeur lit ses classes.",
     "kind": {
       "ds": "Devoir surveillé",
       "colle": "Colle"
@@ -5196,7 +5196,7 @@
       "report": "Saisir les notes",
       "read_marks": "Voir les notes",
       "view_averages": "Voir les moyennes",
-      "back_to_list": "Retour aux épreuves",
+      "back_to_list": "Retour aux devoirs",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "done": "Terminé"
@@ -5371,7 +5371,7 @@
       },
       "delete": {
         "title": "Supprimer cette matière ?",
-        "description": "Supprimer « {name} » la retire de la liste. Les épreuves qui s'y rattachaient gardent leurs notes et perdent leur matière."
+        "description": "Supprimer « {name} » la retire de la liste. Les devoirs qui s'y rattachaient gardent leurs notes et perdent leur matière."
       }
     },
     "grids": {

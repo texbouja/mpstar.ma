@@ -19,6 +19,7 @@ import { agentRouter } from '@api/routes/agent';
 import { assessmentRouter } from '@api/routes/assessment';
 import { auth } from '@cio/db/auth';
 import { communityRouter } from '@api/routes/community';
+import { seanceRouter } from '@api/routes/timetable';
 import { courseRouter } from '@api/routes/course';
 import { dashAnalyticsRouter } from '@api/routes/dash';
 import { healthRouter } from '@api/routes/health';
@@ -251,6 +252,7 @@ export const app = new Hono()
   .route('/sso', ssoDiscoveryRouter)
   .route('/dash', dashAnalyticsRouter)
   .route('/community', communityRouter)
+  .route('/timetable', seanceRouter)
   .route('/invite', inviteRouter)
   .route('/org-site/course', publicCourseRouter)
   .route('/org-site/sujets', publicExamPaperRouter)

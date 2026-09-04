@@ -827,3 +827,25 @@ export async function getCohortNewsfeedCommentById(commentId: number): Promise<T
     );
   }
 }
+
+/**
+ * The cohorts a profile belongs to in one organization, whatever his role in
+ * them — what « sa classe » means for someone who is not staff.
+ *
+ * Bounded by the organization: a membership in another tenant must not widen
+ * what he reads here.
+ */
+export async function listCohortIdsForMember(profileId: string, organizationId: string): Promise<string[]> {
+  try {
+    const rows = await db
+      .selectDistinct({ cohortId: schema.cohortMember.cohortId })
+      .from(schema.cohortMember)
+      .innerJoin(schema.cohort, eq(schema.cohort.id, schema.cohortMember.cohortId))
+      .where(and(eq(schema.cohortMember.profileId, profileId), eq(schema.cohort.organizationId, organizationId)));
+
+    return rows.map((row) => row.cohortId);
+  } catch (error) {
+    console.error('listCohortIdsForMember error:', error);
+    throw new Error('Failed to list the cohorts of this member');
+  }
+}

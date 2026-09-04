@@ -169,6 +169,13 @@
       "when": 1788531096441,
       "tag": "0023_elite_havok",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1788547034328,
+      "tag": "0024_daily_killer_shrike",
+      "breakpoints": true
     }
   ]
 }
