@@ -79,3 +79,9 @@ tmp/
 # Scoped to backups/ on purpose: packages/db/src/migrations/*.sql is schema
 # (code) and must stay versioned.
 backups/
+
+# Ébauche d'un plan de renommage (application « cpgesis » vs site « mpstar »),
+# gardée hors du dépôt tant qu'elle n'est pas un plan. Sans cette ligne, un
+# fichier non suivi ici suffit à faire refuser tout déploiement — deploy.sh
+# exige un arbre propre.
+prd/name-refactoring/
