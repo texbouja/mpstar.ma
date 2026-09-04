@@ -1,5 +1,16 @@
-import { RRule, Weekday } from 'rrule';
+import rrule from 'rrule';
 import type { ByWeekday, WeekdayStr } from 'rrule';
+
+/**
+ * `rrule` ships an ESM build but declares no `exports` map, so Node's loader
+ * takes its CommonJS `main` — and named imports off it fail at **runtime**,
+ * where `tsc` sees nothing wrong. The default import is the module object, and
+ * the names come off it.
+ *
+ * Found the hard way: the API booted straight into
+ * « SyntaxError: Named export 'RRule' not found » in production.
+ */
+const { RRule, Weekday } = rrule;
 
 /**
  * Expansion of a timetable rule into concrete occurrences.
