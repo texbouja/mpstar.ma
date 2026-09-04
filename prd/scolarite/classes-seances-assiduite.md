@@ -10,6 +10,7 @@
 - **Révision du 2 septembre 2026 au soir** : l'égalité `classe = cohorte` était trop serrée. Les DS communs, les professeurs à plusieurs classes et les activités hors de ses propres classes ne rentraient pas. La classe devient une **cohorte spécialisée**, et un public est un **ensemble de classes** — voir la décision de fond, réécrite.
 - **Arbitrages du 2 septembre 2026 au soir**, sur les esquisses de plan : **le trimestre entre au lot 4** (le conseil de classe et le bulletin se tiennent par trimestre) ; **le retard disparaît** — passé un délai l'accès à la salle est refusé, et cela compte comme une absence ; **le bulletin n'est pas implémenté ici, son API suffit** et devient le lot 7. Les trois sections concernées ont été réécrites.
 - Deux décisions de plus, prises le même jour sur des précisions d'usage : **le coefficient a deux natures**, celui du devoir et celui de la matière, et une seule des deux entre au bulletin ; **la note brute n'est pas sur 20**, elle vaut le total que le correcteur a fixé et c'est l'harmonisation qui la ramène sur 20. Voir les deux sections « décision de fond » ci-dessous.
+- **Renversement du 4 septembre 2026, au soir** : **l'emploi du temps devient récurrent**. Le modèle A — des séances concrètes uniquement — avait été choisi *en rédigeant ce plan*, par l'agent et sans consultation ; il est remplacé par une **règle qui engendre des séances matérialisées** (§ 5.1). L'écran passe à **EventCalendar** (MIT intégral), l'expansion à `rrule` avec la ruse d'azprose, et les heures se stockent **en heure murale** — le Maroc revient au GMT le 20 septembre 2026 et notre runtime l'ignore (§ 5.2). Le lot 5 livré le matin même est en partie refait (§ 5.6).
 - **Révision du 4 septembre 2026** : trois précisions d'usage, venues du fonctionnement réel du centre. La **saisie appartient au service dans les deux schémas**, le professeur passe en **lecture seule sur ses classes** avec une demande de rectification ; et la **table d'anonymat rentre dans la plateforme**, parce qu'elle n'y demande aucun matériel. Voir § La sixième décision de fond, le lot 4ter et le lot 8.
 - Ce plan est écrit dans l'autre sens que le précédent : l'écran d'abord, la table ensuite. Le lot 3 a livré un registre correct que personne ne pouvait relier à une classe ni à une discipline, et une page de moyennes qu'aucune entrée de menu n'annonçait. Ce n'est pas un défaut d'exécution, c'est un défaut de méthode : on a dessiné les tables, puis on a cherché quoi en montrer.
 
@@ -54,7 +55,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 | 4 | La classe, la matière, le trimestre, les grilles de coefficients — le registre reprend ses axes | lots 1–3 |
 | 4bis | `class_teacher` — l'affectation d'un professeur à une classe pour une matière | lot 4 |
 | 4ter | La saisie au service, le professeur en lecture — scission lecture/écriture et demande de rectification | lot 4bis |
-| 5 | L'emploi du temps — la séance | lot 4 |
+| 5 | L'emploi du temps — la règle et les séances qu'elle engendre | lot 4 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
 | 7 | L'API du bulletin — une lecture, aucun écran | lots 4 et 6 |
 | 8 | La table d'anonymat — la plateforme tient le tableur, le matériel reste dehors | lot 4 |
@@ -67,7 +68,7 @@ Ne pas commencer ces chantiers, ne pas préparer de tables pour eux, ne pas « p
 - **Le détail d'une grille de notation.** Le découpage d'un devoir en questions et en points, c'est-à-dire ce que le correcteur applique sur le papier. Il n'entre pas dans le produit — voir la décision sur l'harmonisation. Ne pas prévoir de table `question`, ni de colonne pour un barème détaillé : **seul le total des points est retenu**.
 - **Le colloscope.** Une colle est à la fois une séance et une épreuve ; l'articulation des deux ne se tranche qu'une fois les deux tables posées. Reprendre après le lot 6.
 - **Les salles comme ressource.** Dans le lot 5 la salle est un texte libre. Une table de salles avec détection de conflit est un chantier à part, et l'écrire trop tôt donnerait une contrainte qu'aucune école ne pourrait relâcher.
-- **La semaine type et les semaines A/B.** Voir la décision de récurrence au lot 5 : ce plan matérialise des séances, il n'embarque pas de moteur de règles.
+- **Les semaines A/B.** *(Révisé le 4 septembre 2026 : ce plan embarque désormais une règle de récurrence — voir § 5.1 — mais une seule par créneau. Une alternance A/B se pose comme deux règles à `INTERVAL=2` décalées d'une semaine, ce que la RFC 5545 exprime déjà ; aucun objet « semaine type » n'est ajouté pour autant, et rien dans le produit ne nomme la semaine A ou la semaine B.)*
 - **L'emploi du temps vu par l'élève.** Grande valeur, mais c'est une surface LMS et non dashboard ; à traiter avec la refonte de `/lms`.
 - **La numérisation, la lecture des codes-barres et l'annotation de copies** — **abandonnées** le 2 septembre 2026, et elles le restent : impression, liseuse portable, application intranet et scans se passent hors de la plateforme, sur du matériel que le centre possède déjà. **Ce qui est rouvert le 4 septembre 2026, et seulement cela : la table d'appariement** — la feuille de calcul que le service tient à la main aujourd'hui (élève, épreuve, code d'anonymat, salle). Elle n'exige aucun matériel, c'est de la donnée ; la laisser dehors oblige le service à tenir deux fois la même liste d'élèves. C'est le lot 8. La fermeture du 2 septembre visait la chaîne entière parce qu'on la croyait indivisible ; elle ne l'est pas.
 
@@ -470,51 +471,76 @@ Trois points à ne pas défaire :
 
 ## Lot 5 — L'emploi du temps
 
-### 5.1 La décision de récurrence
+### 5.1 La décision de récurrence — **renversée le 4 septembre 2026**
 
-Deux modèles possibles :
+Le premier arbitrage retenait le **modèle A** : des séances concrètes uniquement, l'emploi du temps *étant* l'ensemble des séances, une action « dupliquer la semaine » pour l'ergonomie. Il a été livré ainsi le 4 septembre.
 
-- **A — des séances concrètes uniquement.** L'emploi du temps *est* l'ensemble des séances. Une action « dupliquer la semaine » couvre l'ergonomie. Toute séance se modifie ou s'annule seule, sans exception à gérer.
-- **B — une règle hebdomadaire matérialisée.** Un créneau récurrent engendre des séances ; les jours fériés, les semaines A/B et les remplacements deviennent des exceptions au modèle.
+**Il est renversé le même jour, par Sadik, et il faut dire comment il avait été pris.** Le modèle A a été choisi en *rédigeant ce plan* le 2 septembre (commit `37d28b6`, dont le corps le reconnaît : « trois décisions sont **argumentées plutôt que posées** ») — c'est-à-dire par l'agent, présenté ensuite comme acquis, sans que personne ne soit consulté. L'objection tient en une phrase et elle est juste : **un emploi du temps est récurrent par nature**. Le geste réel n'est pas « je pose 240 séances », c'est « le lundi 8 h–10 h, maths, MPSI 1, salle B12, jusqu'aux vacances de février ». Un produit qui oblige à répéter ce geste à la souris demande à son utilisateur de faire le travail que la machine devait faire.
 
-**Retenu : A.** B décrit mieux la façon dont une école *pense* son emploi du temps, mais son coût réel n'est pas la règle, ce sont les exceptions — et une école en produit toutes les semaines. A livre un module utilisable en un lot ; B est la voie de croissance, à ouvrir quand la duplication de semaine montrera ses limites, pas avant.
+**Ce qui est retenu, et qui n'est ni A ni B tout à fait : la règle engendre, elle ne gouverne pas.**
 
-### 5.2 La table `seance`
+- une table `seance_rule` porte la règle (RRULE de la RFC 5545) ;
+- le service **matérialise** des lignes `seance`, et ce sont elles qui existent ;
+- une occurrence se déplace, s'annule ou change de salle **sur sa ligne**, sans toucher la règle ;
+- les exceptions sont celles de la norme : `EXDATE` pour « supprimer cette occurrence », `UNTIL` pour « celle-ci et les suivantes ».
 
-`organization_id`, `cohort_id` (la classe, non nul), `subject_id` (non nul), `teacher_profile_id` (nullable — un créneau peut être posé avant d'être attribué), `room` (`varchar`, texte libre), `starts_at`, `ends_at` (horodatages avec fuseau), `created_by_profile_id`, horodatages d'usage.
+**Pourquoi matérialiser plutôt que déplier à l'affichage.** L'appel du lot 6 accroche `seance_attendance` à une séance ; un justificatif, un remplacement, une note de colle pointent la même ligne. Une occurrence calculée dans le navigateur n'a **pas d'identité** : on ne peut ni faire l'appel dessus, ni l'annuler, ni la retrouver le lendemain. C'est ce qui explique qu'un calendrier « qui gère RRULE nativement » ne résolve pas notre problème : il dessine une règle, là où il nous faut des lignes.
 
-**`cohort_id` reste singulier ici, et ce n'est pas une incohérence avec §4.2.** Une épreuve peut viser plusieurs classes, mais une séance n'en accueille qu'une : sur un DS commun, chaque classe compose dans sa salle avec son surveillant. Un créneau commun produit donc **autant de séances que de classes**, et c'est exact — c'est ce qui permet de faire l'appel par salle. L'épreuve est une, les séances sont plusieurs.
+Ce que le modèle A avait de juste est donc conservé — les exceptions vivent dans les lignes, pas dans un moteur de règles — et ce qu'il avait de faux est corrigé : le geste d'auteur redevient récurrent.
 
-**Pas de colonne `kind` dans ce lot.** Une séance de colle est aussi une épreuve, et `assessment.kind` porte déjà `colle` ; typer les séances maintenant trancherait cette articulation par accident. Elle se tranche au colloscope, après le lot 6.
+### 5.2 Le fuseau, avant les tables — une contrainte mesurée, pas supposée
 
-### 5.3 Les capacités
+**Une séance n'est pas un instant, c'est une heure murale.** « Lundi 8 h » veut dire 8 h à l'horloge du couloir, quel que soit le décalage en vigueur ce jour-là. Cette distinction, ordinairement théorique, est ici datée et chiffrée :
 
-Ajouter `TIMETABLE_WRITE` à la matrice : ADMIN et STAFF. La lecture de son propre emploi du temps ne demande aucune capacité — un TUTOR voit ses séances, un membre voit celles de sa classe.
+- le **décret n° 2.26.530** (Bulletin officiel du 29 juin 2026) abroge le régime GMT+1 permanent de 2018 et ramène le Maroc au **GMT le 20 septembre 2026 à 2 h** ;
+- mesuré le 4 septembre 2026 sur cette machine, pour le 25 septembre 2026 : l'hôte Ubuntu (`tzdata 2026c`) répond `+0000`, **correct** ; notre conteneur (`node:20.19.3-slim`, ICU 77.1) répond `+0100`, **faux** ; `node:20-slim` (20.20.2) et `node:22-slim` (22.23.2), tous deux en ICU 78.2, sont faux également ; seul `node:24-slim` (24.20.0, **ICU 78.3**) est correct ;
+- `ICU_TIMEZONE_FILES_DIR=/usr/share/zoneinfo` ne corrige rien : ICU veut son format binaire, pas celui de glibc ;
+- **Node 20 est en fin de vie depuis le 30 avril 2026** et ne recevra donc jamais ICU 78.3. Le dépôt y est épinglé (`.nvmrc`, `FROM node:20.19.3-slim`), et l'amont `classroomio` aussi — qui a tenté Node 22.12 le 7 septembre 2025 (`11a65783`) et l'a défait le jour même (`733e24ae`), sans un mot d'explication.
 
-### 5.4 Les écrans
+**Conséquence, et elle vaut même sur un runtime à jour** : la règle et la séance stockent une **heure murale** et le **fuseau de l'établissement**, jamais un instant calculé à l'écriture. Le Maroc a changé de régime en 2018, puis en 2026 ; rien n'interdit un troisième décret, et un emploi du temps stocké en instants devrait être recalculé à chaque fois.
 
-**Grille hebdomadaire par classe** : jours en colonnes, heures en lignes, une séance est un bloc portant matière, professeur et salle. C'est l'écran principal, celui qu'on imprime et qu'on affiche.
+**La montée de version du runtime reste nécessaire** — pour les courriels, les échéances et tout affichage de date calculé côté serveur — mais c'est un lot à part, et l'emploi du temps ne doit pas l'attendre.
 
-**Vue professeur** : les mêmes séances, filtrées sur `teacher_profile_id`, en lecture seule pour le TUTOR.
+### 5.3 Les tables
 
-**Création et duplication** : un formulaire (classe, matière, professeur, salle, date, heures) et une action « dupliquer cette semaine sur la période », qui écrit des lignes et le dit — pas de récurrence implicite.
+**`seance_rule`** : `organization_id`, `cohort_id`, `subject_id`, `teacher_profile_id` (nullable), `room`, `starts_local` / `ends_local` (heure murale, `time`), `timezone`, `rrule` (chaîne RFC 5545), `exdates` (tableau de jours exclus), `until_date`, horodatages d'usage.
 
-Aucune détection de conflit dans ce lot : ni salle, ni professeur double-affecté. Le signaler à l'écran serait un mensonge de fiabilité tant que les salles sont du texte libre.
+**`seance`** garde tout ce qu'elle a, et gagne :
 
-### Ce qui a été livré — **4 septembre 2026**
+- `rule_id`, nullable — une séance posée à la main n'en a pas ;
+- `is_detached`, faux par défaut — une occurrence que quelqu'un a déplacée, annulée ou modifiée. **La régénération ne réécrit que les occurrences futures non détachées** ; sans cette colonne, modifier une règle ressusciterait les séances annulées, et c'est le genre de bogue qu'on ne voit qu'en production ;
+- `starts_local`, `ends_local`, `timezone` — l'heure murale fait foi, l'instant en est dérivé.
 
-Table `seance` (migration `0024`), capacité `timetable:write` (ADMIN, STAFF), cinq routes sous `/timetable`, l'écran *Scolarité → Emploi du temps* et vingt-deux tests. Quatre points valent d'être relus :
+### 5.4 L'expansion — portée, pas inventée
 
-- **Lire ne demande aucune capacité, seulement une portée.** Qui pose l'emploi du temps le lit en entier ; les autres lisent les classes qu'ils tiennent ou auxquelles ils appartiennent, **plus les heures où ils sont eux-mêmes devant**. Cette dernière union n'est pas un détail : un collègue qui assure un remplacement d'une heure n'est membre de rien dans cette classe, et l'heure est pourtant la sienne. Demander une classe qu'il ne tient pas n'est donc pas refusé — c'est **réduit à ses propres heures**, parce qu'un 404 aurait à la fois caché son heure et appris l'existence de la classe.
-- **Les semaines sont coupées au lundi 00:00 UTC**, côté service comme côté écran. L'établissement vit dans un seul fuseau à une heure d'UTC, donc aucune séance d'un jour ouvré ne change de semaine ; un établissement à cheval sur plusieurs fuseaux demanderait le fuseau de l'organisation, qui n'existe pas encore. C'est écrit dans le service plutôt que deviné.
-- **Dupliquer une semaine vide est refusé en 400.** « Rien ne s'est passé » est le pire retour possible pour une action qui devait produire vingt lignes.
-- **Une séance que la grille ne peut pas placer** — avant 8 h, après 19 h, un dimanche — est **listée sous la grille** au lieu d'être ignorée. Une séance invisible reste une séance que quelqu'un doit assurer.
+`rrule` (2.8.1, **BSD-3-Clause**, une seule dépendance réelle) côté API, et **la ruse d'azprose** (`src/calendar/recurrence.ts` du dépôt `texbouja/azprose`) : encoder les composantes locales dans un `Date` UTC — `Date.UTC(2026, 1, 5, 8, 0, 0)` pour un « 8 h » local —, laisser `rrule` faire son arithmétique UTC, puis décoder par `getUTC*`. L'heure murale ne dérive jamais d'une heure au passage d'un changement de régime, **et l'expansion ne demande jamais au système quel est le décalage** : le tzdata périmé du conteneur devient sans effet.
 
-La grille va du lundi au samedi : rien ne se donne le dimanche, et une colonne vide ne prend que de la place. Un bloc dit ses heures en toutes lettres plutôt que de dessiner sa durée en fusionnant des lignes — une mise en page qu'aucune imprimante ne rend deux fois pareil.
+Ce qui évite `luxon` (4,6 Mo), que `rrule` réclame dès qu'on lui passe un `tzid`. Le sous-ensemble à couvrir est celui d'azprose : `FREQ`, `INTERVAL`, `BYDAY`, `COUNT`, `UNTIL`, plus `EXDATE` — il suffit à un emploi du temps de prépa.
+
+### 5.5 Les écrans — EventCalendar
+
+`@event-calendar/core` (MIT **intégral**, sans palier payant, composant Svelte 5 compilé avec notre propre runtime — aucun second moteur dans le graphe SSR) remplace la grille faite à la main. Il apporte ce qu'aucune modale ne donne : poser une séance en la dessinant, la déplacer, la redimensionner, et les vues par ressource — une colonne par classe ou par salle.
+
+**Le choix a été arbitré contre Schedule-X** : sa branche v3, seule à offrir le glisser-déposer gratuitement, est figée au 14 janvier 2026 sans successeur libre, et son cœur embarque preact. EventCalendar est par ailleurs déjà en service dans `texbouja/azprose`, avec `rrule` et le modèle EXDATE/UNTIL — les deux projets partagent donc la même pile, et le module d'expansion se porte au lieu de se réinventer.
+
+**Ce que l'écran doit dire, et que la bibliothèque ne dira pas à notre place** : devant une occurrence issue d'une règle, toute modification demande **« cette séance » ou « toute la série »**. C'est la seule question d'interface que la récurrence ajoute, et elle ne doit jamais être devinée.
+
+### 5.6 Ce qui est refait du lot 5 déjà livré
+
+Livré le 4 septembre (`7c2ae56`, `d612704`) et **conservé** : la table `seance`, la capacité `timetable:write`, les routes de lecture et d'écriture unitaire, la portée de lecture (ses classes, plus les heures où l'on est soi-même devant), les gardes et leurs tests.
+
+**Remplacé** : la grille faite à la main et ses utilitaires de placement ; l'action « dupliquer cette semaine », que la règle rend inutile. **Ajouté** : `seance_rule`, l'expansion, la matérialisation, la régénération, et les colonnes d'heure murale sur `seance`.
 
 ### Point d'arrêt 5
 
-Poser une semaine réelle pour une classe, la dupliquer sur un mois, la lire en professeur. Vérifier qu'une séance sans professeur s'affiche sans casser la grille.
+Poser une règle réelle — « lundi 8 h–10 h, maths, MPSI 1, salle B12, jusqu'au 30 juin » — et vérifier que les séances existent en base, une par semaine.
+
+Puis les exceptions : déplacer une occurrence d'un jour, en annuler une autre, puis **modifier la règle** et vérifier que ni l'une ni l'autre ne revient à sa place d'origine.
+
+Puis le fuseau, qui est le vrai test : poser une règle traversant le **20 septembre 2026** et vérifier que les séances d'octobre sont bien à 8 h locales, et non à 9 h. Le même essai sur une machine dont le tzdata est périmé doit donner le même résultat.
+
+Puis la lecture en professeur : la même semaine, en lecture seule, ses classes et ses heures.
+
 
 ## Lot 6 — L'appel et les justificatifs
 
@@ -534,6 +560,8 @@ Deux volets qui ne se recouvrent pas.
 C'est aussi ce qui rend le bulletin calculable sans ambiguïté : absences justifiées = `status = 'absent' AND is_justified`, non justifiées = `status = 'absent' AND NOT is_justified`. Aucune requête n'a à arbitrer entre deux sources, et **la question « les retards figurent-ils au bulletin » ne se pose plus** — il n'y a pas de retard à publier.
 
 La voie de croissance existe si un centre change de règle d'accès : ajouter une valeur au statut est une migration d'enum. Ne pas la préparer, et surtout **ne pas garder une colonne `minutes_late` vide** en prévision — une colonne toujours nulle finit par être remplie au hasard par le premier écran qui la voit.
+
+**Ce que la récurrence du lot 5 lui garantit, et qu'il faut lire ici** : l'appel s'accroche à une **ligne** `seance`, jamais à une occurrence calculée. C'est la raison pour laquelle la règle matérialise au lieu de déplier à l'affichage (§ 5.1) ; ce lot n'a donc rien à savoir de `seance_rule`, et **aucune de ses requêtes ne doit la joindre**. Une séance issue d'une règle et une séance posée à la main portent le même appel.
 
 Unicité sur (`seance_id`, `profile_id`) — rejouer un appel corrige, il ne duplique pas. C'est le comportement déjà retenu pour le report des notes ; s'en tenir au même contrat.
 
