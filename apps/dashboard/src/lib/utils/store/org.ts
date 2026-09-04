@@ -107,6 +107,13 @@ export const canAggregateAssessments = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_AGGREGATE)
 );
 /**
+ * Deleting an assessment, marks and all. Narrower than planning one on purpose:
+ * a STAFF opens and corrects the papers, an ADMIN is the only one who destroys.
+ */
+export const canDeleteAssessments = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_DELETE)
+);
+/**
  * Reading the organization's students and inviting new ones. Held by the
  * scolarité as well as by the teaching team.
  */

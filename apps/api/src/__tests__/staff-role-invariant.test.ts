@@ -82,6 +82,38 @@ describe('STAFF has no pedagogical or financial capability', () => {
   });
 });
 
+// Planning a paper and destroying a graded one are two different acts: the
+// marks cascade with the assessment row, so only the ADMIN may delete.
+describe('deleting an assessment stays with the ADMIN', () => {
+  it('plans papers without being able to delete one', () => {
+    expect(hasCapability(ROLE.STAFF, CAPABILITY.ASSESSMENT_PLAN)).toBe(true);
+    expect(hasCapability(ROLE.STAFF, CAPABILITY.ASSESSMENT_DELETE)).toBe(false);
+  });
+
+  it('refuses the TUTOR and the STUDENT too', () => {
+    expect(hasCapability(ROLE.TUTOR, CAPABILITY.ASSESSMENT_DELETE)).toBe(false);
+    expect(hasCapability(ROLE.STUDENT, CAPABILITY.ASSESSMENT_DELETE)).toBe(false);
+  });
+
+  it('grants it to the ADMIN alone', () => {
+    expect(hasCapability(ROLE.ADMIN, CAPABILITY.ASSESSMENT_DELETE)).toBe(true);
+  });
+
+  it('closes the gate on a STAFF at the middleware', async () => {
+    const refused = buildFakeContext({ 'org-1': ROLE.STAFF });
+    const result = (await orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_DELETE)(refused.context, refused.next)) as {
+      status: number;
+    };
+
+    expect(result.status).toBe(403);
+    expect(refused.next).not.toHaveBeenCalled();
+
+    const admitted = buildFakeContext({ 'org-1': ROLE.ADMIN });
+    await orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_DELETE)(admitted.context, admitted.next);
+    expect(admitted.next).toHaveBeenCalled();
+  });
+});
+
 // Enrolling a pupil is the scolarité's trade; a course is not. The two rights
 // are separate so the audience screens can be opened to STAFF without opening
 // the courses with them.

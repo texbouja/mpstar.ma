@@ -221,7 +221,15 @@ Répartition, telle que la spécification la fixe :
 | `assessment:plan` | oui | non | oui | non |
 | `assessment:result:write` | oui | oui | non | non |
 | `assessment:aggregate` | oui | non | oui | non |
+| `assessment:delete` | oui | non | non | non |
 | `org:billing` | oui | non | non | non |
+
+**`assessment:delete`, ajoutée le 4 septembre 2026 :** supprimer une épreuve
+efface aussi, par cascade, toutes les notes qui y ont été portées. Planifier et
+détruire ne sont pas le même geste, donc la capacité est séparée de
+`assessment:plan` : le STAFF ouvre et corrige les épreuves, l'ADMIN est seul à
+pouvoir en effacer une. Le même trait que `class:manage` avait déjà tiré pour la
+suppression d'une classe. L'écran confirme et dit ce qui est perdu.
 
 **Une capacité de plus, décidée après la livraison de ce lot** : `assessment:result:transcribe` — ADMIN et STAFF, refusée au TUTOR et à l'élève. Elle n'autorise la saisie que sur une épreuve de `scheme = 2`, et cette seconde condition se vérifie dans le service, pas dans la matrice. Voir § Le schéma 2 ; à ajouter quand le schéma 2 sera implémenté, pas avant.
 
@@ -348,6 +356,7 @@ Gardes, par la fabrique du lot 1 :
 | --- | --- |
 | `POST /` — créer une épreuve | `assessment:plan` |
 | `PUT /:assessmentId` | `assessment:plan` |
+| `DELETE /:assessmentId` — effacer l'épreuve et ses notes | `assessment:delete` |
 | `GET /` — liste des épreuves de l'org | `assessment:aggregate` ou `assessment:result:write` |
 | `POST /:assessmentId/results` — reporter un lot | `assessment:result:write` |
 | `GET /:assessmentId/results` | `assessment:aggregate` ou `assessment:result:write` |

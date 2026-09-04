@@ -6,6 +6,7 @@ import type {
   AssessmentMutationFailure,
   AssessmentResultItem,
   CreateAssessmentRequest,
+  DeleteAssessmentRequest,
   ListAssessmentResultsRequest,
   ListAssessmentsRequest,
   ReportAssessmentResultsRequest,
@@ -121,6 +122,31 @@ class AssessmentApi extends BaseApiWithErrors {
     }
 
     return updated;
+  }
+
+  /**
+   * Deletes a paper. The route is behind `assessment:delete` (ADMIN only) and
+   * the marks cascade with it, so the screen confirms first — this method is
+   * only ever called from that confirmation.
+   */
+  async remove(assessmentId: string): Promise<boolean> {
+    let removed = false;
+
+    await this.execute<DeleteAssessmentRequest>({
+      requestFn: () => classroomio.assessment[':assessmentId'].$delete({ param: { assessmentId } }),
+      logContext: 'deleting assessment',
+      onSuccess: () => {
+        removed = true;
+        snackbar.success('snackbar.assessment.deleted');
+      },
+      onError: (result) => this.reportMutationError(result, 'snackbar.assessment.delete_failed')
+    });
+
+    if (removed) {
+      await this.list();
+    }
+
+    return removed;
   }
 
   async listResults(assessmentId: string) {

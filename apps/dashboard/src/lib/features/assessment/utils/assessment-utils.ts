@@ -1,10 +1,25 @@
-import type { AssessmentResultItem, ReportGridRow } from './types';
+import type { AssessmentResultItem, NumericFieldValue, ReportGridRow } from './types';
 import { MIN_ASSESSMENT_VALUE } from '@cio/utils/validation/assessment';
 
 /**
  * Pure shaping helpers for the grading ledger. No API calls, no stores — every
  * input is passed in.
  */
+
+/**
+ * The text of a field bound to a numeric input.
+ *
+ * `<input type="number">` hands back a number, or `null` when emptied — never
+ * the `''` the field was seeded with. Calling `.trim()` on one such field is
+ * what broke the assessment modal: the derived threw at the first keystroke,
+ * the component stopped reacting, and Save silently did nothing. Every read of
+ * a `NumericFieldValue` goes through here.
+ */
+export function numericFieldText(value: NumericFieldValue | undefined): string {
+  if (value === null || value === undefined) return '';
+
+  return String(value).trim();
+}
 
 /** Translation key for an assessment kind (`DS` | `COLLE`). */
 export function assessmentKindLabelKey(kind: string): string {
@@ -59,7 +74,10 @@ export function dirtyReportRows(rows: ReportGridRow[], saved: ReportGridRow[]): 
     const previous = savedByProfile.get(row.profileId);
     if (!previous) return true;
 
-    return previous.valueText.trim() !== row.valueText.trim() || previous.comment.trim() !== row.comment.trim();
+    return (
+      numericFieldText(previous.valueText) !== numericFieldText(row.valueText) ||
+      previous.comment.trim() !== row.comment.trim()
+    );
   });
 }
 
@@ -94,7 +112,7 @@ export function toReportPayload(rows: ReportGridRow[], pointsTotal: number): Rep
   const invalidRows: string[] = [];
 
   for (const row of rows) {
-    const trimmed = row.valueText.trim();
+    const trimmed = numericFieldText(row.valueText);
     let value: number | null = null;
 
     if (trimmed !== '') {

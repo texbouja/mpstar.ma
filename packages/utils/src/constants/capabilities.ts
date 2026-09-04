@@ -12,6 +12,16 @@ export const CAPABILITY = {
   ASSESSMENT_RESULT_WRITE: 'assessment:result:write',
   ASSESSMENT_AGGREGATE: 'assessment:aggregate',
   /**
+   * Delete an assessment — and, by cascade, every mark reported on it.
+   *
+   * Deliberately split from ASSESSMENT_PLAN, which STAFF holds: planning a
+   * paper and destroying a graded one are not the same act. A wrongly created
+   * paper is corrected by editing it; removing one that carries marks erases
+   * part of the ledger, so it stays with the ADMIN — the same line already
+   * drawn for a class in CLASS_MANAGE.
+   */
+  ASSESSMENT_DELETE: 'assessment:delete',
+  /**
    * Read the organization's students and invite new ones. Held by the
    * scolarité as much as by the teaching team: enrolling a pupil in the school
    * is its trade, and it is the only surface of the org dashboard where it
@@ -52,6 +62,7 @@ const ROLE_CAPABILITIES: Record<number, readonly Capability[]> = {
     CAPABILITY.ASSESSMENT_PLAN,
     CAPABILITY.ASSESSMENT_RESULT_WRITE,
     CAPABILITY.ASSESSMENT_AGGREGATE,
+    CAPABILITY.ASSESSMENT_DELETE,
     CAPABILITY.AUDIENCE_MANAGE,
     CAPABILITY.COURSE_ENROLL,
     CAPABILITY.CLASS_MANAGE,

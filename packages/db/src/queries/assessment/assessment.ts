@@ -66,6 +66,24 @@ export async function updateAssessment(
   }
 }
 
+/**
+ * Removes an assessment.
+ *
+ * `assessment_result` and `assessment_cohort` both cascade on this row, so the
+ * marks go with the paper — the reason the route is guarded by
+ * `assessment:delete` and not by the planning capability.
+ */
+export async function deleteAssessment(assessmentId: string): Promise<TAssessment | null> {
+  try {
+    const [row] = await db.delete(schema.assessment).where(eq(schema.assessment.id, assessmentId)).returning();
+
+    return row ?? null;
+  } catch (error) {
+    console.error('deleteAssessment error:', error);
+    throw new Error('Failed to delete assessment');
+  }
+}
+
 /** Scoped lookup: an assessment is only visible within its own organization. */
 export async function getAssessmentInOrg(assessmentId: string, organizationId: string): Promise<TAssessment | null> {
   try {

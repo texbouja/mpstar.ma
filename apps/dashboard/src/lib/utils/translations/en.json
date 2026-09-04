@@ -4545,6 +4545,8 @@
       "created": "Assessment created",
       "updated": "Assessment saved",
       "save_failed": "Could not save the assessment",
+      "deleted": "Assessment deleted",
+      "delete_failed": "Could not delete the assessment",
       "results_fetch_failed": "Could not load the marks",
       "results_reported": "Marks saved",
       "results_save_failed": "Could not save the marks",
@@ -5184,12 +5186,17 @@
     "actions": {
       "create": "New assessment",
       "edit": "Edit",
+      "delete": "Delete",
       "report": "Report marks",
       "view_averages": "View averages",
       "back_to_list": "Back to assessments",
       "save": "Save",
       "cancel": "Cancel",
       "done": "Done"
+    },
+    "delete": {
+      "title": "Delete this assessment?",
+      "description": "Deleting \"{title}\" also deletes every mark reported on it. This cannot be undone."
     },
     "table": {
       "title": "Title",

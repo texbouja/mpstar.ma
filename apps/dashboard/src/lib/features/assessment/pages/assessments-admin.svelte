@@ -13,8 +13,8 @@
   import { untrack } from 'svelte';
 
   import { assessmentApi } from '$features/assessment/api';
-  import type { AssessmentListItem, SubjectItem } from '$features/assessment/utils/types';
-  import { assessmentKindLabelKey } from '$features/assessment/utils/assessment-utils';
+  import type { AssessmentDraft, AssessmentListItem, SubjectItem } from '$features/assessment/utils/types';
+  import { assessmentKindLabelKey, numericFieldText } from '$features/assessment/utils/assessment-utils';
   import {
     buildNiveauShortcuts,
     cohortNiveauLabel,
@@ -33,9 +33,10 @@
     orgSlug: string;
     canPlan: boolean;
     canAggregate: boolean;
+    canDelete: boolean;
   }
 
-  let { initialAssessments, subjects, cohorts, orgSlug, canPlan, canAggregate }: Props = $props();
+  let { initialAssessments, subjects, cohorts, orgSlug, canPlan, canAggregate, canDelete }: Props = $props();
 
   /** Only cohorts bearing a niveau: a cohort without one is a grouping, not a class. */
   const classes = $derived(onlyClasses(cohorts));
@@ -53,10 +54,13 @@
   let modalMode = $state<'create' | 'edit'>('create');
   let editingId = $state<string | null>(null);
 
+  /** The paper the confirmation dialog is about, `null` when nothing is being deleted. */
+  let assessmentToDelete = $state<AssessmentListItem | null>(null);
+
   const NO_SUBJECT = 'none';
 
-  const fields = $state({
-    kind: ASSESSMENT_KINDS[0] as (typeof ASSESSMENT_KINDS)[number],
+  const fields: AssessmentDraft = $state({
+    kind: ASSESSMENT_KINDS[0],
     title: '',
     heldOn: new Date().toISOString().slice(0, 10),
     coefficient: '1',
@@ -68,16 +72,18 @@
     harmonizedMax: ''
   });
 
+  /** The two targets as text, whatever the number input wrote into them. */
+  const harmonizedMinText = $derived(numericFieldText(fields.harmonizedMin));
+  const harmonizedMaxText = $derived(numericFieldText(fields.harmonizedMax));
+
   /**
    * The targets go together. Kept as a derived guard rather than a validation
    * message, because the save button is what should refuse — one target alone is
    * not a typo to correct, it is an unfinished thought.
    */
   const targetsAreCoherent = $derived(
-    (fields.harmonizedMin.trim() === '' && fields.harmonizedMax.trim() === '') ||
-      (fields.harmonizedMin.trim() !== '' &&
-        fields.harmonizedMax.trim() !== '' &&
-        Number(fields.harmonizedMin) < Number(fields.harmonizedMax))
+    (harmonizedMinText === '' && harmonizedMaxText === '') ||
+      (harmonizedMinText !== '' && harmonizedMaxText !== '' && Number(harmonizedMinText) < Number(harmonizedMaxText))
   );
 
   const subjectOptions = $derived([
@@ -181,8 +187,8 @@
       subjectId: fields.subjectId === NO_SUBJECT ? null : fields.subjectId,
       cohortIds: [...selectedCohortIds],
       pointsTotal: Number(fields.pointsTotal) || 20,
-      harmonizedMin: fields.harmonizedMin.trim() === '' ? null : Number(fields.harmonizedMin),
-      harmonizedMax: fields.harmonizedMax.trim() === '' ? null : Number(fields.harmonizedMax)
+      harmonizedMin: harmonizedMinText === '' ? null : Number(harmonizedMinText),
+      harmonizedMax: harmonizedMaxText === '' ? null : Number(harmonizedMaxText)
     };
 
     const saved =
@@ -192,6 +198,21 @@
 
     if (saved) {
       handleOpenChange(false);
+    }
+  }
+
+  function handleDeleteOpenChange(isOpen: boolean) {
+    if (!isOpen) {
+      assessmentToDelete = null;
+    }
+  }
+
+  async function confirmDelete() {
+    if (!assessmentToDelete) return;
+
+    const removed = await assessmentApi.remove(assessmentToDelete.id);
+    if (removed) {
+      assessmentToDelete = null;
     }
   }
 </script>
@@ -279,6 +300,11 @@
                         {#if canPlan}
                           <Button variant="secondary" size="sm" onclick={() => openEdit(assessment)}>
                             {$t('scolarite.actions.edit')}
+                          </Button>
+                        {/if}
+                        {#if canDelete}
+                          <Button variant="secondary" size="sm" onclick={() => (assessmentToDelete = assessment)}>
+                            {$t('scolarite.actions.delete')}
                           </Button>
                         {/if}
                       </div>
@@ -447,6 +473,24 @@
       <Button onclick={handleSubmit} loading={assessmentApi.isLoading} disabled={!targetsAreCoherent}>
         {$t('scolarite.actions.save')}
       </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+
+<!-- Deleting a paper takes its marks with it (the FK cascades), so the dialog
+     says so rather than asking a bare "are you sure?". Only an ADMIN ever sees
+     this: the button above is behind `assessment:delete`. -->
+<Dialog.Root open={assessmentToDelete !== null} onOpenChange={handleDeleteOpenChange}>
+  <Dialog.Content class="sm:max-w-md">
+    <Dialog.Header>
+      <Dialog.Title>{$t('scolarite.delete.title')}</Dialog.Title>
+      <Dialog.Description>
+        {$t('scolarite.delete.description', { title: assessmentToDelete?.title ?? '' })}
+      </Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (assessmentToDelete = null)}>{$t('scolarite.actions.cancel')}</Button>
+      <Button onclick={confirmDelete} loading={assessmentApi.isLoading}>{$t('scolarite.actions.delete')}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

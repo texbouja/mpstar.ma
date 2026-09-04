@@ -7,6 +7,7 @@ import {
 } from '@cio/utils/validation/assessment';
 import {
   createAssessmentService,
+  deleteAssessmentService,
   getAssessmentLedgerService,
   getBulletinService,
   listAssessmentRosterService,
@@ -28,6 +29,7 @@ import { zValidator } from '@hono/zod-validator';
  * the `cio-org-id` header and guarded by a capability, not a named role:
  *
  *   - planning an assessment            → assessment:plan   (ADMIN, STAFF)
+ *   - deleting one, marks and all       → assessment:delete (ADMIN)
  *   - reporting a batch of marks        → assessment:result:write (ADMIN, TUTOR)
  *   - reading the assessments / results → either of the two
  *
@@ -125,6 +127,29 @@ export const assessmentLedgerRouter = new Hono()
         return c.json({ success: true, data: assessment }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to update assessment');
+      }
+    }
+  )
+
+  /**
+   * Deleting is not planning: the marks cascade with the paper, so this route
+   * asks for `assessment:delete`, which only an ADMIN holds. A STAFF who
+   * planned the paper can still correct it through the PUT above.
+   */
+  .delete(
+    '/:assessmentId',
+    authMiddleware,
+    orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_DELETE),
+    zValidator('param', ZAssessmentParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assessmentId } = c.req.valid('param');
+        const assessment = await deleteAssessmentService(assessmentId, orgId);
+
+        return c.json({ success: true, data: assessment }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete assessment');
       }
     }
   )

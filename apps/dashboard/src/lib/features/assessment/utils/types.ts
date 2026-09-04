@@ -1,4 +1,5 @@
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import type { TAssessmentKind } from '@cio/utils/validation/assessment';
 
 /**
  * The grading ledger ("registre de notation"). Request types are inferred from
@@ -12,6 +13,7 @@ export type AssessmentListItem = ListAssessmentsSuccess['data'][number];
 
 export type CreateAssessmentRequest = typeof classroomio.assessment.$post;
 export type UpdateAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$put'];
+export type DeleteAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$delete'];
 
 export type ListAssessmentResultsRequest = (typeof classroomio.assessment)[':assessmentId']['results']['$get'];
 export type ListAssessmentResultsSuccess = Extract<InferResponseType<ListAssessmentResultsRequest>, { success: true }>;
@@ -31,12 +33,37 @@ export interface StudentAverage {
   reportedCount: number;
 }
 
-/** One editable line in the report grid. `valueText` stays a string while typing; it becomes a number or `null` only on save. */
+/**
+ * What a numeric input hands back.
+ *
+ * A field seeded with `''` does **not** stay a string: `<input type="number">`
+ * bound with `bind:value` writes a *number* into it as soon as it is typed in,
+ * and `null` once the box is cleared. Declaring that here is what stops the
+ * next `.trim()` on such a field from throwing at the first keystroke — read
+ * them through `numericFieldText`.
+ */
+export type NumericFieldValue = string | number | null;
+
+/** One editable line in the report grid. The mark stays text until save, when it becomes a number or `null`. */
 export interface ReportGridRow {
   profileId: string;
   studentName: string;
-  valueText: string;
+  valueText: NumericFieldValue;
   comment: string;
+}
+
+/** The assessment form, as the modal holds it: everything text until it is sent. */
+export interface AssessmentDraft {
+  kind: TAssessmentKind;
+  title: string;
+  heldOn: string;
+  coefficient: NumericFieldValue;
+  scheme: '1' | '2';
+  isAnonymous: boolean;
+  subjectId: string;
+  pointsTotal: NumericFieldValue;
+  harmonizedMin: NumericFieldValue;
+  harmonizedMax: NumericFieldValue;
 }
 
 /**

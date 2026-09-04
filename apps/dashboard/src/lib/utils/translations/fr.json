@@ -574,6 +574,8 @@
       "created": "Épreuve créée",
       "updated": "Épreuve enregistrée",
       "save_failed": "Échec de l'enregistrement de l'épreuve",
+      "deleted": "Épreuve supprimée",
+      "delete_failed": "Échec de la suppression de l'épreuve",
       "results_fetch_failed": "Échec du chargement des notes",
       "results_reported": "Notes enregistrées",
       "results_save_failed": "Échec de l'enregistrement des notes",
@@ -5184,12 +5186,17 @@
     "actions": {
       "create": "Nouvelle épreuve",
       "edit": "Modifier",
+      "delete": "Supprimer",
       "report": "Reporter les notes",
       "view_averages": "Voir les moyennes",
       "back_to_list": "Retour aux épreuves",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "done": "Terminé"
+    },
+    "delete": {
+      "title": "Supprimer cette épreuve ?",
+      "description": "Supprimer « {title} » efface aussi toutes les notes qui y ont été portées. Cette action est irréversible."
     },
     "table": {
       "title": "Intitulé",

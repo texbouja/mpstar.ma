@@ -3,6 +3,7 @@ import {
   type AssessmentCohortRow,
   type AssessmentResultWithStudent,
   createAssessment,
+  deleteAssessment,
   getAssessmentInOrg,
   listAssessmentsByOrg,
   listCohortsForAssessments,
@@ -105,6 +106,26 @@ export async function updateAssessmentService(
   }
 
   return updated;
+}
+
+/**
+ * Deletes an assessment, and with it every mark reported on it — the two child
+ * tables cascade.
+ *
+ * No extra rule here: the destruction is the caller's decision, taken behind
+ * the `assessment:delete` capability (ADMIN only) and confirmed on the screen,
+ * which says what is about to be lost. A service that refused a graded paper
+ * would leave a mistake nobody can undo.
+ */
+export async function deleteAssessmentService(assessmentId: string, organizationId: string): Promise<TAssessment> {
+  await requireAssessmentInOrg(assessmentId, organizationId);
+
+  const deleted = await deleteAssessment(assessmentId);
+  if (!deleted) {
+    throw new AppError('Failed to delete assessment', ErrorCodes.ASSESSMENT_DELETE_FAILED, 500);
+  }
+
+  return deleted;
 }
 
 /** An assessment with the two axes the screens read it on: its subject, and the classes that sat it. */
