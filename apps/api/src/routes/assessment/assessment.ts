@@ -16,6 +16,7 @@ import {
   getBulletinService,
   listAssessmentRosterService,
   listAssessmentMessagesService,
+  listReadableClassesService,
   listAssessmentResultsService,
   listAssessmentsService,
   postAssessmentMessageService,
@@ -76,6 +77,25 @@ export const assessmentLedgerRouter = new Hono()
       return c.json({ success: true, data: ledger }, 200);
     } catch (error) {
       return handleError(c, error, 'Failed to load the assessment ledger');
+    }
+  })
+
+  /**
+   * The classes this reader may draw the ledger on — every class of the
+   * organization for the scolarité, his own for a teacher.
+   *
+   * Declared before the parameterised routes, and read by every screen that
+   * filters by class: offering a class the bulletin would answer 404 on is
+   * worse than offering fewer.
+   */
+  .get('/classes', authMiddleware, orgCapabilityMiddleware(CAPABILITY.ASSESSMENT_READ), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const classes = await listReadableClassesService(orgId, toViewer(c));
+
+      return c.json({ success: true, data: classes }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list the classes of the ledger');
     }
   })
 

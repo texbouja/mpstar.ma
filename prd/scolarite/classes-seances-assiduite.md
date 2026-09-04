@@ -17,7 +17,7 @@
 
 Trois symptômes, une seule cause.
 
-1. **Le menu disait le service, pas le travail.** Le groupe « Scolarité » contenait une entrée « Scolarité ». Un intitulé répété à l'identique par son unique enfant occupe une ligne pour ne rien apprendre. Corrigé (`f599633`) : l'entrée s'appelle « Correction des devoirs ».
+1. **Le menu disait le service, pas le travail.** Le groupe « Scolarité » contenait une entrée « Scolarité ». Un intitulé répété à l'identique par son unique enfant occupe une ligne pour ne rien apprendre. Corrigé (`f599633`) : l'entrée s'appelait « Correction des devoirs ». **Renommée « Épreuves » le 4 septembre 2026** : depuis le lot 4ter personne ne corrige dans la plateforme — le correcteur travaille sur le papier, la scolarité saisit, le professeur lit. Le nom promettait un geste que le produit n'offre pas, et ses cinq voisines (Moyennes, Trimestres, Matières, Classes, Grilles) nomment déjà leur objet. C'est le sous-titre qui porte le travail, et l'action de la ligne qui le nomme pour chacun : « Saisir les notes » à qui écrit, « Voir les notes » à qui lit.
 2. **`/scolarite/moyennes` existait sans entrée de menu.** Page complète, servie, traduite, atteignable seulement par un bouton en bas de la liste des épreuves. Corrigé (`f599633`).
 3. **Une épreuve n'appartient qu'à l'organisation.** `assessment` porte `organizationId`, `kind`, `heldOn`, `coefficient`, `scheme`, `isAnonymous` — et rien d'autre. Ni classe, ni matière. **C'est ce point qui n'est pas corrigé, et c'est le lot 4.**
 
@@ -456,6 +456,11 @@ Trois points à ne pas défaire :
 **Les tests** : 14 dans `ledger-read-scope.test.ts` — qui écrit, qui lit, ce que la portée cache, et le fil. Le test d'invariant du lot 1 n'affirmait rien sur l'écriture des notes ; il l'affirme maintenant, dans le sens neuf.
 
 **Ce que ce lot ne fait pas.** Il ne touche ni à l'appel ni aux justificatifs : la présence se constate là où elle a lieu, elle reste au professeur (invariant 3). Et il ne dit nulle part au professeur **quelles** classes il tient : il l'apprend en ne voyant que les leurs.
+
+**Deux trous rebouchés le même jour, et le second vaut la leçon.**
+
+- `canAccessScolarite` valait « planifie **ou** reporte **ou** agrège ». C'était le même ensemble de personnes depuis le lot 1 — jusqu'à ce que le TUTOR perde `assessment:result:write`. Cette formule lui a alors retiré **toute la section**, y compris l'écran pour lequel la capacité de lecture venait d'être scindée. Une garde qui énumère des capacités d'écriture pour répondre à une question de lecture est fausse le jour où l'une des deux bouge ; elle demande désormais `assessment:read`, et rien d'autre.
+- Les filtres par classe lisaient la liste **des cohortes de l'organisation** (`GET /cohort`), ouverte à tout membre. Un professeur s'y serait vu proposer les classes qu'il ne tient pas, et le bulletin lui aurait répondu 404 sur son propre choix. `GET /assessment/classes` rend les classes **du registre**, dans la portée du lecteur : toutes pour la scolarité, les siennes pour lui. Un filtre qui propose ce qu'il ne peut pas montrer est pire qu'un filtre plus court.
 
 ## Lot 5 — L'emploi du temps
 

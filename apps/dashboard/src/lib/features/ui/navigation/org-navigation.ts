@@ -238,7 +238,7 @@ export const baseNavConfig: NavItemConfig[] = [
   },
   {
     group: 'scolarite',
-    titleKey: 'org_navigation.assessment_grading',
+    titleKey: 'org_navigation.assessments',
     path: '/scolarite',
     icon: GraduationCapIcon,
     requiresScolarite: true,

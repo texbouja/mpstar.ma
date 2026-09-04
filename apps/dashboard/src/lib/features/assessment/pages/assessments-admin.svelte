@@ -32,11 +32,15 @@
     cohorts: TargetableCohort[];
     orgSlug: string;
     canPlan: boolean;
-    canAggregate: boolean;
+    /** Whether the averages page is reachable — reading the ledger is enough, its portée is the API's business. */
+    canReadLedger: boolean;
+    /** Whether marks may be written here. A teacher reads them; the action says so rather than disappearing. */
+    canReport: boolean;
     canDelete: boolean;
   }
 
-  let { initialAssessments, subjects, cohorts, orgSlug, canPlan, canAggregate, canDelete }: Props = $props();
+  let { initialAssessments, subjects, cohorts, orgSlug, canPlan, canReadLedger, canReport, canDelete }: Props =
+    $props();
 
   /** Only cohorts bearing a niveau: a cohort without one is a grouping, not a class. */
   const classes = $derived(onlyClasses(cohorts));
@@ -224,7 +228,7 @@
       <Page.Subtitle>{$t('scolarite.subtitle')}</Page.Subtitle>
     </Page.HeaderContent>
     <Page.Action>
-      {#if canAggregate}
+      {#if canReadLedger}
         <Button variant="secondary" href="/org/{orgSlug}/scolarite/moyennes">
           {$t('scolarite.actions.view_averages')}
         </Button>
@@ -294,8 +298,10 @@
                     <Table.Cell class="text-right tabular-nums">{assessment.coefficient}</Table.Cell>
                     <Table.Cell class="text-right">
                       <div class="flex items-center justify-end gap-2">
+                        <!-- One door, two errands: the scolarité comes here to
+                             enter the marks, a teacher to read his classes. -->
                         <Button variant="secondary" size="sm" href="/org/{orgSlug}/scolarite/{assessment.id}">
-                          {$t('scolarite.actions.report')}
+                          {canReport ? $t('scolarite.actions.report') : $t('scolarite.actions.read_marks')}
                         </Button>
                         {#if canPlan}
                           <Button variant="secondary" size="sm" onclick={() => openEdit(assessment)}>

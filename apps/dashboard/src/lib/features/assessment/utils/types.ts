@@ -11,6 +11,15 @@ export type ListAssessmentsRequest = typeof classroomio.assessment.$get;
 export type ListAssessmentsSuccess = Extract<InferResponseType<ListAssessmentsRequest>, { success: true }>;
 export type AssessmentListItem = ListAssessmentsSuccess['data'][number];
 
+/**
+ * The classes the ledger may be drawn on — every class of the organization for
+ * the scolarité, his own for a teacher. Every class filter reads this rather
+ * than the org-wide cohort list.
+ */
+export type ListLedgerClassesRequest = typeof classroomio.assessment.classes.$get;
+export type ListLedgerClassesSuccess = Extract<InferResponseType<ListLedgerClassesRequest>, { success: true }>;
+export type LedgerClass = ListLedgerClassesSuccess['data'][number];
+
 export type CreateAssessmentRequest = typeof classroomio.assessment.$post;
 export type UpdateAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$put'];
 export type DeleteAssessmentRequest = (typeof classroomio.assessment)[':assessmentId']['$delete'];

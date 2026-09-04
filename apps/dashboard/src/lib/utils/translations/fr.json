@@ -3109,7 +3109,7 @@
     "content": "Contenu",
     "people": "Personnes",
     "scolarite": "Scolarité",
-    "assessment_grading": "Correction des devoirs",
+    "assessments": "Épreuves",
     "averages": "Moyennes",
     "academic_terms": "Trimestres",
     "subjects": "Matières",
@@ -5179,8 +5179,8 @@
     }
   },
   "scolarite": {
-    "heading": "Correction des devoirs",
-    "subtitle": "Le registre de notation : les épreuves passées sur copie et les notes qui y sont reportées.",
+    "heading": "Épreuves",
+    "subtitle": "Le registre de notation : les épreuves passées sur copie et les notes qui y sont portées. La scolarité les saisit ; un professeur lit ses classes.",
     "kind": {
       "ds": "Devoir surveillé",
       "colle": "Colle"
@@ -5193,7 +5193,8 @@
       "create": "Nouvelle épreuve",
       "edit": "Modifier",
       "delete": "Supprimer",
-      "report": "Reporter les notes",
+      "report": "Saisir les notes",
+      "read_marks": "Voir les notes",
       "view_averages": "Voir les moyennes",
       "back_to_list": "Retour aux épreuves",
       "save": "Enregistrer",

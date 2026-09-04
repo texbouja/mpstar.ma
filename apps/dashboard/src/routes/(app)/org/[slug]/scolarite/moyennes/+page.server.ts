@@ -2,14 +2,12 @@ import type {
   BulletinSuccess,
   ListAcademicTermsSuccess,
   ListGridsSuccess,
+  ListLedgerClassesSuccess,
   ListSubjectsSuccess
 } from '$features/assessment/utils/types';
-import { classroomio, getApiHeaders, type InferResponseType } from '$lib/utils/services/api';
+import { classroomio, getApiHeaders } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
 import { redirect } from '@sveltejs/kit';
-
-type ListCohortsRequest = typeof classroomio.cohort.$get;
-type ListCohortsSuccess = Extract<InferResponseType<ListCohortsRequest>, { success: true }>;
 
 const EMPTY_BULLETIN = {
   students: [],
@@ -59,7 +57,9 @@ export const load = async ({ parent, cookies, params }) => {
     safeServerApi<BulletinSuccess>(() =>
       classroomio.assessment.bulletin.$get({ query: openingTermId ? { termId: openingTermId } : {} }, headers)
     ),
-    safeServerApi<ListCohortsSuccess>(() => classroomio.cohort.$get({ query: { organizationId: orgId } }, headers)),
+    // The ledger's classes, not the organization's cohorts: a filter must not
+    // offer a class the bulletin would answer 404 on.
+    safeServerApi<ListLedgerClassesSuccess>(() => classroomio.assessment.classes.$get(undefined, headers)),
     safeServerApi<ListGridsSuccess>(() => classroomio.assessment.grids.$get(undefined, headers)),
     safeServerApi<ListSubjectsSuccess>(() => classroomio.assessment.subjects.$get(undefined, headers))
   ]);

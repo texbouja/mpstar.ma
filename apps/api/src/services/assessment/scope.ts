@@ -1,6 +1,6 @@
 import { CAPABILITY, hasCapability } from '@cio/utils/constants';
 
-import { listCohortIdsForTeacher } from '@cio/db/queries/cohort';
+import { type ClassRow, listClassesByOrg, listCohortIdsForTeacher } from '@cio/db/queries/cohort';
 
 /**
  * How much of the grading ledger one reader sees.
@@ -49,4 +49,22 @@ export function isAssessmentVisible(cohortIds: string[], visibleCohortIds: Set<s
   if (visibleCohortIds === null) return true;
 
   return cohortIds.some((cohortId) => visibleCohortIds.has(cohortId));
+}
+
+/**
+ * The classes this reader may draw the ledger on.
+ *
+ * Every screen that filters by class reads it here rather than the org-wide
+ * cohort list: a teacher offered a class he does not hold would pick it, and be
+ * answered 404 by the bulletin — a filter that proposes what it cannot show is
+ * worse than a shorter filter. The scolarité gets every class of the
+ * organization, which is what `listClassesByOrg` already returns.
+ */
+export async function listReadableClassesService(organizationId: string, viewer: LedgerViewer): Promise<ClassRow[]> {
+  const classes = await listClassesByOrg(organizationId);
+  const visibleCohortIds = await visibleCohortIdsForViewer(viewer, organizationId);
+
+  if (visibleCohortIds === null) return classes;
+
+  return classes.filter((klass) => visibleCohortIds.has(klass.id));
 }

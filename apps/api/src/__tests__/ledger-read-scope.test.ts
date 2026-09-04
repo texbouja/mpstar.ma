@@ -13,13 +13,14 @@ import {
   listResultsByAssessmentWithStudent,
   listSubjects
 } from '@cio/db/queries/assessment';
-import { listCohortIdsForTeacher } from '@cio/db/queries/cohort';
+import { listClassesByOrg, listCohortIdsForTeacher } from '@cio/db/queries/cohort';
 import {
   deleteAssessmentMessageService,
   getAssessmentLedgerService,
   getBulletinService,
   listAssessmentResultsService,
   listAssessmentsService,
+  listReadableClassesService,
   postAssessmentMessageService
 } from '@api/services/assessment';
 import type { TAssessment } from '@cio/db/types';
@@ -55,6 +56,7 @@ vi.mock('@cio/db/queries/assessment', () => ({
 
 vi.mock('@cio/db/queries/cohort', () => ({
   listCohortIdsForTeacher: vi.fn(),
+  listClassesByOrg: vi.fn(),
   getCohortsByOrg: vi.fn(),
   getCohortMembers: vi.fn()
 }));
@@ -66,6 +68,7 @@ const mockedListOrgResults = vi.mocked(listOrgResultsWithStudent);
 const mockedListResultsByAssessment = vi.mocked(listResultsByAssessmentWithStudent);
 const mockedGetAssessmentInOrg = vi.mocked(getAssessmentInOrg);
 const mockedListCohortIdsForTeacher = vi.mocked(listCohortIdsForTeacher);
+const mockedListClassesByOrg = vi.mocked(listClassesByOrg);
 const mockedListAssessmentMessages = vi.mocked(listAssessmentMessages);
 const mockedCreateAssessmentMessage = vi.mocked(createAssessmentMessage);
 const mockedGetAssessmentMessage = vi.mocked(getAssessmentMessage);
@@ -272,5 +275,28 @@ describe('the thread carried by a paper', () => {
     });
 
     expect(mockedDeleteAssessmentMessage).not.toHaveBeenCalled();
+  });
+});
+
+// Every class filter of the section reads this list. Offering a class the
+// bulletin would refuse is worse than offering fewer.
+describe('the classes a filter may offer', () => {
+  beforeEach(() => {
+    mockedListClassesByOrg.mockResolvedValue([
+      { id: HIS_CLASS, name: 'MPSI 1', niveau: 'MPSI', studentCount: 42 },
+      { id: OTHER_CLASS, name: 'PCSI 1', niveau: 'PCSI', studentCount: 38 }
+    ]);
+  });
+
+  it('offers a teacher his classes only', async () => {
+    const classes = await listReadableClassesService(ORG, TEACHER);
+
+    expect(classes.map((klass) => klass.id)).toEqual([HIS_CLASS]);
+  });
+
+  it('offers the scolarité every class of the organization', async () => {
+    const classes = await listReadableClassesService(ORG, SCOLARITE);
+
+    expect(classes.map((klass) => klass.id)).toEqual([HIS_CLASS, OTHER_CLASS]);
   });
 });

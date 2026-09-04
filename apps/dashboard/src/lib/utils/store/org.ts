@@ -100,6 +100,14 @@ export const canWriteCourseContent = derived(currentOrg, ($currentOrg) =>
 export const canPlanAssessments = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_PLAN)
 );
+/**
+ * Reading the grading ledger — ADMIN, STAFF and TUTOR alike. What differs is the
+ * portée, applied by the API: a teacher is answered with his classes and nothing
+ * else, so no screen has to know that rule.
+ */
+export const canReadLedger = derived(currentOrg, ($currentOrg) =>
+  hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_READ)
+);
 export const canReportMarks = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.ASSESSMENT_RESULT_WRITE)
 );
@@ -136,11 +144,17 @@ export const canManageClasses = derived(currentOrg, ($currentOrg) =>
 export const canAssignClassTeachers = derived(currentOrg, ($currentOrg) =>
   hasCapability($currentOrg.roleId, CAPABILITY.CLASS_TEACHER_ASSIGN)
 );
-/** Whether the "Scolarité" section is reachable at all — any of the three ledger capabilities. */
-export const canAccessScolarite = derived(
-  [canPlanAssessments, canReportMarks, canAggregateAssessments],
-  ([$plan, $report, $aggregate]) => $plan || $report || $aggregate
-);
+/**
+ * Whether the "Scolarité" section is reachable at all — reading the ledger is
+ * enough.
+ *
+ * It used to be « plan or report or aggregate », which was the same set of
+ * people until the write moved to the scolarité on 4 September 2026. The day a
+ * TUTOR stopped holding `assessment:result:write`, that formula quietly took
+ * the whole section away from him — the very person the read capability was
+ * split for. Read is the right question, and the only one.
+ */
+export const canAccessScolarite = canReadLedger;
 
 const getActivePlan = (org: AccountOrg) => {
   return org.plans.find((p) => p.isActive);

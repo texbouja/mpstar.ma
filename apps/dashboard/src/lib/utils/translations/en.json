@@ -1402,7 +1402,7 @@
     "content": "Content",
     "people": "People",
     "scolarite": "Academics",
-    "assessment_grading": "Assignment grading",
+    "assessments": "Assessments",
     "averages": "Averages",
     "academic_terms": "Terms",
     "subjects": "Subjects",
@@ -5179,8 +5179,8 @@
     }
   },
   "scolarite": {
-    "heading": "Assignment grading",
-    "subtitle": "The grading ledger: assessments sat on paper and the marks reported for them.",
+    "heading": "Assessments",
+    "subtitle": "The grading ledger: the papers sat on copy, and the marks reported on them. The school office enters them; a teacher reads his own classes.",
     "kind": {
       "ds": "Written exam",
       "colle": "Oral (colle)"
@@ -5193,7 +5193,8 @@
       "create": "New assessment",
       "edit": "Edit",
       "delete": "Delete",
-      "report": "Report marks",
+      "report": "Enter marks",
+      "read_marks": "View marks",
       "view_averages": "View averages",
       "back_to_list": "Back to assessments",
       "save": "Save",

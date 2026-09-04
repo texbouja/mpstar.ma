@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AssessmentsAdminPage } from '$features/assessment/pages';
-  import { canPlanAssessments, canAggregateAssessments, canDeleteAssessments } from '$lib/utils/store/org';
+  import { canPlanAssessments, canDeleteAssessments, canReadLedger, canReportMarks } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
 
   let { data } = $props();
@@ -19,7 +19,8 @@
     cohorts={data.cohorts}
     orgSlug={data.orgSlug}
     canPlan={$canPlanAssessments}
-    canAggregate={$canAggregateAssessments}
+    canReadLedger={$canReadLedger}
+    canReport={$canReportMarks}
     canDelete={$canDeleteAssessments}
   />
 {/key}
