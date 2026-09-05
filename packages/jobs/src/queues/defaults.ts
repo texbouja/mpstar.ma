@@ -64,6 +64,18 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     backoff: { type: 'exponential', delay: 60_000 },
     removeOnComplete: { age: 86_400, count: 100 },
     removeOnFail: { age: 7 * 86_400 }
+  },
+  /**
+   * Five attempts, spaced out: the mail server may be restarting, and the thing
+   * being carried — a password that just changed — must not be lost because it
+   * was pushed a second too early. A failure kept a fortnight, because a
+   * mailbox that never opened is discovered days later, by its owner.
+   */
+  [QUEUE_NAMES.mailDirectory]: {
+    attempts: 5,
+    backoff: { type: 'exponential', delay: 20_000 },
+    removeOnComplete: { age: 7 * 86_400, count: 500 },
+    removeOnFail: { age: 14 * 86_400 }
   }
 };
 

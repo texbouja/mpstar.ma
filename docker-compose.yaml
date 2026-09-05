@@ -303,6 +303,13 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SENDER: ${SMTP_SENDER:-}
+      # Provisioning mailboxes on the mail server. Only the worker carries these
+      # credentials: the API merely enqueues, so the service principal's secret
+      # lives in one process rather than two.
+      STALWART_API_URL: ${STALWART_API_URL:-}
+      STALWART_API_USER: ${STALWART_API_USER:-}
+      STALWART_API_SECRET: ${STALWART_API_SECRET:-}
+      STALWART_MAIL_DOMAIN: ${STALWART_MAIL_DOMAIN:-}
       # Transcription + OpenAI-backed agent runs.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

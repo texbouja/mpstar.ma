@@ -33,6 +33,19 @@ const envSchema = z.object({
   REDIS_URL: z.string().optional(),
   PUBLIC_EMBED_BASE_URL: z.string().optional(),
   PUBLIC_SERVER_URL: z.string().optional(),
+  /**
+   * The mail server's management API — how the platform provisions a mailbox.
+   *
+   * Optional: an installation without a mail server of its own simply never
+   * provisions, and the alignment job says so instead of failing. The account
+   * behind these credentials is a **service principal** (`provisioning@`), not
+   * the recovery administrator and not a person's account.
+   */
+  STALWART_API_URL: z.string().optional(),
+  STALWART_API_USER: z.string().optional(),
+  STALWART_API_SECRET: z.string().optional(),
+  /** The domain mailboxes are opened under, e.g. `mpstar.ma`. */
+  STALWART_MAIL_DOMAIN: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_PORT: z.string().optional(),

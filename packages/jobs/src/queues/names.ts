@@ -11,7 +11,8 @@ export const QUEUE_NAMES = {
   courseImports: 'course-imports',
   agentCourseGeneration: 'agent-course-generation',
   onboardingBootstrap: 'onboarding-bootstrap',
-  maintenance: 'maintenance'
+  maintenance: 'maintenance',
+  mailDirectory: 'mail-directory'
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
@@ -43,6 +44,12 @@ export const JOB_NAMES = {
   },
   agentCourseGeneration: {
     run: 'run'
+  },
+  mailDirectory: {
+    /** Bring one person's mailbox in line with the application. */
+    align: 'align',
+    /** Sweep every identity, repairing what drifted — the safety net. */
+    reconcile: 'reconcile'
   },
   maintenance: {
     retentionCompact: 'retention-compact',

@@ -1,0 +1,70 @@
+import { db } from '@db/drizzle';
+import { sql } from 'drizzle-orm';
+
+/**
+ * The identities the mail server should know about.
+ *
+ * Read from the `mail_directory` view — the very surface the mail server itself
+ * would read if it took its directory from here (migrations 0027 and 0028).
+ * Restating its rules in TypeScript would give « who has a mailbox » two
+ * definitions, and they would drift; drift is the thing this whole bridge
+ * exists to prevent.
+ */
+
+/** One person as the bridge needs them. */
+export interface MailIdentity {
+  userId: string;
+  /** The full address, which is also the login on both sides. */
+  email: string;
+  displayName: string;
+  /** The bcrypt hash exactly as better-auth wrote it. Never a clear password. */
+  passwordHash: string;
+  /** False once banned in the application — the mailbox is then closed, not deleted. */
+  isActive: boolean;
+}
+
+interface MailDirectoryRow {
+  user_id: string;
+  name: string;
+  description: string;
+  secret: string;
+  active: boolean;
+}
+
+function toIdentity(row: MailDirectoryRow): MailIdentity {
+  return {
+    userId: row.user_id,
+    email: row.name,
+    displayName: row.description,
+    passwordHash: row.secret,
+    isActive: row.active
+  };
+}
+
+export async function readMailIdentity(userId: string): Promise<MailIdentity | null> {
+  try {
+    const result = await db.execute<MailDirectoryRow>(
+      sql`SELECT user_id, name, description, secret, active FROM mail_directory WHERE user_id = ${userId} LIMIT 1`
+    );
+    const row = result.rows?.[0];
+
+    return row ? toIdentity(row) : null;
+  } catch (error) {
+    console.error('readMailIdentity error:', error);
+    throw new Error('Failed to read the mail identity');
+  }
+}
+
+/** Every identity the mail server should know about — what the reconciliation sweep walks. */
+export async function listMailIdentities(): Promise<MailIdentity[]> {
+  try {
+    const result = await db.execute<MailDirectoryRow>(
+      sql`SELECT user_id, name, description, secret, active FROM mail_directory ORDER BY name`
+    );
+
+    return (result.rows ?? []).map(toIdentity);
+  } catch (error) {
+    console.error('listMailIdentities error:', error);
+    throw new Error('Failed to list the mail identities');
+  }
+}
