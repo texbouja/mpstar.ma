@@ -209,6 +209,20 @@ apparaît **sans construction ni commit**. Vérifier aussi qu'une session s'ouvr
 - Une chaîne de traduction modifiée est apparue dans la page **sans
   construction ni commit**, puis a été remise.
 
+### Une cohabitation à connaître
+
+**Ne pas lancer `pnpm build` pendant que le serveur de dev tourne.** Les
+paquets se construisent avec `rimraf dist` : le temps de la reconstruction, le
+`dist/` de `@cio/utils` est vide, et le serveur de dev qui le lit à cet instant
+échoue en `Cannot find module '@cio/utils/plans'` — un 500 sur toutes les pages,
+qui survit à la fin de la construction parce que Vite garde l'échec en cache.
+
+Le remède est un redémarrage (`mp-run kill dev && mp-run dev`), et l'habitude à
+prendre est de construire **avant** de relancer le serveur, jamais pendant. La
+vérification d'avant-commit et la boucle courte ne partagent pas le même
+`dist/` par hasard : c'est ce partage qui rend le développement instantané, et
+c'est lui qui impose cette précaution.
+
 ### Point d'arrêt 1
 
 À vous : ouvrir `dev.mpstar.ma`, vous connecter, éditer un écran, constater le
