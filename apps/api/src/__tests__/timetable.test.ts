@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAPABILITY, ROLE, hasCapability } from '@cio/utils/constants';
 import { ZCreateSeance, ZCreateSeanceRule } from '@cio/utils/validation/timetable';
 import {
+  createSeance,
   createSeanceRule,
   createSeances,
   deleteRuleSeancesFrom,
@@ -18,6 +19,7 @@ import { getCohortById, listCohortIdsForMember, listCohortIdsForTeacher } from '
 import { getSubjectById } from '@cio/db/queries/assessment';
 import {
   createSeanceRuleService,
+  createSeanceService,
   deleteSeanceService,
   listTimetableService,
   updateSeanceRuleService,
@@ -59,6 +61,7 @@ vi.mock('@cio/db/queries/assessment', () => ({
 
 const mockedListSeances = vi.mocked(listSeancesInWindow);
 const mockedCreateSeances = vi.mocked(createSeances);
+const mockedCreateSeance = vi.mocked(createSeance);
 const mockedCreateRule = vi.mocked(createSeanceRule);
 const mockedGetRule = vi.mocked(getSeanceRuleInOrg);
 const mockedUpdateRule = vi.mocked(updateSeanceRule);
@@ -244,6 +247,74 @@ describe('a rule writes its séances, in wall-clock hours', () => {
     const result = await createSeanceRuleService(ORG, STAFF_ID, data);
 
     expect(result.created).toBe(3);
+  });
+});
+
+describe('the replica that is not a timetable', () => {
+  it('refuses an identical séance — same class, matière, hours, professeur and salle', async () => {
+    mockedListSeances.mockResolvedValue([
+      {
+        id: 'existing',
+        cohortId: CLASS_ID,
+        cohortName: 'MPSI 1',
+        subjectId: SUBJECT_ID,
+        subjectName: 'Mathématiques',
+        subjectShortName: 'Maths',
+        teacherProfileId: null,
+        teacherName: null,
+        room: 'B12',
+        startsLocal: '2026-09-07T08:00:00',
+        endsLocal: '2026-09-07T10:00:00',
+        timezone: 'Africa/Casablanca',
+        ruleId: null,
+        isDetached: false
+      }
+    ]);
+
+    const data = ZCreateSeance.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      room: 'B12',
+      startsLocal: '2026-09-07T08:00',
+      endsLocal: '2026-09-07T10:00'
+    });
+
+    await expect(createSeanceService(ORG, STAFF_ID, data)).rejects.toMatchObject({
+      code: 'SEANCE_DUPLICATE',
+      statusCode: 409
+    });
+  });
+
+  it('lets the same class sit twice at the same hour in two rooms — a TP in two groups', async () => {
+    mockedListSeances.mockResolvedValue([
+      {
+        id: 'group-a',
+        cohortId: CLASS_ID,
+        cohortName: 'MPSI 1',
+        subjectId: SUBJECT_ID,
+        subjectName: 'Physique',
+        subjectShortName: 'Phys',
+        teacherProfileId: TUTOR_ID,
+        teacherName: 'Prof A',
+        room: 'Labo 1',
+        startsLocal: '2026-09-07T08:00:00',
+        endsLocal: '2026-09-07T10:00:00',
+        timezone: 'Africa/Casablanca',
+        ruleId: null,
+        isDetached: false
+      }
+    ]);
+    mockedCreateSeance.mockResolvedValue(buildSeance());
+
+    const data = ZCreateSeance.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      room: 'Labo 2',
+      startsLocal: '2026-09-07T08:00',
+      endsLocal: '2026-09-07T10:00'
+    });
+
+    await expect(createSeanceService(ORG, STAFF_ID, data)).resolves.toBeDefined();
   });
 });
 

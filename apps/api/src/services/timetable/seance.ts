@@ -113,6 +113,37 @@ async function requireRuleInOrg(ruleId: string, organizationId: string): Promise
   return rule;
 }
 
+/** The day after a wall-clock day — the exclusive bound of a one-day window. */
+function nextDay(day: string): string {
+  return shiftDays(day, 1);
+}
+
+/**
+ * Whether an existing séance is the exact replica of what is being written:
+ * same class, same subject, same hours, same teacher, same room.
+ *
+ * Everything must match. A TP split in two groups is the same class at the same
+ * hour with two teachers and two rooms, and it must stay writable.
+ */
+function isReplica(
+  seance: SeanceRow,
+  candidate: {
+    subjectId: string;
+    teacherProfileId: string | null;
+    room: string | null;
+    startsLocal: string;
+    endsLocal: string;
+  }
+): boolean {
+  return (
+    seance.subjectId === candidate.subjectId &&
+    seance.startsLocal.slice(0, 16) === candidate.startsLocal.slice(0, 16) &&
+    seance.endsLocal.slice(0, 16) === candidate.endsLocal.slice(0, 16) &&
+    (seance.teacherProfileId ?? null) === (candidate.teacherProfileId ?? null) &&
+    (seance.room ?? null) === (candidate.room ?? null)
+  );
+}
+
 /** Today, as a wall-clock day. The only place the service asks what day it is. */
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -194,6 +225,21 @@ export async function createSeanceService(
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
   await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+
+  // An exact replica is refused rather than written: two identical lines on the
+  // same hour are never a timetable, they are a double click. Two séances of the
+  // same class at the same hour with **different** teachers or rooms stay legal
+  // — that is a TP split in two groups, not a duplicate.
+  const sameDay = await listSeancesInWindow({
+    organizationId,
+    from: data.startsLocal.slice(0, 10),
+    to: nextDay(data.startsLocal.slice(0, 10)),
+    cohortIds: [data.cohortId]
+  });
+
+  if (sameDay.some((seance) => isReplica(seance, data))) {
+    throw new AppError('An identical séance already exists', ErrorCodes.SEANCE_DUPLICATE, 409);
+  }
 
   const created = await createSeance({
     organizationId,
@@ -311,6 +357,29 @@ export async function listSeanceRulesService(organizationId: string, cohortId?: 
 async function materialise(rule: TSeanceRule, fromDay: string, profileId: string): Promise<number> {
   const horizon = shiftDays(fromDay, HORIZON_DAYS);
   const occupied = new Set(await listRuleOccupiedDays(rule.id, fromDay));
+
+  // Days already carrying the very same séance — posed by hand, or by another
+  // rule that says the same thing. Writing a second identical line would give
+  // the class two copies of one hour.
+  const existing = await listSeancesInWindow({
+    organizationId: rule.organizationId,
+    from: fromDay,
+    to: horizon,
+    cohortIds: [rule.cohortId]
+  });
+
+  for (const seance of existing) {
+    const day = seance.startsLocal.slice(0, 10);
+    const replica = isReplica(seance, {
+      subjectId: rule.subjectId,
+      teacherProfileId: rule.teacherProfileId,
+      room: rule.room,
+      startsLocal: `${day}T${rule.startsAtLocal}`,
+      endsLocal: `${day}T${rule.endsAtLocal}`
+    });
+
+    if (replica) occupied.add(day);
+  }
 
   const occurrences = expandRule(
     {

@@ -11,10 +11,9 @@
   import { untrack } from 'svelte';
 
   import { timetableApi } from '$features/timetable/api';
-  import type { SeanceItem, SeanceRuleDraft, SeanceRuleItem } from '$features/timetable/utils/types';
+  import type { SeanceItem, SeanceRuleItem } from '$features/timetable/utils/types';
   import {
     WEEK_DAYS,
-    addDays,
     draftToRrule,
     mondayOf,
     rruleByDay,
@@ -26,6 +25,7 @@
     windowAround
   } from '$features/timetable/utils/timetable-utils';
   import type { SubjectItem } from '$features/assessment/utils/types';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
 
   interface Props {
@@ -377,6 +377,56 @@
     }
   }
 
+  /**
+   * Dragging or resizing a block writes it straight away — that is the point of
+   * a calendar rather than a form.
+   *
+   * **The drop is reverted when the write fails.** Leaving the block where the
+   * hand dropped it would show a timetable that does not exist, and the next
+   * refresh would silently move it back; and an exception escaping here breaks
+   * the calendar's own handlers, after which nothing opens at all — which is
+   * exactly what happened.
+   */
+  async function moveSeance(seanceId: string, start: Date, end: Date, revert: () => void) {
+    const seance = seances.find((row) => row.id === seanceId);
+
+    if (!seance) {
+      revert();
+      return;
+    }
+
+    try {
+      const saved = await timetableApi.update(seanceId, {
+        cohortId: seance.cohortId,
+        subjectId: seance.subjectId,
+        teacherProfileId: seance.teacherProfileId,
+        room: seance.room,
+        startsLocal: toLocalDateTime(start),
+        endsLocal: toLocalDateTime(end)
+      });
+
+      if (!saved) {
+        revert();
+        return;
+      }
+
+      await reload();
+    } catch {
+      revert();
+      snackbar.error('snackbar.timetable.save_failed');
+    }
+  }
+
+  /** Removes a slot. Its past séances stay; the ones to come go with it. */
+  async function removeRule(rule: SeanceRuleItem) {
+    const removed = await timetableApi.removeRule(rule.id);
+
+    if (removed) {
+      await timetableApi.listRules(cohortId || undefined);
+      await reload();
+    }
+  }
+
   // ── Cancelling: this one, or the series ───────────────────────────
   let toCancel = $state<SeanceItem | null>(null);
 
@@ -454,8 +504,9 @@
                   datesSet: handleDatesSet,
                   eventClick: (info) => openExisting(String(info.event.id)),
                   select: (info) => openSeance(toLocalDate(info.start), timeOf(info.start), timeOf(info.end)),
-                  eventDrop: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end),
-                  eventResize: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end)
+                  eventDrop: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert),
+                  eventResize: (info) =>
+                    moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert)
                 }}
               />
             </div>
