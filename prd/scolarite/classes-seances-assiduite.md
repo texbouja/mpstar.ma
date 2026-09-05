@@ -2,7 +2,8 @@
 
 ## Status
 
-- Plan d'exécution. **Lot 4 livré le 4 septembre 2026**, et pas encore éprouvé dans l'application : le point d'arrêt 4 reste entier. Lots 5 à 7 non commencés.
+- Plan d'exécution. **Lot 4 livré le 4 septembre 2026**, et pas encore éprouvé dans l'application : le point d'arrêt 4 reste entier.
+- **Lot 5bis livré le 5 septembre 2026**, non déployé. 5bis.1 (une grille par classe) l'avait été avec le lot 5 ; 5bis.2 (les groupes) et 5bis.3 (la co-animation) le sont maintenant. Lots 6 à 8 non commencés.
 - Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés. **Son § « Le cadrage » se lit d'abord** : il donne le motif de tout ce qui suit, et notamment de la prééminence de la scolarité sur le numérique.
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
   - **l'ancre de l'assiduité est la séance**, pas la leçon — ce que le README laissait explicitement en suspens (« Emploi du temps et absence matérielle — bloqué sur la décision de l'ancre ») ;
@@ -543,7 +544,7 @@ Puis le fuseau, qui est le vrai test : poser une règle traversant le **20 septe
 Puis la lecture en professeur : la même semaine, en lecture seule, ses classes et ses heures.
 
 
-## Lot 5bis — Les groupes, la co-animation, et une grille par classe
+## Lot 5bis — Les groupes, la co-animation, et une grille par classe — **livré le 5 septembre 2026**
 
 Trois besoins remontés le 5 septembre 2026, en éprouvant le lot 5 sur un emploi du temps réel. Les deux premiers commandent l'appel du lot 6 ; le troisième ne touche à aucune table.
 
@@ -579,6 +580,16 @@ Le TIPE se tient à deux professeurs — mathématiques et physique, par exemple
 **Tables de liaison `seance_teacher` et `seance_rule_teacher`**, remplaçant `teacher_profile_id` sur les deux tables. Une colonne unique doublée d'une seconde (`co_teacher_profile_id`) tiendrait un temps, puis mentirait au premier trio ; et garder les deux sources — la colonne *et* la liaison — donnerait deux réponses à « qui enseigne cette heure ». La migration reporte la colonne existante dans la liaison, puis la retire.
 
 L'écran garde un cas simple lisible : un professeur par défaut, un bouton pour en ajouter un second.
+
+### Ce que la livraison a ajouté au plan
+
+Trois décisions prises en écrivant, qui n'étaient pas dans le plan et qui le méritent :
+
+- **`seance_rule.group_id` autant que `seance.group_id`.** Le plan ne nommait que la séance ; sans la colonne sur la règle, régénérer une récurrence de TP rendrait des séances de classe entière.
+- **La garde de réplique tient compte du groupe.** Deux TP au même moment, même matière et même salle mais groupes différents ne sont pas un double clic — c'est la forme normale d'un TP dédoublé. Sans cette ligne, la seconde moitié de la classe était refusée par la garde posée au lot 5.
+- **« Au plus un groupe par nature » se tient à l'écriture**, pas dans un index. Inscrire un élève dans un groupe de TP le retire des autres groupes de TP de la même classe, dans la même transaction : la règle devient impossible à enfreindre au lieu d'être refusée après coup, et l'écran n'a pas à demander de défaire d'abord. Un index unique aurait exigé de recopier la classe et la nature dans `class_group_member`, c'est-à-dire deux colonnes à tenir en accord pour n'ajouter aucune information.
+
+Et un piège de migration, évité de justesse : **le report des lignes existantes vient avant la suppression des colonnes**. `drizzle-kit` produit le `DROP COLUMN` seul ; une migration qui laisse tomber `teacher_profile_id` d'abord efface qui enseignait, sans rien dire et sans retour possible.
 
 ### Point d'arrêt 5bis
 
