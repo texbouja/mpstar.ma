@@ -42,21 +42,45 @@
 
   let { initialSeances, classes, subjects, teachingTeam, canWrite, viewerProfileId }: Props = $props();
 
-  const ALL_CLASSES = '';
   const NO_TEACHER = '';
+  /** Which grids are open. A display preference, never domain data — § 5bis.1. */
+  const SHOWN_CLASSES_KEY = 'mpstar:timetable:classes';
 
-  let cohortId = $state(ALL_CLASSES);
+  let shownClassIds = $state<string[]>([]);
   let onlyMine = $state(false);
   /** The Monday the calendar is showing, as wall-clock text. */
   let weekOf = $state(mondayOf(new Date()));
 
   const seances = $derived(timetableApi.seances);
-  const classLabel = $derived(classes.find((klass) => klass.id === cohortId)?.name ?? '');
   const subjectById = $derived(new Map(subjects.map((subject) => [subject.id, subject])));
+  /** One grid per class, in the order the classes are listed. */
+  const shownClasses = $derived(classes.filter((klass) => shownClassIds.includes(klass.id)));
 
   untrack(() => {
     timetableApi.seances = initialSeances;
+
+    // The preference is read once, and a missing or unreadable one simply opens
+    // the first class: nothing is lost if the browser forgot it.
+    try {
+      const stored = localStorage.getItem(SHOWN_CLASSES_KEY);
+      const parsed = stored ? (JSON.parse(stored) as string[]) : [];
+      const known = parsed.filter((id) => classes.some((klass) => klass.id === id));
+
+      shownClassIds = known.length > 0 ? known : classes.slice(0, 1).map((klass) => klass.id);
+    } catch {
+      shownClassIds = classes.slice(0, 1).map((klass) => klass.id);
+    }
   });
+
+  function toggleClass(classId: string, checked: boolean) {
+    shownClassIds = checked ? [...shownClassIds, classId] : shownClassIds.filter((id) => id !== classId);
+
+    try {
+      localStorage.setItem(SHOWN_CLASSES_KEY, JSON.stringify(shownClassIds));
+    } catch {
+      // A browser that refuses to remember is not a reason to refuse the click.
+    }
+  }
 
   /**
    * The calendar's own runtime is loaded in the browser only.
@@ -80,28 +104,30 @@
   const events = $derived(
     seances.map((seance) => ({
       id: seance.id,
+      cohortId: seance.cohortId,
       start: seance.startsLocal,
       end: seance.endsLocal,
-      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName} · ${seance.cohortName}${seance.room ? ` · ${seance.room}` : ''}${seance.teacherName ? `\n${seance.teacherName}` : ''}`,
+      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.room ? ` · ${seance.room}` : ''}${seance.teacherName ? `\n${seance.teacherName}` : ''}`,
       editable: canWrite,
       backgroundColor: seance.isDetached ? '#7c3aed' : undefined
     }))
   );
 
+  /**
+   * One request for the whole window, whatever the number of grids: each grid
+   * filters what it draws. Asking per class would multiply round trips for a
+   * payload the viewer is already entitled to in full.
+   */
   async function reload() {
-    const window_ = windowAround(weekOf);
-
     await timetableApi.list({
-      ...window_,
-      ...(cohortId ? { cohortId } : {}),
+      ...windowAround(weekOf),
       ...(onlyMine ? { teacherProfileId: viewerProfileId } : {})
     });
   }
 
-  async function handleClassChange(value: string) {
-    cohortId = value;
-    await reload();
-    if (canWrite) await timetableApi.listRules(cohortId || undefined);
+  /** The séances of one grid. */
+  function eventsOf(classId: string) {
+    return events.filter((event) => event.cohortId === classId);
   }
 
   async function handleOnlyMineChange(checked: boolean) {
@@ -180,13 +206,14 @@
     return WEEK_DAYS[(new Date(year, month - 1, day).getDay() + 6) % 7] ?? 'MO';
   }
 
-  function openSeance(date: string, startsAtLocal: string, endsAtLocal: string) {
+  function openSeance(classId: string, date: string, startsAtLocal: string, endsAtLocal: string) {
     if (!canWrite) return;
 
     timetableApi.reset();
     editing = null;
     editingRule = null;
-    draft.cohortId = cohortId || (classes[0]?.id ?? '');
+    // The grid drawn on says the class; the form does not ask it a second time.
+    draft.cohortId = classId;
     draft.subjectId = subjects[0]?.id ?? '';
     draft.teacherProfileId = NO_TEACHER;
     draft.room = '';
@@ -325,7 +352,7 @@
 
     if (saved) {
       handleSeanceOpenChange(false);
-      await timetableApi.listRules(cohortId || undefined);
+      await timetableApi.listRules();
       await reload();
     }
   }
@@ -339,7 +366,7 @@
 
       if (saved) {
         handleSeanceOpenChange(false);
-        await timetableApi.listRules(cohortId || undefined);
+        await timetableApi.listRules();
         await reload();
       }
 
@@ -357,7 +384,7 @@
       }
 
       handleSeanceOpenChange(false);
-      await timetableApi.listRules(cohortId || undefined);
+      await timetableApi.listRules();
       await reload();
 
       return;
@@ -422,7 +449,7 @@
     const removed = await timetableApi.removeRule(rule.id);
 
     if (removed) {
-      await timetableApi.listRules(cohortId || undefined);
+      await timetableApi.listRules();
       await reload();
     }
   }
@@ -462,18 +489,24 @@
   <Page.Body>
     {#snippet child()}
       <div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <Select.Root type="single" value={cohortId} onValueChange={handleClassChange}>
-            <Select.Trigger class="w-56">{classLabel || $t('timetable.all_classes')}</Select.Trigger>
-            <Select.Content>
-              <Select.Item value={ALL_CLASSES}>{$t('timetable.all_classes')}</Select.Item>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <!-- One grid per class, and which ones are open is a display
+               preference kept in this browser — never in the database. -->
+          <div class="space-y-1">
+            <p class="text-sm font-medium">{$t('timetable.shown_classes')}</p>
+            <div class="flex flex-wrap gap-3">
               {#each classes as klass (klass.id)}
-                <Select.Item value={klass.id}>{klass.name}</Select.Item>
+                <label class="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={shownClassIds.includes(klass.id)}
+                    onCheckedChange={(checked) => toggleClass(klass.id, checked === true)}
+                  />
+                  {klass.name}
+                </label>
               {/each}
-            </Select.Content>
-          </Select.Root>
+            </div>
+          </div>
 
-          <!-- The teacher's view is the same calendar, filtered on him. -->
           <label class="flex items-center gap-2 text-sm">
             <Checkbox checked={onlyMine} onCheckedChange={(checked) => handleOnlyMineChange(checked === true)} />
             {$t('timetable.only_mine')}
@@ -484,31 +517,44 @@
           <p class="ui:text-muted-foreground text-sm">{$t('timetable.no_class')}</p>
         {/if}
 
+        {#if browser && shownClasses.length === 0}
+          <p class="ui:text-muted-foreground text-sm">{$t('timetable.no_grid')}</p>
+        {/if}
+
         {#if browser}
           {#await loadCalendar() then EventCalendar}
-            <div class="rounded-md border p-2">
-              <EventCalendar.Calendar
-                plugins={[EventCalendar.TimeGrid, EventCalendar.Interaction]}
-                options={{
-                  view: 'timeGridWeek',
-                  firstDay: 1,
-                  hiddenDays: [0],
-                  locale: 'fr',
-                  slotMinTime: '08:00:00',
-                  slotMaxTime: '20:00:00',
-                  allDaySlot: false,
-                  height: '70vh',
-                  events,
-                  editable: canWrite,
-                  selectable: canWrite,
-                  datesSet: handleDatesSet,
-                  eventClick: (info) => openExisting(String(info.event.id)),
-                  select: (info) => openSeance(toLocalDate(info.start), timeOf(info.start), timeOf(info.end)),
-                  eventDrop: (info) => moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert),
-                  eventResize: (info) =>
-                    moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert)
-                }}
-              />
+            <div class="space-y-6">
+              {#each shownClasses as klass (klass.id)}
+                <section class="space-y-2">
+                  <h2 class="text-sm font-semibold">{klass.name}</h2>
+                  <div class="rounded-md border p-2">
+                    <EventCalendar.Calendar
+                      plugins={[EventCalendar.TimeGrid, EventCalendar.Interaction]}
+                      options={{
+                        view: 'timeGridWeek',
+                        firstDay: 1,
+                        hiddenDays: [0],
+                        locale: 'fr',
+                        slotMinTime: '08:00:00',
+                        slotMaxTime: '20:00:00',
+                        allDaySlot: false,
+                        height: '60vh',
+                        events: eventsOf(klass.id),
+                        editable: canWrite,
+                        selectable: canWrite,
+                        datesSet: handleDatesSet,
+                        eventClick: (info) => openExisting(String(info.event.id)),
+                        select: (info) =>
+                          openSeance(klass.id, toLocalDate(info.start), timeOf(info.start), timeOf(info.end)),
+                        eventDrop: (info) =>
+                          moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert),
+                        eventResize: (info) =>
+                          moveSeance(String(info.event.id), info.event.start, info.event.end, info.revert)
+                      }}
+                    />
+                  </div>
+                </section>
+              {/each}
             </div>
           {/await}
         {/if}
@@ -581,20 +627,6 @@
     </Dialog.Header>
 
     <div class="space-y-4">
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.class')}</p>
-        <Select.Root type="single" bind:value={draft.cohortId}>
-          <Select.Trigger class="w-full">
-            {classes.find((klass) => klass.id === draft.cohortId)?.name ?? $t('timetable.form.pick_class')}
-          </Select.Trigger>
-          <Select.Content>
-            {#each classes as klass (klass.id)}
-              <Select.Item value={klass.id}>{klass.name}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
-      </div>
-
       <div class="space-y-2">
         <p class="text-sm font-medium">{$t('timetable.form.subject')}</p>
         <Select.Root type="single" bind:value={draft.subjectId}>

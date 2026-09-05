@@ -5468,7 +5468,6 @@
   "timetable": {
     "heading": "Emploi du temps",
     "subtitle": "La semaine telle qu'elle se fait. Un créneau récurrent écrit ses séances ; chacune se déplace ou s'annule ensuite seule.",
-    "all_classes": "Toutes les classes",
     "only_mine": "Mes séances seulement",
     "no_teacher": "Professeur non attribué",
     "no_class": "Aucune classe — un emploi du temps se pose classe par classe.",
@@ -5480,8 +5479,6 @@
       "create_title": "Nouvelle séance",
       "edit_title": "Modifier cette séance",
       "description": "Une séance accueille une classe, pour une matière, entre deux heures.",
-      "class": "Classe",
-      "pick_class": "Choisir une classe",
       "subject": "Matière",
       "pick_subject": "Choisir une matière",
       "teacher": "Professeur",
@@ -5520,7 +5517,9 @@
       "every_n_weeks": "toutes les {n} semaines",
       "materialise_help": "Enregistrer écrit les séances de l'année à venir. Modifier un créneau réécrit les séances à venir et laisse en place celles que quelqu'un a déjà déplacées.",
       "help": "Une séance déplacée à la main ne suit plus son créneau : modifier le créneau la laisse où elle a été mise."
-    }
+    },
+    "shown_classes": "Grilles affichées",
+    "no_grid": "Aucune grille affichée — cochez une classe ci-dessus pour ouvrir son emploi du temps."
   },
   "exam_papers": {
     "heading": "Sujets de concours",

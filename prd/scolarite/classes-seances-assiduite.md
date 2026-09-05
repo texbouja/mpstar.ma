@@ -56,6 +56,7 @@ La dernière ligne est la raison d'être du module. Un service de scolarité ne 
 | 4bis | `class_teacher` — l'affectation d'un professeur à une classe pour une matière | lot 4 |
 | 4ter | La saisie au service, le professeur en lecture — scission lecture/écriture et demande de rectification | lot 4bis |
 | 5 | L'emploi du temps — la règle et les séances qu'elle engendre | lot 4 |
+| 5bis | Les groupes de TP et de colle, la co-animation, une grille par classe | lot 5 |
 | 6 | L'appel sur séance et les justificatifs | lot 5 |
 | 7 | L'API du bulletin — une lecture, aucun écran | lots 4 et 6 |
 | 8 | La table d'anonymat — la plateforme tient le tableur, le matériel reste dehors | lot 4 |
@@ -266,7 +267,7 @@ Non négociables. Chacun est couvert par un test dans le lot qui l'introduit.
 2. **Une `seance` n'est jamais jointe à `session`.** Aucune requête ne mentionne les deux.
 3. **L'appel est fait par qui tient la salle : le professeur.** `ATTENDANCE_MARK` est accordée à ADMIN et TUTOR, jamais à STAFF ; le STAFF régularise, il ne fait pas l'appel. *(Révisé le 4 septembre 2026 : cet invariant s'adossait à la symétrie « une note et une présence ont le même auteur ». Elle est fausse depuis que la saisie des notes est passée au service. Le motif tient sans elle, et il est meilleur — la présence se constate là où elle a lieu, la note se recopie d'une copie papier.)*
 4. **Une justification n'est jamais posée par un TUTOR.** `ATTENDANCE_JUSTIFY` est accordée à ADMIN et STAFF. La symétrie avec le registre est délibérée : celui qui constate n'est pas celui qui excuse. Le corollaire est dans le schéma — le constat et l'excuse sont deux jeux de colonnes, jamais un statut unique (§6.1).
-5. **Aucune appartenance d'élève n'est créée par ce plan.** Aucune ligne `groupmember` — les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà. Et **aucun groupe n'est fabriqué pour viser un public** : une publication, une épreuve ou une activité enregistrent les **classes** qu'elles visent, jamais une liste d'élèves. `cohort_member` reste la seule appartenance, et elle n'existe que pour les classes.
+5. **Aucune appartenance d'élève à l'établissement n'est créée par ce plan.** *(Précisé le 5 septembre 2026 : `class_group_member` subdivise une classe et n'existe pas sans elle — ce n'est pas une seconde appartenance au sens de cet invariant. Voir § 5bis.2.)* Aucune ligne `groupmember` — les élèves sont désignés par `profile_id`, comme `assessment_result` le fait déjà. Et **aucun groupe n'est fabriqué pour viser un public** : une publication, une épreuve ou une activité enregistrent les **classes** qu'elles visent, jamais une liste d'élèves. `cohort_member` reste la seule appartenance, et elle n'existe que pour les classes.
 6. **Une `seance_attendance` n'existe pas sans `seance`.** Pas d'appel flottant sur une date.
 7. **`exam_paper.matiere` n'est pas touchée.** Aucune migration de ce plan ne l'écrit ni ne la lit.
 8. **Aucun coefficient de matière n'entre dans une moyenne par matière.** La moyenne d'une matière est pondérée par le seul `assessment.coefficient`. Une grille n'intervient que dans la lecture générale, jamais en deçà.
@@ -541,6 +542,47 @@ Puis le fuseau, qui est le vrai test : poser une règle traversant le **20 septe
 
 Puis la lecture en professeur : la même semaine, en lecture seule, ses classes et ses heures.
 
+
+## Lot 5bis — Les groupes, la co-animation, et une grille par classe
+
+Trois besoins remontés le 5 septembre 2026, en éprouvant le lot 5 sur un emploi du temps réel. Les deux premiers commandent l'appel du lot 6 ; le troisième ne touche à aucune table.
+
+### 5bis.1 La grille n'est pas un objet
+
+Un emploi du temps affiché toutes classes confondues devient illisible dès la troisième classe. La correction est une grille **par classe**, et l'arbitrage porte sur ce qu'est une grille.
+
+**Elle n'est pas une entité, et il n'y aura pas de table.** Une grille est la lecture des séances d'une classe sur une semaine : elle ne porte aucune donnée qui lui soit propre. Créer d'office autant de lignes que de classes obligerait à les tenir en accord — à la création d'une classe, à sa suppression, à son renommage — pour n'ajouter aucune information. La classe **est** la grille.
+
+Ce qui reste à décider, c'est ce que l'utilisateur voit à l'ouverture, et cela relève de la préférence d'affichage, pas du domaine : **quelles classes sont affichées se retient dans le navigateur**, jamais en base. Rien ne se perd si la préférence disparaît — la classe suivante se recoche en un clic.
+
+**Conséquence sur la modale : le champ Classe disparaît.** La grille sur laquelle on trace dit déjà de quelle classe il s'agit, et un champ qui répète le contexte est un champ qu'on remplit de travers.
+
+### 5bis.2 Le groupe, subdivision d'une classe
+
+Une prépa ne travaille pas toujours en classe entière. Deux formes, et l'appel se fait sur le groupe dans les deux cas :
+
+- **Le groupe de TP** — la classe coupée en deux ; deux séances au même moment, chacune avec son professeur et sa salle.
+- **Le groupe de colle** — un trinôme le plus souvent, un binôme ou un quatuor selon l'effectif.
+
+**Table `class_group`** (`cohort_id`, `kind` — `TP` ou `COLLE` —, `name`, `position`) et **`class_group_member`** (`class_group_id`, `profile_id`), unicité sur la paire.
+
+**Cela crée une seconde appartenance, et l'invariant 5 l'interdisait — voici pourquoi il tient encore.** Ce que l'invariant refuse, c'est une seconde appartenance *à l'établissement* : un groupe fabriqué pour viser un public, qu'il faudrait synchroniser avec `cohort_member`. Un groupe de classe est autre chose : il n'existe **que** comme subdivision d'une classe, ses membres doivent être membres de cette classe, il disparaît avec elle, et aucune ligne `groupmember` n'est écrite. `cohort_member` reste la seule appartenance qui dise qui est élève de l'établissement ; `class_group_member` dit seulement comment cette classe se découpe.
+
+Un élève appartient à **au plus un groupe par classe et par nature** : un groupe de TP, un groupe de colle. Rien n'oblige à ce qu'il en ait un.
+
+**`seance.group_id`, nullable.** Une séance vise la classe entière, ou un groupe. Un TP en deux groupes est donc **deux séances au même moment**, chacune nommant son groupe, son professeur et sa salle — ce que le modèle écrit déjà ; le groupe est ce qui rendra l'appel juste, sans quoi chaque séance ouvrirait la classe entière.
+
+### 5bis.3 Deux professeurs sur une séance
+
+Le TIPE se tient à deux professeurs — mathématiques et physique, par exemple — dans une seule salle : il n'y a pas de cours, les enseignants assistent les élèves un par un dans leur recherche.
+
+**Tables de liaison `seance_teacher` et `seance_rule_teacher`**, remplaçant `teacher_profile_id` sur les deux tables. Une colonne unique doublée d'une seconde (`co_teacher_profile_id`) tiendrait un temps, puis mentirait au premier trio ; et garder les deux sources — la colonne *et* la liaison — donnerait deux réponses à « qui enseigne cette heure ». La migration reporte la colonne existante dans la liaison, puis la retire.
+
+L'écran garde un cas simple lisible : un professeur par défaut, un bouton pour en ajouter un second.
+
+### Point d'arrêt 5bis
+
+Découper une classe en deux groupes de TP, poser deux séances au même moment avec deux salles, et vérifier que chacune ne montre que son groupe. Constituer des trinômes de colle et vérifier qu'un élève n'a qu'un groupe par nature. Poser un TIPE à deux professeurs, et vérifier qu'il apparaît dans l'emploi du temps de chacun d'eux.
 
 ## Lot 6 — L'appel et les justificatifs
 

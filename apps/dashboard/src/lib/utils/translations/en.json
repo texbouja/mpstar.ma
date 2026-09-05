@@ -5468,7 +5468,6 @@
   "timetable": {
     "heading": "Timetable",
     "subtitle": "The week as it is taught. A recurring slot writes its séances; each of them can then be moved or cancelled on its own.",
-    "all_classes": "All classes",
     "only_mine": "My séances only",
     "no_teacher": "No teacher yet",
     "no_class": "No class yet — a timetable is laid down class by class.",
@@ -5480,8 +5479,6 @@
       "create_title": "New séance",
       "edit_title": "Edit this séance",
       "description": "A séance opens one class, for one subject, between two times.",
-      "class": "Class",
-      "pick_class": "Choose a class",
       "subject": "Subject",
       "pick_subject": "Choose a subject",
       "teacher": "Teacher",
@@ -5520,7 +5517,9 @@
       "every_n_weeks": "every {n} weeks",
       "materialise_help": "Saving writes the séances of the year ahead. Editing a slot rewrites the séances to come, and leaves untouched those somebody has already moved.",
       "help": "A séance moved by hand no longer follows its slot: editing the slot leaves it where it was put."
-    }
+    },
+    "shown_classes": "Grids shown",
+    "no_grid": "No grid shown — tick a class above to open its timetable."
   },
   "exam_papers": {
     "heading": "Exam papers",
