@@ -164,6 +164,16 @@ contributeur qui n'a pas ce VPS ne les subisse pas.
 - `PRIVATE_SERVER_KEY` identique à celui de `/opt/mpstar/.env`, sinon rien ne
   s'authentifie ;
 - `PUBLIC_IS_SELFHOSTED` aligné sur celui de l'API déployée ;
+- **Troisième piège, trouvé par l'usage** : `PUBLIC_SERVER_URL` sert deux
+  conventions à la fois. Le client RPC le lit comme la racine de l'API — d'où
+  `/proxy` — tandis que Better Auth lit tout `baseURL` **porteur d'un chemin**
+  comme la racine d'authentification, sans y ajouter `/api/auth`. Les deux ne
+  s'accordent que tant que la valeur est une origine nue. Résultat observé :
+  `GET /proxy/get-session` → 404, une connexion qui ne se fait pas, et une
+  erreur qui ressemble à une panne d'authentification alors que c'est une URL
+  mal relue. Corrigé dans `auth/client.ts` : en développement, la valeur n'est
+  suivie que si elle ne porte aucun chemin ; sinon la racine est
+  `<origine>/api/auth`, que `hooks.server.ts` relaie déjà verbatim.
 - `PRIVATE_APP_SUBDOMAINS=app,dev` — **piège trouvé à l'exécution**. Sans
   `dev` dans cette liste, `layout-setup.ts` traite `dev.mpstar.ma` comme le
   site d'un locataire nommé « dev », cherche une organisation de ce nom, n'en
