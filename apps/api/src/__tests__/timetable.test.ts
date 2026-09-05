@@ -15,7 +15,13 @@ import {
   updateSeance,
   updateSeanceRule
 } from '@cio/db/queries/timetable';
-import { getCohortById, listCohortIdsForMember, listCohortIdsForTeacher } from '@cio/db/queries/cohort';
+import {
+  getCohortById,
+  listCohortIdsForMember,
+  listCohortIdsForTeacher,
+  listTeachingProfiles
+} from '@cio/db/queries/cohort';
+import { getClassGroup } from '@cio/db/queries/timetable';
 import { getSubjectById } from '@cio/db/queries/assessment';
 import {
   createSeanceRuleService,
@@ -45,7 +51,18 @@ vi.mock('@cio/db/queries/timetable', () => ({
   createSeanceRule: vi.fn(),
   getSeanceRuleInOrg: vi.fn(),
   updateSeanceRule: vi.fn(),
-  deleteSeanceRule: vi.fn()
+  deleteSeanceRule: vi.fn(),
+  // Le service des séances passe par la garde des groupes ; un `vi.mock` par
+  // domaine doit nommer tout ce que le code sous test en tire, sinon l'import
+  // rend `undefined` et l'échec arrive loin de sa cause.
+  getClassGroup: vi.fn(),
+  listClassGroups: vi.fn(),
+  createClassGroup: vi.fn(),
+  updateClassGroup: vi.fn(),
+  deleteClassGroup: vi.fn(),
+  listClassGroupMembers: vi.fn(),
+  setClassGroupMembers: vi.fn(),
+  listClassGroupMemberIds: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
@@ -74,6 +91,8 @@ const mockedGetCohortById = vi.mocked(getCohortById);
 const mockedListCohortIdsForMember = vi.mocked(listCohortIdsForMember);
 const mockedListCohortIdsForTeacher = vi.mocked(listCohortIdsForTeacher);
 const mockedGetSubjectById = vi.mocked(getSubjectById);
+const mockedGetClassGroup = vi.mocked(getClassGroup);
+const mockedListTeachingProfiles = vi.mocked(listTeachingProfiles);
 
 const ORG = '00000000-0000-4000-8000-00000000000a';
 const CLASS_ID = '11111111-1111-4111-8111-111111111111';
@@ -82,6 +101,7 @@ const SUBJECT_ID = '33333333-3333-4333-8333-333333333333';
 const STAFF_ID = '44444444-4444-4444-8444-444444444444';
 const TUTOR_ID = '55555555-5555-4555-8555-555555555555';
 const RULE_ID = '66666666-6666-4666-8666-666666666666';
+const GROUP_ID = '88888888-8888-4888-8888-888888888888';
 
 const SCOLARITE = { profileId: STAFF_ID, roleId: ROLE.STAFF };
 const TEACHER = { profileId: TUTOR_ID, roleId: ROLE.TUTOR };
@@ -262,6 +282,8 @@ describe('the replica that is not a timetable', () => {
         subjectShortName: 'Maths',
         teacherProfileId: null,
         teacherName: null,
+        groupId: null,
+        groupName: null,
         room: 'B12',
         startsLocal: '2026-09-07T08:00:00',
         endsLocal: '2026-09-07T10:00:00',
@@ -296,6 +318,8 @@ describe('the replica that is not a timetable', () => {
         subjectShortName: 'Phys',
         teacherProfileId: TUTOR_ID,
         teacherName: 'Prof A',
+        groupId: null,
+        groupName: null,
         room: 'Labo 1',
         startsLocal: '2026-09-07T08:00:00',
         endsLocal: '2026-09-07T10:00:00',
@@ -445,5 +469,98 @@ describe('who lays the timetable down', () => {
     expect(hasCapability(ROLE.STAFF, CAPABILITY.TIMETABLE_WRITE)).toBe(true);
     expect(hasCapability(ROLE.TUTOR, CAPABILITY.TIMETABLE_WRITE)).toBe(false);
     expect(hasCapability(ROLE.STUDENT, CAPABILITY.TIMETABLE_WRITE)).toBe(false);
+  });
+});
+
+describe('le groupe, subdivision et non appartenance', () => {
+  it('refuse un groupe qui appartient à une autre classe', async () => {
+    mockedGetClassGroup.mockResolvedValue({
+      id: GROUP_ID,
+      organizationId: ORG,
+      cohortId: OTHER_CLASS,
+      kind: 'TP',
+      name: 'TP A',
+      position: 0,
+      createdAt: '2026-09-05T00:00:00.000Z',
+      updatedAt: null
+    });
+
+    const data = ZCreateSeance.parse({
+      cohortId: CLASS_ID,
+      groupId: GROUP_ID,
+      subjectId: SUBJECT_ID,
+      startsLocal: '2026-09-07T08:00',
+      endsLocal: '2026-09-07T10:00'
+    });
+
+    await expect(createSeanceService(ORG, STAFF_ID, data)).rejects.toMatchObject({
+      code: 'CLASS_GROUP_NOT_FOUND',
+      statusCode: 404
+    });
+  });
+
+  it('laisse passer une séance de classe entière sans jamais lire un groupe', async () => {
+    mockedListSeances.mockResolvedValue([]);
+    mockedCreateSeance.mockResolvedValue(buildSeance());
+
+    const data = ZCreateSeance.parse({
+      cohortId: CLASS_ID,
+      subjectId: SUBJECT_ID,
+      startsLocal: '2026-09-07T08:00',
+      endsLocal: '2026-09-07T10:00'
+    });
+
+    await createSeanceService(ORG, STAFF_ID, data);
+
+    expect(mockedGetClassGroup).not.toHaveBeenCalled();
+  });
+
+  it('ne prend pas deux TP de groupes différents pour une réplique', async () => {
+    // Même classe, même matière, même heure, même salle même : seul le groupe
+    // les sépare. C'est la forme normale d'un TP dédoublé, pas un double clic.
+    mockedListSeances.mockResolvedValue([
+      {
+        id: 'groupe-a',
+        cohortId: CLASS_ID,
+        cohortName: 'MPSI 1',
+        subjectId: SUBJECT_ID,
+        subjectName: 'Physique',
+        subjectShortName: 'Phys',
+        teacherProfileId: TUTOR_ID,
+        teacherName: 'Prof A',
+        groupId: '99999999-9999-4999-8999-999999999999',
+        groupName: 'TP A',
+        room: 'Labo 1',
+        startsLocal: '2026-09-07T08:00:00',
+        endsLocal: '2026-09-07T10:00:00',
+        timezone: 'Africa/Casablanca',
+        ruleId: null,
+        isDetached: false
+      }
+    ]);
+    mockedGetClassGroup.mockResolvedValue({
+      id: GROUP_ID,
+      organizationId: ORG,
+      cohortId: CLASS_ID,
+      kind: 'TP',
+      name: 'TP B',
+      position: 1,
+      createdAt: '2026-09-05T00:00:00.000Z',
+      updatedAt: null
+    });
+    mockedListTeachingProfiles.mockResolvedValue([{ profileId: TUTOR_ID }] as never);
+    mockedCreateSeance.mockResolvedValue(buildSeance());
+
+    const data = ZCreateSeance.parse({
+      cohortId: CLASS_ID,
+      groupId: GROUP_ID,
+      subjectId: SUBJECT_ID,
+      teacherProfileId: TUTOR_ID,
+      room: 'Labo 1',
+      startsLocal: '2026-09-07T08:00',
+      endsLocal: '2026-09-07T10:00'
+    });
+
+    await expect(createSeanceService(ORG, STAFF_ID, data)).resolves.toBeTruthy();
   });
 });

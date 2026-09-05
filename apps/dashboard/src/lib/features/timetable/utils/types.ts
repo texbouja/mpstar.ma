@@ -14,6 +14,22 @@ export type ListTimetableSuccess = Extract<InferResponseType<ListTimetableReques
 /** One séance as a calendar block shows it. */
 export type SeanceItem = ListTimetableSuccess['data'][number];
 
+export type ListClassGroupsRequest = (typeof classroomio.timetable)['groups']['$get'];
+export type ListClassGroupsSuccess = Extract<InferResponseType<ListClassGroupsRequest>, { success: true }>;
+/** Un groupe de TP ou de colle, avec son effectif. */
+export type ClassGroupItem = ListClassGroupsSuccess['data'][number];
+
+export type CreateClassGroupRequest = (typeof classroomio.timetable)['groups']['$post'];
+export type UpdateClassGroupRequest = (typeof classroomio.timetable)['groups'][':groupId']['$put'];
+export type DeleteClassGroupRequest = (typeof classroomio.timetable)['groups'][':groupId']['$delete'];
+
+export type ListClassGroupMembersRequest = (typeof classroomio.timetable)['groups'][':groupId']['members']['$get'];
+export type ListClassGroupMembersSuccess = Extract<InferResponseType<ListClassGroupMembersRequest>, { success: true }>;
+/** Un élève dans un groupe, nommé. */
+export type ClassGroupMemberItem = ListClassGroupMembersSuccess['data'][number];
+
+export type SetClassGroupMembersRequest = (typeof classroomio.timetable)['groups'][':groupId']['members']['$put'];
+
 export type CreateSeanceRequest = typeof classroomio.timetable.$post;
 export type UpdateSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$put'];
 export type DeleteSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$delete'];
@@ -30,6 +46,8 @@ export type DeleteSeanceRuleRequest = (typeof classroomio.timetable)['rules'][':
 /** The séance form, as the dialog holds it — wall-clock text throughout. */
 export interface SeanceDraft {
   cohortId: string;
+  /** Vide pour la classe entière — le cas courant. */
+  groupId: string;
   subjectId: string;
   teacherProfileId: string;
   room: string;
@@ -40,6 +58,7 @@ export interface SeanceDraft {
 /** The recurring-slot form: the same fields, plus when it repeats and when it stops. */
 export interface SeanceRuleDraft {
   cohortId: string;
+  groupId: string;
   subjectId: string;
   teacherProfileId: string;
   room: string;

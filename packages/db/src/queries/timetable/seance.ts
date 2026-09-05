@@ -36,6 +36,9 @@ export interface SeanceRow {
   subjectShortName: string;
   teacherProfileId: string | null;
   teacherName: string | null;
+  /** `null` quand la séance vise la classe entière — le cas courant. */
+  groupId: string | null;
+  groupName: string | null;
   room: string | null;
   startsLocal: string;
   endsLocal: string;
@@ -53,6 +56,8 @@ const seanceSelection = {
   subjectShortName: schema.subject.shortName,
   teacherProfileId: schema.seance.teacherProfileId,
   teacherName: schema.profile.fullname,
+  groupId: schema.seance.groupId,
+  groupName: schema.classGroup.name,
   room: schema.seance.room,
   startsLocal: schema.seance.startsLocal,
   endsLocal: schema.seance.endsLocal,
@@ -102,6 +107,7 @@ export async function listSeancesInWindow(options: {
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seance.cohortId))
       .innerJoin(schema.subject, eq(schema.subject.id, schema.seance.subjectId))
       .leftJoin(schema.profile, eq(schema.profile.id, schema.seance.teacherProfileId))
+      .leftJoin(schema.classGroup, eq(schema.classGroup.id, schema.seance.groupId))
       .where(and(...filters))
       .orderBy(asc(schema.seance.startsLocal), asc(schema.cohort.name));
 

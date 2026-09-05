@@ -38,6 +38,14 @@ export const ZRrule = z
 
 const seanceShape = {
   cohortId: z.string().uuid(),
+  /**
+   * Le groupe visé, ou `null` pour la classe entière — le cas courant.
+   *
+   * Un TP en deux groupes est deux séances au même moment, chacune nommant le
+   * sien ; c'est ce champ qui rendra l'appel juste, sans quoi chacune ouvrirait
+   * la classe entière.
+   */
+  groupId: z.string().uuid().nullable().default(null),
   subjectId: z.string().uuid(),
   /** Null on purpose: a slot is often laid down before anyone is put in front of it. */
   teacherProfileId: z.string().uuid().nullable().default(null),
@@ -61,6 +69,7 @@ export type TCreateSeance = z.infer<typeof ZCreateSeance>;
 export const ZUpdateSeance = z
   .object({
     cohortId: z.string().uuid().optional(),
+    groupId: z.string().uuid().nullable().optional(),
     subjectId: z.string().uuid().optional(),
     teacherProfileId: z.string().uuid().nullable().optional(),
     room: z.string().trim().max(120).nullable().optional(),
@@ -72,6 +81,42 @@ export const ZUpdateSeance = z
     path: ['endsLocal']
   });
 export type TUpdateSeance = z.infer<typeof ZUpdateSeance>;
+
+/**
+ * Le découpage d'une classe.
+ *
+ * Deux natures et deux seulement : le **TP**, la classe coupée en deux, et la
+ * **colle**, un trinôme le plus souvent. Une troisième nature serait un besoin
+ * nouveau, pas une valeur libre à saisir.
+ */
+export const ZClassGroupKind = z.enum(['TP', 'COLLE']);
+export type TClassGroupKind = z.infer<typeof ZClassGroupKind>;
+
+export const ZCreateClassGroup = z.object({
+  cohortId: z.string().uuid(),
+  kind: ZClassGroupKind,
+  name: z.string().trim().min(1).max(120),
+  position: z.number().int().min(0).max(999).default(0)
+});
+export type TCreateClassGroup = z.infer<typeof ZCreateClassGroup>;
+
+export const ZUpdateClassGroup = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  position: z.number().int().min(0).max(999).optional()
+});
+export type TUpdateClassGroup = z.infer<typeof ZUpdateClassGroup>;
+
+/** La composition, en entier : l'écran montre la liste complète et l'envoie complète. */
+export const ZSetClassGroupMembers = z.object({
+  profileIds: z.array(z.string().uuid()).max(200)
+});
+export type TSetClassGroupMembers = z.infer<typeof ZSetClassGroupMembers>;
+
+export const ZClassGroupParam = z.object({ groupId: z.string().uuid() });
+export type TClassGroupParam = z.infer<typeof ZClassGroupParam>;
+
+export const ZClassGroupQuery = z.object({ cohortId: z.string().uuid().optional() });
+export type TClassGroupQuery = z.infer<typeof ZClassGroupQuery>;
 
 export const ZSeanceParam = z.object({ seanceId: z.string().uuid() });
 export type TSeanceParam = z.infer<typeof ZSeanceParam>;

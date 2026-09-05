@@ -602,7 +602,11 @@
       "rule_created": "Créneau créé",
       "rule_updated": "Créneau enregistré",
       "rule_deleted": "Créneau supprimé",
-      "rule_empty": "Ce créneau ne produit aucune séance dans l'année à venir"
+      "rule_empty": "Ce créneau ne produit aucune séance dans l'année à venir",
+      "group_created": "Groupe créé",
+      "group_removed": "Groupe supprimé",
+      "group_saved": "Composition enregistrée",
+      "group_failed": "L'opération sur le groupe a échoué"
     },
     "academic_term": {
       "created": "Trimestre créé",
@@ -5494,6 +5498,28 @@
         "remove": "Retirer",
         "no_subject": "Déclarez d'abord une matière — un professeur est affecté pour une matière."
       }
+    },
+    "groups": {
+      "heading": "Groupes",
+      "description": "Le découpage de la classe : les groupes de TP, les trinômes de colle. Un élève appartient à un seul groupe par nature.",
+      "empty": "Aucun groupe.",
+      "member_count": "{count} élèves",
+      "compose_description": "Cochez les élèves de ce groupe. Un élève coché ici est retiré des autres groupes de même nature.",
+      "no_student": "Cette classe n'a pas encore d'élèves.",
+      "removal_notice": "Supprimer un groupe ne supprime aucune séance : celles qui le visaient redeviennent des séances de classe entière.",
+      "kind": {
+        "TP": "Travaux pratiques",
+        "COLLE": "Colles"
+      },
+      "placeholder": {
+        "TP": "Groupe A",
+        "COLLE": "Trinôme 1"
+      },
+      "actions": {
+        "add": "Ajouter",
+        "compose": "Composer",
+        "remove": "Supprimer"
+      }
     }
   },
   "timetable": {
@@ -5527,7 +5553,9 @@
       "period_repeats": "Se répète le {days} jusqu'au {until}.",
       "becomes_a_rule": "Donner une date de fin à cette séance en fait un créneau récurrent : les séances de la période sont écrites, et cette ligne unique est remplacée.",
       "save_this_one": "Enregistrer cette séance",
-      "save_series": "Enregistrer la série"
+      "save_series": "Enregistrer la série",
+      "group": "Groupe",
+      "whole_class": "Classe entière"
     },
     "cancel": {
       "title": "Annuler cette séance ?",

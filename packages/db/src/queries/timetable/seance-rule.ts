@@ -15,17 +15,32 @@ export interface SeanceRuleRow extends TSeanceRule {
   cohortName: string;
   subjectName: string;
   teacherName: string | null;
+  /** `null` quand la règle vise la classe entière. */
+  groupName: string | null;
 }
 
 const ruleSelection = {
   rule: schema.seanceRule,
   cohortName: schema.cohort.name,
   subjectName: schema.subject.name,
-  teacherName: schema.profile.fullname
+  teacherName: schema.profile.fullname,
+  groupName: schema.classGroup.name
 };
 
-function toRow(row: { rule: TSeanceRule; cohortName: string; subjectName: string; teacherName: string | null }) {
-  return { ...row.rule, cohortName: row.cohortName, subjectName: row.subjectName, teacherName: row.teacherName };
+function toRow(row: {
+  rule: TSeanceRule;
+  cohortName: string;
+  subjectName: string;
+  teacherName: string | null;
+  groupName: string | null;
+}) {
+  return {
+    ...row.rule,
+    cohortName: row.cohortName,
+    subjectName: row.subjectName,
+    teacherName: row.teacherName,
+    groupName: row.groupName
+  };
 }
 
 export async function listSeanceRules(organizationId: string, cohortId?: string): Promise<SeanceRuleRow[]> {
@@ -39,6 +54,7 @@ export async function listSeanceRules(organizationId: string, cohortId?: string)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seanceRule.cohortId))
       .innerJoin(schema.subject, eq(schema.subject.id, schema.seanceRule.subjectId))
       .leftJoin(schema.profile, eq(schema.profile.id, schema.seanceRule.teacherProfileId))
+      .leftJoin(schema.classGroup, eq(schema.classGroup.id, schema.seanceRule.groupId))
       .where(and(...filters))
       .orderBy(asc(schema.seanceRule.startsAtLocal));
 

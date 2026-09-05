@@ -4350,6 +4350,12 @@ export const seanceRule = pgTable(
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
     teacherProfileId: uuid('teacher_profile_id'),
+    /**
+     * Le groupe visé, porté par la règle et non seulement par ses séances :
+     * sans lui, régénérer une récurrence de TP rendrait des séances de classe
+     * entière.
+     */
+    groupId: uuid('group_id'),
     room: varchar({ length: 120 }),
     /** The day the rule starts producing, and the wall-clock hours it produces. */
     startsOn: date('starts_on').notNull(),
@@ -4381,6 +4387,14 @@ export const seanceRule = pgTable(
       columns: [table.teacherProfileId],
       foreignColumns: [profile.id],
       name: 'seance_rule_teacher_profile_id_fkey'
+    }).onDelete('set null'),
+    // `set null` et non `cascade` : supprimer un groupe ne doit pas emporter la
+    // règle qui le visait. Elle redevient une règle de classe entière, visible
+    // et corrigeable, plutôt que de disparaître avec ses séances.
+    foreignKey({
+      columns: [table.groupId],
+      foreignColumns: [classGroup.id],
+      name: 'seance_rule_group_id_fkey'
     }).onDelete('set null'),
     foreignKey({
       columns: [table.createdByProfileId],
@@ -4427,6 +4441,14 @@ export const seance = pgTable(
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
     teacherProfileId: uuid('teacher_profile_id'),
+    /**
+     * Le groupe visé, ou `null` pour la classe entière.
+     *
+     * Un TP en deux groupes est **deux séances au même moment**, chacune
+     * nommant son groupe, son professeur et sa salle. Sans cette colonne,
+     * chacune des deux ouvrirait l'appel sur la classe entière.
+     */
+    groupId: uuid('group_id'),
     room: varchar({ length: 120 }),
     /**
      * Wall-clock bounds, in `timezone`. **No instant is stored, and that is the
@@ -4474,6 +4496,11 @@ export const seance = pgTable(
       columns: [table.teacherProfileId],
       foreignColumns: [profile.id],
       name: 'seance_teacher_profile_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.groupId],
+      foreignColumns: [classGroup.id],
+      name: 'seance_group_id_fkey'
     }).onDelete('set null'),
     foreignKey({
       columns: [table.createdByProfileId],
@@ -4544,6 +4571,82 @@ export const assessmentMessage = pgTable(
  * where he holds none; the second is an assignment with a room and an hour
  * behind it. A teacher with no class must still have a discipline.
  */
+/**
+ * Une classe découpée — le groupe de TP, le trinôme de colle.
+ *
+ * **Subdivision, jamais appartenance.** L'invariant 5 refuse une seconde
+ * appartenance *à l'établissement* ; un groupe de classe est autre chose : il
+ * n'existe que comme découpe d'une classe, ses membres sont membres de cette
+ * classe, il disparaît avec elle, et aucune ligne `groupmember` n'est écrite.
+ * `cohort_member` reste la seule table qui dise qui est élève de la maison.
+ */
+export const classGroup = pgTable(
+  'class_group',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+    organizationId: uuid('organization_id').notNull(),
+    cohortId: uuid('cohort_id').notNull(),
+    /** `TP` — la classe coupée en deux — ou `COLLE` — un trinôme le plus souvent. */
+    kind: varchar({ length: 10 }).notNull(),
+    name: varchar({ length: 120 }).notNull(),
+    position: integer().default(0).notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'class_group_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.cohortId],
+      foreignColumns: [cohort.id],
+      name: 'class_group_cohort_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_class_group_cohort_id').using('btree', table.cohortId.asc().nullsLast().op('uuid_ops'))
+  ]
+);
+
+/**
+ * Qui est dans quel groupe.
+ *
+ * L'unicité porte sur la paire ; « au plus un groupe par classe et par nature »
+ * ne s'y exprime pas et se tient dans le service, qui retire l'élève des
+ * groupes frères en écrivant. Un index unique aurait exigé de recopier ici la
+ * classe et la nature, c'est-à-dire deux colonnes à tenir en accord avec le
+ * groupe pour n'ajouter aucune information.
+ */
+export const classGroupMember = pgTable(
+  'class_group_member',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    classGroupId: uuid('class_group_id').notNull(),
+    profileId: uuid('profile_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.classGroupId],
+      foreignColumns: [classGroup.id],
+      name: 'class_group_member_class_group_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'class_group_member_profile_id_fkey'
+    }).onDelete('cascade'),
+    unique('class_group_member_class_group_id_profile_id_unique').on(table.classGroupId, table.profileId),
+    index('idx_class_group_member_profile_id').using('btree', table.profileId.asc().nullsLast().op('uuid_ops'))
+  ]
+);
+
 export const teacherSubject = pgTable(
   'teacher_subject',
   {

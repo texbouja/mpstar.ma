@@ -333,6 +333,10 @@ export type TClassTeacher = typeof schema.classTeacher.$inferSelect;
 export type TNewClassTeacher = typeof schema.classTeacher.$inferInsert;
 
 export type TTeacherSubject = typeof schema.teacherSubject.$inferSelect;
+
+export type TClassGroup = typeof schema.classGroup.$inferSelect;
+export type TNewClassGroup = typeof schema.classGroup.$inferInsert;
+export type TClassGroupMember = typeof schema.classGroupMember.$inferSelect;
 export type TNewTeacherSubject = typeof schema.teacherSubject.$inferInsert;
 
 export type TSeance = typeof schema.seance.$inferSelect;

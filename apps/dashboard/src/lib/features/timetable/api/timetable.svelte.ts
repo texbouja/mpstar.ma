@@ -1,18 +1,30 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type {
+  ClassGroupItem,
+  ClassGroupMemberItem,
+  CreateClassGroupRequest,
   CreateSeanceRequest,
   CreateSeanceRuleRequest,
   DeleteSeanceRequest,
   DeleteSeanceRuleRequest,
+  DeleteClassGroupRequest,
+  ListClassGroupMembersRequest,
+  ListClassGroupsRequest,
   ListSeanceRulesRequest,
   ListTimetableRequest,
   SeanceItem,
   SeanceRuleItem,
+  SetClassGroupMembersRequest,
   UpdateSeanceRequest,
   UpdateSeanceRuleRequest
 } from '../utils/types';
-import { ZCreateSeance, ZCreateSeanceRule, ZUpdateSeance } from '@cio/utils/validation/timetable';
-import type { TCreateSeance, TCreateSeanceRule, TUpdateSeance } from '@cio/utils/validation/timetable';
+import { ZCreateClassGroup, ZCreateSeance, ZCreateSeanceRule, ZUpdateSeance } from '@cio/utils/validation/timetable';
+import type {
+  TCreateClassGroup,
+  TCreateSeance,
+  TCreateSeanceRule,
+  TUpdateSeance
+} from '@cio/utils/validation/timetable';
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
@@ -27,6 +39,118 @@ import { snackbar } from '$features/ui/snackbar/store';
 class TimetableApi extends BaseApiWithErrors {
   seances = $state<SeanceItem[]>([]);
   rules = $state<SeanceRuleItem[]>([]);
+  /** Les groupes de toutes les classes : la modale y puise, l'écran de gestion aussi. */
+  groups = $state<ClassGroupItem[]>([]);
+  /** La composition du groupe ouvert, jamais celle de tous — on n'en montre qu'un à la fois. */
+  groupMembers = $state<ClassGroupMemberItem[]>([]);
+
+  async listGroups(cohortId?: string) {
+    return this.execute<ListClassGroupsRequest>({
+      requestFn: () => classroomio.timetable.groups.$get({ query: cohortId ? { cohortId } : {} }),
+      logContext: 'listing the class groups',
+      onSuccess: (response) => {
+        this.groups = response.data;
+      },
+      onError: () => {
+        snackbar.error('snackbar.timetable.fetch_failed');
+      }
+    });
+  }
+
+  async createGroup(fields: TCreateClassGroup): Promise<boolean> {
+    const parsed = ZCreateClassGroup.safeParse(fields);
+    if (!parsed.success) {
+      this.errors = mapZodErrorsToTranslations(parsed.error);
+      return false;
+    }
+
+    let created = false;
+
+    await this.execute<CreateClassGroupRequest>({
+      requestFn: () => classroomio.timetable.groups.$post({ json: parsed.data }),
+      logContext: 'creating a class group',
+      onSuccess: () => {
+        created = true;
+        snackbar.success('snackbar.timetable.group_created');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.timetable.group_failed');
+      }
+    });
+
+    if (created) await this.listGroups();
+
+    return created;
+  }
+
+  /**
+   * Supprime un groupe.
+   *
+   * Les séances qui le visaient redeviennent des séances de classe entière :
+   * une heure posée reste posée, même quand le découpage change.
+   */
+  async removeGroup(groupId: string): Promise<boolean> {
+    let removed = false;
+
+    await this.execute<DeleteClassGroupRequest>({
+      requestFn: () => classroomio.timetable.groups[':groupId'].$delete({ param: { groupId } }),
+      logContext: 'deleting a class group',
+      onSuccess: () => {
+        removed = true;
+        snackbar.success('snackbar.timetable.group_removed');
+      },
+      onError: () => {
+        snackbar.error('snackbar.timetable.group_failed');
+      }
+    });
+
+    if (removed) await this.listGroups();
+
+    return removed;
+  }
+
+  async listGroupMembers(groupId: string) {
+    return this.execute<ListClassGroupMembersRequest>({
+      requestFn: () => classroomio.timetable.groups[':groupId'].members.$get({ param: { groupId } }),
+      logContext: 'reading a class group',
+      onSuccess: (response) => {
+        this.groupMembers = response.data;
+      },
+      onError: () => {
+        snackbar.error('snackbar.timetable.fetch_failed');
+      }
+    });
+  }
+
+  /** La composition en entier : ce que l'écran montre est ce qu'il envoie. */
+  async setGroupMembers(groupId: string, profileIds: string[]): Promise<boolean> {
+    let saved = false;
+
+    await this.execute<SetClassGroupMembersRequest>({
+      requestFn: () =>
+        classroomio.timetable.groups[':groupId'].members.$put({ param: { groupId }, json: { profileIds } }),
+      logContext: 'setting the class group members',
+      onSuccess: () => {
+        saved = true;
+        snackbar.success('snackbar.timetable.group_saved');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.timetable.group_failed');
+      }
+    });
+
+    if (saved) await this.listGroups();
+
+    return saved;
+  }
 
   async list(query: { from: string; to: string; cohortId?: string; teacherProfileId?: string }) {
     return this.execute<ListTimetableRequest>({

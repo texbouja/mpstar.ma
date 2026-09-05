@@ -43,6 +43,14 @@
   let { initialSeances, classes, subjects, teachingTeam, canWrite, viewerProfileId }: Props = $props();
 
   const NO_TEACHER = '';
+  /**
+   * « Classe entière ».
+   *
+   * Une chaîne vide plutôt qu'un `null` : un `Select` ne sait pas porter `null`,
+   * et c'est au moment d'envoyer que la valeur redevient `null` — pas dans le
+   * brouillon, où elle serait à convertir à chaque lecture.
+   */
+  const NO_GROUP = '';
   /** Which grids are open. A display preference, never domain data — § 5bis.1. */
   const SHOWN_CLASSES_KEY = 'mpstar:timetable:classes';
 
@@ -107,7 +115,10 @@
       cohortId: seance.cohortId,
       start: seance.startsLocal,
       end: seance.endsLocal,
-      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.room ? ` · ${seance.room}` : ''}${seance.teacherName ? `\n${seance.teacherName}` : ''}`,
+      // Le groupe s'affiche juste après la matière : sur une grille où deux TP
+      // se tiennent à la même heure, c'est lui qui les distingue au premier coup
+      // d'oeil, avant la salle et avant le nom du professeur.
+      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}${seance.teacherName ? `\n${seance.teacherName}` : ''}`,
       editable: canWrite,
       backgroundColor: seance.isDetached ? '#7c3aed' : undefined
     }))
@@ -157,6 +168,15 @@
   let isSeanceOpen = $state(false);
   let editing = $state<SeanceItem | null>(null);
   let editingRule = $state<SeanceRuleItem | null>(null);
+  /**
+   * Les groupes de la classe qu'on est en train d'éditer.
+   *
+   * Filtrés sur `draft.cohortId`, pas sur toute l'organisation : proposer le
+   * trinôme d'une autre classe serait proposer une erreur que le serveur
+   * refuserait ensuite.
+   */
+  const groupsOfDraftClass = $derived(timetableApi.groups.filter((group) => group.cohortId === draft.cohortId));
+
   /** The slot an opened occurrence belongs to — what makes « toute la série » possible. */
   const ruleOfEditing = $derived(
     editing?.ruleId ? (timetableApi.rules.find((rule) => rule.id === editing?.ruleId) ?? null) : null
@@ -164,6 +184,8 @@
 
   const draft = $state({
     cohortId: '',
+    /** `NO_GROUP` pour la classe entière — le cas courant. */
+    groupId: NO_GROUP,
     subjectId: '',
     teacherProfileId: NO_TEACHER,
     room: '',
@@ -214,6 +236,7 @@
     editingRule = null;
     // The grid drawn on says the class; the form does not ask it a second time.
     draft.cohortId = classId;
+    draft.groupId = NO_GROUP;
     draft.subjectId = subjects[0]?.id ?? '';
     draft.teacherProfileId = NO_TEACHER;
     draft.room = '';
@@ -252,6 +275,7 @@
     const rule = seance.ruleId ? timetableApi.rules.find((row) => row.id === seance.ruleId) : undefined;
 
     draft.cohortId = seance.cohortId;
+    draft.groupId = seance.groupId ?? NO_GROUP;
     draft.subjectId = seance.subjectId;
     draft.teacherProfileId = seance.teacherProfileId ?? NO_TEACHER;
     draft.room = seance.room ?? '';
@@ -268,6 +292,7 @@
     editing = null;
     editingRule = rule;
     draft.cohortId = rule.cohortId;
+    draft.groupId = rule.groupId ?? NO_GROUP;
     draft.subjectId = rule.subjectId;
     draft.teacherProfileId = rule.teacherProfileId ?? NO_TEACHER;
     draft.room = rule.room ?? '';
@@ -295,6 +320,7 @@
   function commonFields() {
     return {
       cohortId: draft.cohortId,
+      groupId: draft.groupId === NO_GROUP ? null : draft.groupId,
       subjectId: draft.subjectId,
       teacherProfileId: draft.teacherProfileId === NO_TEACHER ? null : draft.teacherProfileId,
       room: draft.room.trim() === '' ? null : draft.room.trim()
@@ -309,6 +335,7 @@
       endsAtLocal: draft.endsAtLocal,
       rrule: draftToRrule({
         cohortId: draft.cohortId,
+        groupId: draft.groupId,
         subjectId: draft.subjectId,
         teacherProfileId: draft.teacherProfileId,
         room: draft.room,
@@ -470,6 +497,10 @@
 
   untrack(() => {
     if (canWrite) void timetableApi.listRules();
+    // Les groupes de toutes les classes, une fois : la modale y puise selon la
+    // grille sur laquelle on trace, et un chargement par ouverture ferait
+    // clignoter le champ.
+    void timetableApi.listGroups();
   });
 </script>
 
@@ -656,6 +687,28 @@
           </Select.Content>
         </Select.Root>
       </div>
+
+      <!--
+        Le groupe, seulement si la classe en a un. Un champ toujours présent
+        mais vide dirait qu'on a oublié de le remplir, alors que la classe
+        entière est le cas courant.
+      -->
+      {#if groupsOfDraftClass.length > 0}
+        <div class="space-y-2">
+          <p class="text-sm font-medium">{$t('timetable.form.group')}</p>
+          <Select.Root type="single" bind:value={draft.groupId}>
+            <Select.Trigger class="w-full">
+              {groupsOfDraftClass.find((group) => group.id === draft.groupId)?.name ?? $t('timetable.form.whole_class')}
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value={NO_GROUP}>{$t('timetable.form.whole_class')}</Select.Item>
+              {#each groupsOfDraftClass as group (group.id)}
+                <Select.Item value={group.id}>{group.name}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
+        </div>
+      {/if}
 
       <InputField label={$t('timetable.form.room')} bind:value={draft.room} />
 

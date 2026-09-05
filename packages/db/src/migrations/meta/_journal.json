@@ -211,6 +211,13 @@
       "when": 1788612475126,
       "tag": "0029_teacher_subject",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1788623524634,
+      "tag": "0030_class_group",
+      "breakpoints": true
     }
   ]
 }

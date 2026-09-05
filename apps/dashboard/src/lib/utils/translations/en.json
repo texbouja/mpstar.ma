@@ -4598,7 +4598,11 @@
       "rule_created": "Recurring slot created",
       "rule_updated": "Recurring slot saved",
       "rule_deleted": "Recurring slot deleted",
-      "rule_empty": "This slot produces no séance in the year ahead"
+      "rule_empty": "This slot produces no séance in the year ahead",
+      "group_created": "Group created",
+      "group_removed": "Group deleted",
+      "group_saved": "Composition saved",
+      "group_failed": "The group operation failed"
     },
     "academic_term": {
       "created": "Term created",
@@ -5494,6 +5498,28 @@
         "remove": "Remove",
         "no_subject": "Declare a subject first — a teacher is assigned for a subject."
       }
+    },
+    "groups": {
+      "heading": "Groups",
+      "description": "How the class is split: lab groups and colle trios. A pupil belongs to one group of each kind.",
+      "empty": "No group.",
+      "member_count": "{count} pupils",
+      "compose_description": "Tick the pupils of this group. A pupil ticked here is removed from the other groups of the same kind.",
+      "no_student": "This class has no pupils yet.",
+      "removal_notice": "Deleting a group deletes no séance: the ones that named it become whole-class séances again.",
+      "kind": {
+        "TP": "Lab work",
+        "COLLE": "Colles"
+      },
+      "placeholder": {
+        "TP": "Group A",
+        "COLLE": "Trio 1"
+      },
+      "actions": {
+        "add": "Add",
+        "compose": "Compose",
+        "remove": "Delete"
+      }
     }
   },
   "timetable": {
@@ -5527,7 +5553,9 @@
       "period_repeats": "Repeats on {days} until {until}.",
       "becomes_a_rule": "Giving this séance an end date turns it into a recurring slot: the séances of the period are written, and this single line is replaced.",
       "save_this_one": "Save this séance",
-      "save_series": "Save the series"
+      "save_series": "Save the series",
+      "group": "Group",
+      "whole_class": "Whole class"
     },
     "cancel": {
       "title": "Cancel this séance?",

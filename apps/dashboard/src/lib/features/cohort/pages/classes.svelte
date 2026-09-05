@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
+  import ClassGroups from '../components/class-groups.svelte';
+  import { timetableApi } from '$features/timetable/api';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Input } from '@cio/ui/base/input';
   import * as Page from '@cio/ui/base/page';
@@ -75,6 +77,10 @@
     if (canStaff && classApi.teachingTeam.length === 0) {
       await classApi.loadTeachingTeam();
     }
+
+    // Le découpage de cette classe, lu à l'ouverture : la section des groupes
+    // est sous l'effectif et n'a pas de moment à elle pour se charger.
+    await timetableApi.listGroups(cohortId);
   }
 
   function closeClass() {
@@ -236,6 +242,10 @@
               <!-- Leaving a class is not leaving the school, and the screen says
                    so where the gesture is. -->
               <p class="ui:text-muted-foreground text-sm">{$t('scolarite.classes.roster.removal_is_not_deletion')}</p>
+
+              <!-- Le découpage vient après l'effectif, parce qu'il le suppose :
+                   on ne compose pas un trinôme avant de savoir qui est là. -->
+              <ClassGroups cohortId={opened.id} students={opened.students} canEdit={canStaff} />
             </section>
 
             <!-- Who teaches this class. It is read with the class, and written

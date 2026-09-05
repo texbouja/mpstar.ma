@@ -31,6 +31,7 @@ import {
   listTeachingProfiles
 } from '@cio/db/queries/cohort';
 import { getSubjectById } from '@cio/db/queries/assessment';
+import { requireGroupInClass } from '@api/services/timetable/class-group';
 import { CAPABILITY, hasCapability } from '@cio/utils/constants';
 import type { TSeance, TSeanceRule } from '@cio/db/types';
 
@@ -130,6 +131,7 @@ function isReplica(
   candidate: {
     subjectId: string;
     teacherProfileId: string | null;
+    groupId?: string | null;
     room: string | null;
     startsLocal: string;
     endsLocal: string;
@@ -137,6 +139,11 @@ function isReplica(
 ): boolean {
   return (
     seance.subjectId === candidate.subjectId &&
+    // Deux TP au même moment, même matière, même salle mais **groupes
+    // différents** ne sont pas une réplique : c'est précisément la forme d'un
+    // TP dédoublé. Sans cette ligne, la seconde moitié de la classe serait
+    // refusée comme un double clic.
+    (seance.groupId ?? null) === (candidate.groupId ?? null) &&
     seance.startsLocal.slice(0, 16) === candidate.startsLocal.slice(0, 16) &&
     seance.endsLocal.slice(0, 16) === candidate.endsLocal.slice(0, 16) &&
     (seance.teacherProfileId ?? null) === (candidate.teacherProfileId ?? null) &&
@@ -225,6 +232,7 @@ export async function createSeanceService(
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
   await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   // An exact replica is refused rather than written: two identical lines on the
   // same hour are never a timetable, they are a double click. Two séances of the
@@ -246,6 +254,7 @@ export async function createSeanceService(
     cohortId: data.cohortId,
     subjectId: data.subjectId,
     teacherProfileId: data.teacherProfileId,
+    groupId: data.groupId,
     room: data.room,
     startsLocal: `${data.startsLocal}:00`,
     endsLocal: `${data.endsLocal}:00`,
@@ -277,10 +286,18 @@ export async function updateSeanceService(
   if (data.subjectId !== undefined) await requireSubjectInOrg(data.subjectId, organizationId);
   if (data.teacherProfileId !== undefined) await requireTeacherOnTeam(data.teacherProfileId, organizationId);
 
+  // La classe de référence est celle que la requête pose, ou celle déjà écrite :
+  // déplacer une séance de groupe vers une autre classe sans changer son groupe
+  // laisserait un groupe étranger attaché à la classe d'arrivée.
+  if (data.groupId !== undefined) {
+    await requireGroupInClass(data.groupId, data.cohortId ?? existing.cohortId, organizationId);
+  }
+
   const updated = await updateSeance(seanceId, {
     ...(data.cohortId !== undefined ? { cohortId: data.cohortId } : {}),
     ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {}),
     ...(data.teacherProfileId !== undefined ? { teacherProfileId: data.teacherProfileId } : {}),
+    ...(data.groupId !== undefined ? { groupId: data.groupId } : {}),
     ...(data.room !== undefined ? { room: data.room } : {}),
     startsLocal: `${data.startsLocal}:00`,
     endsLocal: `${data.endsLocal}:00`,
@@ -398,6 +415,9 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
       cohortId: rule.cohortId,
       subjectId: rule.subjectId,
       teacherProfileId: rule.teacherProfileId,
+      // Le groupe descend de la règle vers chaque séance : sans cela, une
+      // récurrence de TP régénérée rendrait des séances de classe entière.
+      groupId: rule.groupId,
       room: rule.room,
       startsLocal: `${occurrence.date}T${rule.startsAtLocal}:00`,
       endsLocal: `${occurrence.date}T${rule.endsAtLocal}:00`,
@@ -416,12 +436,14 @@ export async function createSeanceRuleService(
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
   await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   const rule = await createSeanceRule({
     organizationId,
     cohortId: data.cohortId,
     subjectId: data.subjectId,
     teacherProfileId: data.teacherProfileId,
+    groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,
     startsAtLocal: data.startsAtLocal,
@@ -462,11 +484,13 @@ export async function updateSeanceRuleService(
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
   await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   const updated = await updateSeanceRule(ruleId, {
     cohortId: data.cohortId,
     subjectId: data.subjectId,
     teacherProfileId: data.teacherProfileId,
+    groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,
     startsAtLocal: data.startsAtLocal,
