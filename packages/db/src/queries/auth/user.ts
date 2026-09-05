@@ -69,3 +69,20 @@ export async function isUserBanned(userId: string): Promise<boolean> {
     throw new Error('Failed to read the account status');
   }
 }
+
+/**
+ * Corrects the display name on the authentication row.
+ *
+ * Two rows carry a person's name — `profile.fullname`, which the application
+ * reads, and `user.name`, which better-auth owns and which the `mail_directory`
+ * view hands to the mail server as the mailbox's display name. Fixing a typo in
+ * one and not the other leaves the mistake visible in everyone's inbox.
+ */
+export async function setUserName(userId: string, name: string): Promise<void> {
+  try {
+    await db.update(schema.user).set({ name }).where(eq(schema.user.id, userId));
+  } catch (error) {
+    console.error('setUserName error:', error);
+    throw new Error('Failed to update the account name');
+  }
+}

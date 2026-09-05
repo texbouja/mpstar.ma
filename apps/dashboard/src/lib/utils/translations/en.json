@@ -3483,7 +3483,13 @@
             "no_subject": "No subject has been created for this organization yet.",
             "password_notice": "The account opens with the temporary password 12345678. Ask the member to choose a strong password on their first sign-in.",
             "done": "Account created: {email}",
-            "submit": "Create the account"
+            "submit": "Create the account",
+            "edit": "Edit",
+            "edit_heading": "Edit a member",
+            "edit_description": "Correct the name, the role or the subjects. The house address cannot be changed — it is the login and the mailbox.",
+            "address_final": "This address is definitive. To change it, close this account and open another.",
+            "save": "Save",
+            "close": "Close"
           },
           "status": {
             "deactivated": "Deactivated",
@@ -4428,10 +4434,11 @@
       "remove_success": "Member removed successfully",
       "created": "Member created",
       "create_failed": "Failed to create the member, please try again",
-      "subjects_saved": "Subjects saved",
       "reactivated": "Account reopened",
       "deactivated": "Account closed",
-      "status_failed": "Failed to change the account status, please try again"
+      "status_failed": "Failed to change the account status, please try again",
+      "updated": "Member updated",
+      "update_failed": "Failed to update the member, please try again"
     },
     "link_invite": {
       "generated": "Link invite generated",

@@ -1,13 +1,14 @@
-import type { TCreateTeamMember, TSetTeacherSubjects } from '@cio/utils/validation/organization';
+import type { TCreateTeamMember, TUpdateTeamMember } from '@cio/utils/validation/organization';
 import {
   countSubjectsInOrg,
   getOrganizationById,
   getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing,
-  setTeacherSubjects
+  setTeacherSubjects,
+  updateTeamMemberRole
 } from '@cio/db/queries/organization';
 import { auth } from '@cio/db/auth';
-import { getUserByEmail, markEmailVerified, setUserBanned } from '@cio/db/queries/auth';
+import { getUserByEmail, markEmailVerified, setUserBanned, setUserName, updateProfile } from '@cio/db/queries/auth';
 import { enqueueMailDirectoryAlign } from '@cio/jobs';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 
@@ -133,12 +134,24 @@ export async function createTeamMemberService(
   return { userId, email, fullname: data.fullname, roleId: data.roleId, notified };
 }
 
-/** Records what an existing member teaches — the whole set, never a difference. */
-export async function setTeamMemberSubjectsService(
+/**
+ * Corrects a member after the fact — the name, the role, the subjects.
+ *
+ * The address is deliberately absent. It is the login, the mailbox and the
+ * identity the mail server knows; changing it would strand a mailbox under the
+ * old name and break every message already sent to it. A wrong address is
+ * repaired by closing the account and opening another.
+ *
+ * The name is written in **two** places: `profile.fullname`, which the
+ * application reads, and `user.name`, which the mail directory hands to the
+ * server as the mailbox display name. Then the mailbox is realigned, so a typo
+ * corrected here stops showing in everyone's inbox.
+ */
+export async function updateTeamMemberService(
   organizationId: string,
   profileId: string,
-  data: TSetTeacherSubjects
-): Promise<{ subjectIds: string[] }> {
+  data: TUpdateTeamMember
+): Promise<{ profileId: string; fullname: string; roleId: number; subjectIds: string[] }> {
   const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
   if (!membership) {
     throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
@@ -157,9 +170,19 @@ export async function setTeamMemberSubjectsService(
     }
   }
 
+  await updateProfile(profileId, { fullname: data.fullname });
+  await setUserName(profileId, data.fullname);
+
+  const roleUpdated = await updateTeamMemberRole(organizationId, profileId, data.roleId);
+  if (!roleUpdated) {
+    throw new AppError('This member cannot be edited here', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
   await setTeacherSubjects(organizationId, profileId, data.subjectIds);
 
-  return { subjectIds: data.subjectIds };
+  await enqueueMailDirectoryAlign({ userId: profileId });
+
+  return { profileId, fullname: data.fullname, roleId: data.roleId, subjectIds: data.subjectIds };
 }
 
 /**

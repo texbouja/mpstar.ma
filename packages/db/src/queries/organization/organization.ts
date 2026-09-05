@@ -465,6 +465,34 @@ export const updateOrganizationAudienceMember = async (
 };
 
 /**
+ * Changes what a member of the team is.
+ *
+ * Guarded on `roleId != STUDENT` for the same reason its audience twin is
+ * guarded the other way: the two screens must never be able to reach into each
+ * other's rows. A pupil is not made a tutor by an edit on the team screen.
+ */
+export const updateTeamMemberRole = async (orgId: string, profileId: string, roleId: number) => {
+  try {
+    const [updated] = await db
+      .update(schema.organizationmember)
+      .set({ roleId })
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, orgId),
+          eq(schema.organizationmember.profileId, profileId),
+          sql`${schema.organizationmember.roleId} != ${ROLE.STUDENT}`
+        )
+      )
+      .returning();
+
+    return updated || null;
+  } catch (error) {
+    console.error('updateTeamMemberRole error:', error);
+    throw new Error('Failed to update the team member role');
+  }
+};
+
+/**
  * Checks if a user is an admin of an organization
  * @param orgId Organization ID
  * @param profileId Profile ID to check

@@ -27,8 +27,13 @@ import type {
   TImportAudienceMembers,
   TUpdateOrganization
 } from '@cio/utils/validation/organization';
-import { ZCreateOrganization, ZCreateTeamMember, ZUpdateOrganization } from '@cio/utils/validation/organization';
-import type { TCreateTeamMember } from '@cio/utils/validation/organization';
+import {
+  ZCreateOrganization,
+  ZCreateTeamMember,
+  ZUpdateOrganization,
+  ZUpdateTeamMember
+} from '@cio/utils/validation/organization';
+import type { TCreateTeamMember, TUpdateTeamMember } from '@cio/utils/validation/organization';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 
@@ -38,7 +43,7 @@ import type {
   GetTeamRequest,
   ListTeamSubjectsRequest,
   SetTeamMemberStatusRequest,
-  SetTeamSubjectsRequest,
+  UpdateTeamMemberRequest,
   TeamSubject
 } from '../utils/types';
 import { ROLE } from '@cio/utils/constants';
@@ -570,24 +575,45 @@ class OrgApi extends BaseApiWithErrors {
     return saved;
   }
 
-  /** Records what a member teaches — the whole set, never a difference. */
-  async setTeamMemberSubjects(profileId: string, subjectIds: string[]): Promise<boolean> {
+  /**
+   * Corrects a member: the name, the role, the subjects.
+   *
+   * Not the address — it is the login and the mailbox, and the screen shows it
+   * as settled rather than as a field somebody might change by accident.
+   */
+  async updateTeamMember(profileId: string, fields: TUpdateTeamMember): Promise<boolean> {
+    const parsed = ZUpdateTeamMember.safeParse(fields);
+    if (!parsed.success) {
+      this.errors = mapZodErrorsToTranslations(parsed.error);
+      return false;
+    }
+
     let saved = false;
 
-    await this.execute<SetTeamSubjectsRequest>({
-      requestFn: () =>
-        classroomio.organization.team[':profileId'].subjects.$put({ param: { profileId }, json: { subjectIds } }),
-      logContext: 'recording what a member teaches',
+    await this.execute<UpdateTeamMemberRequest>({
+      requestFn: () => classroomio.organization.team[':profileId'].$put({ param: { profileId }, json: parsed.data }),
+      logContext: 'updating a team member',
       onSuccess: () => {
         saved = true;
-        snackbar.success('snackbar.team_members.subjects_saved');
+        snackbar.success('snackbar.team_members.updated');
       },
-      onError: () => {
-        snackbar.error('snackbar.team_members.create_failed');
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        if ('error' in result && 'field' in result) {
+          this.errors[result.field as string] = result.error;
+          return;
+        }
+        snackbar.error('snackbar.team_members.update_failed');
       }
     });
 
-    if (saved) await this.getTeamSubjects();
+    if (saved) {
+      await this.getOrgTeam();
+      await this.getTeamSubjects();
+    }
 
     return saved;
   }

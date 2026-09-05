@@ -384,10 +384,11 @@
       "remove_success": "Membre supprimé avec succès",
       "created": "Membre créé",
       "create_failed": "Échec de la création du membre, veuillez réessayer",
-      "subjects_saved": "Matières enregistrées",
       "reactivated": "Compte rouvert",
       "deactivated": "Compte fermé",
-      "status_failed": "Échec du changement de statut du compte, veuillez réessayer"
+      "status_failed": "Échec du changement de statut du compte, veuillez réessayer",
+      "updated": "Membre mis à jour",
+      "update_failed": "Échec de la mise à jour du membre, veuillez réessayer"
     },
     "lms": {
       "error": {
@@ -1320,7 +1321,13 @@
             "no_subject": "Aucune matière n'a encore été créée pour cette organisation.",
             "password_notice": "Le compte s'ouvre avec le mot de passe temporaire 12345678. Demandez au membre de choisir un mot de passe fort dès sa première connexion.",
             "done": "Compte créé : {email}",
-            "submit": "Créer le compte"
+            "submit": "Créer le compte",
+            "edit": "Éditer",
+            "edit_heading": "Éditer un membre",
+            "edit_description": "Corrigez le nom, le rôle ou les matières. L'adresse de la maison ne se change pas — elle est l'identifiant de connexion et la boîte aux lettres.",
+            "address_final": "Cette adresse est définitive. Pour la changer, fermez ce compte et ouvrez-en un autre.",
+            "save": "Enregistrer",
+            "close": "Fermer"
           },
           "status": {
             "deactivated": "Désactivé",

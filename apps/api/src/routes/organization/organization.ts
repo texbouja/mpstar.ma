@@ -14,8 +14,8 @@ import {
   ZImportAudienceMembers,
   ZCreateTeamMember,
   ZInviteTeamMembers,
-  ZSetTeacherSubjects,
   ZSetTeamMemberActive,
+  ZUpdateTeamMember,
   ZTeamMemberParam,
   ZLMSExercisesParam,
   ZRemoveTeamMember,
@@ -78,7 +78,7 @@ import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import {
   createTeamMemberService,
   setTeamMemberActiveService,
-  setTeamMemberSubjectsService
+  updateTeamMemberService
 } from '@api/services/organization/team-member';
 import { listTeacherSubjects } from '@cio/db/queries/organization';
 import { quizRouter } from '@api/routes/organization/quiz';
@@ -234,25 +234,27 @@ export const organizationRouter = new Hono()
     }
   })
   /**
-   * PUT /organization/team/:profileId/subjects
-   * Records what a member teaches — the discipline, not the timetable.
+   * PUT /organization/team/:profileId
+   * Corrects a member: the name, the role, the subjects. Not the address —
+   * that one is the login and the mailbox, and a wrong one is repaired by
+   * closing the account rather than by an edit.
    */
   .put(
-    '/team/:profileId/subjects',
+    '/team/:profileId',
     authMiddleware,
     orgAdminMiddleware,
     zValidator('param', ZTeamMemberParam),
-    zValidator('json', ZSetTeacherSubjects),
+    zValidator('json', ZUpdateTeamMember),
     async (c) => {
       try {
         const orgId = c.req.header('cio-org-id')!;
         const { profileId } = c.req.valid('param');
         const data = c.req.valid('json');
-        const result = await setTeamMemberSubjectsService(orgId, profileId, data);
+        const result = await updateTeamMemberService(orgId, profileId, data);
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
-        return handleError(c, error, 'Failed to record what this member teaches');
+        return handleError(c, error, 'Failed to update the team member');
       }
     }
   )

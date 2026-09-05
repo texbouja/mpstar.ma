@@ -186,6 +186,24 @@ export const ZSetTeamMemberActive = z.object({
 });
 export type TSetTeamMemberActive = z.infer<typeof ZSetTeamMemberActive>;
 
+/**
+ * Correcting a member after the fact.
+ *
+ * The address is **not** here, and that is the point: it is the login, the
+ * mailbox and the identity the mail server knows. Changing it would leave a
+ * mailbox behind under the old name and break every message already addressed
+ * to it. A wrong address is fixed by closing the account and opening another.
+ *
+ * Everything else is a mistake one should be able to undo: a misspelt name, a
+ * role given in haste, a subject forgotten.
+ */
+export const ZUpdateTeamMember = z.object({
+  fullname: z.string().trim().min(2).max(120),
+  roleId: z.number().int().positive().refine(isOrgTeamInviteRole, 'This is not a role of the team'),
+  subjectIds: z.array(z.string().uuid()).max(30).default([])
+});
+export type TUpdateTeamMember = z.infer<typeof ZUpdateTeamMember>;
+
 /** What one member teaches, edited from the team screen. */
 export const ZSetTeacherSubjects = z.object({
   subjectIds: z.array(z.string().uuid()).max(30)

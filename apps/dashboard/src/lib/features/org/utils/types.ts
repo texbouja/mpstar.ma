@@ -145,5 +145,5 @@ export type ListTeamSubjectsRequest = (typeof classroomio.organization.team)['su
 export type ListTeamSubjectsSuccess = Extract<InferResponseType<ListTeamSubjectsRequest>, { success: true }>;
 /** One line of « who teaches what » — the discipline, not the timetable. */
 export type TeamSubject = ListTeamSubjectsSuccess['data'][number];
-export type SetTeamSubjectsRequest = (typeof classroomio.organization.team)[':profileId']['subjects']['$put'];
+export type UpdateTeamMemberRequest = (typeof classroomio.organization.team)[':profileId']['$put'];
 export type SetTeamMemberStatusRequest = (typeof classroomio.organization.team)[':profileId']['status']['$put'];

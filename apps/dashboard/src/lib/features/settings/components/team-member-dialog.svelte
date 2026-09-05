@@ -1,0 +1,213 @@
+<script lang="ts">
+  /**
+   * Une seule modale pour ouvrir un compte et pour le corriger.
+   *
+   * Les deux gestes posent presque les mêmes questions — un nom, un rôle, des
+   * matières — et les séparer en deux formulaires aurait fait diverger leur
+   * libellé et leur validation. Ce qui les distingue tient en deux champs :
+   * l'adresse et le courriel personnel, qui n'existent qu'à la création.
+   *
+   * L'adresse de la maison est **définitive**. Elle est l'identifiant de
+   * connexion et la boîte aux lettres ; la changer laisserait une boîte
+   * orpheline sous l'ancien nom. En correction elle est donc montrée, pas
+   * offerte.
+   */
+  import * as Dialog from '@cio/ui/base/dialog';
+  import * as Field from '@cio/ui/base/field';
+  import * as Select from '@cio/ui/base/select';
+  import { Button } from '@cio/ui/base/button';
+  import { Checkbox } from '@cio/ui/base/checkbox';
+  import { Input } from '@cio/ui/base/input';
+
+  import { orgApi } from '$features/org/api/org.svelte';
+  import { t } from '$lib/utils/functions/translations';
+  import { ORG_TEAM_INVITE_ROLES, ROLE } from '@cio/utils/constants';
+  import { ROLE_LABEL } from '$lib/utils/constants/roles';
+  import type { OrganizationTeamMembers } from '$features/org/utils/types';
+
+  type Subject = { id: string; name: string };
+
+  interface Props {
+    open: boolean;
+    /** Le membre à corriger, ou `null` pour en ouvrir un nouveau. */
+    member: OrganizationTeamMembers[number] | null;
+    subjects: Subject[];
+    /** Les matières déjà enseignées par ce membre, à la réouverture. */
+    memberSubjectIds: string[];
+    mailDomain: string;
+    onOpenChange: (open: boolean) => void;
+  }
+
+  let { open, member, subjects, memberSubjectIds, mailDomain, onOpenChange }: Props = $props();
+
+  const isEdit = $derived(member !== null);
+
+  const fields = $state({ fullname: '', localPart: '', roleId: ROLE.TUTOR.toString(), contactEmail: '' });
+  let selectedSubjects = $state<string[]>([]);
+  /** L'adresse que la plateforme a réellement ouverte, montrée une fois. */
+  let createdAddress = $state('');
+
+  const canSubmit = $derived(fields.fullname.trim().length > 1 && (isEdit || fields.localPart.trim().length > 1));
+
+  /**
+   * Le formulaire se remplit à l'ouverture, jamais en continu : un `$effect`
+   * accroché à `open` réécrirait les champs à chaque frappe.
+   */
+  function fill() {
+    fields.fullname = member?.fullname ?? '';
+    fields.localPart = '';
+    fields.roleId = (member?.roleId ?? ROLE.TUTOR).toString();
+    fields.contactEmail = '';
+    selectedSubjects = [...memberSubjectIds];
+    createdAddress = '';
+    orgApi.errors = {};
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (next) fill();
+
+    onOpenChange(next);
+  }
+
+  function toggleSubject(subjectId: string, checked: boolean) {
+    selectedSubjects = checked ? [...selectedSubjects, subjectId] : selectedSubjects.filter((id) => id !== subjectId);
+  }
+
+  async function submit() {
+    const roleId = parseInt(fields.roleId);
+
+    if (member) {
+      const saved = await orgApi.updateTeamMember(member.profileId ?? '', {
+        fullname: fields.fullname.trim(),
+        roleId,
+        subjectIds: selectedSubjects
+      });
+
+      if (saved) onOpenChange(false);
+
+      return;
+    }
+
+    const created = await orgApi.createTeamMember({
+      fullname: fields.fullname.trim(),
+      localPart: fields.localPart.trim().toLowerCase(),
+      roleId,
+      contactEmail: fields.contactEmail.trim(),
+      subjectIds: selectedSubjects
+    });
+
+    if (created) {
+      createdAddress = created.email;
+      fields.fullname = '';
+      fields.localPart = '';
+      fields.contactEmail = '';
+      selectedSubjects = [];
+    }
+  }
+</script>
+
+<Dialog.Root {open} onOpenChange={handleOpenChange}>
+  <Dialog.Content class="ui:max-w-2xl">
+    <Dialog.Header>
+      <Dialog.Title>
+        {isEdit
+          ? $t('course.navItem.people.teams.create.edit_heading')
+          : $t('course.navItem.people.teams.create.heading')}
+      </Dialog.Title>
+      <Dialog.Description>
+        {isEdit
+          ? $t('course.navItem.people.teams.create.edit_description')
+          : $t('course.navItem.people.teams.create.description')}
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <Field.Group>
+      <Field.Field>
+        <Field.Label for="member-fullname">{$t('course.navItem.people.teams.create.fullname')}</Field.Label>
+        <Input id="member-fullname" bind:value={fields.fullname} />
+        {#if orgApi.errors.fullname}
+          <Field.Error>{orgApi.errors.fullname}</Field.Error>
+        {/if}
+      </Field.Field>
+
+      <Field.Field>
+        <Field.Label for="member-local">{$t('course.navItem.people.teams.create.address')}</Field.Label>
+        {#if isEdit}
+          <!-- Montrée, pas offerte : voir l'en-tête de ce fichier. -->
+          <Input id="member-local" value={member?.email ?? ''} readonly disabled />
+          <Field.Description>{$t('course.navItem.people.teams.create.address_final')}</Field.Description>
+        {:else}
+          <div class="flex items-center gap-2">
+            <Input id="member-local" bind:value={fields.localPart} class="min-w-0" />
+            <span class="ui:text-muted-foreground text-sm whitespace-nowrap">@{mailDomain}</span>
+          </div>
+          {#if orgApi.errors.localPart}
+            <Field.Error>{orgApi.errors.localPart}</Field.Error>
+          {/if}
+        {/if}
+      </Field.Field>
+
+      <Field.Field>
+        <Field.Label for="member-role">{$t('course.navItem.people.teams.role')}</Field.Label>
+        <Select.Root type="single" bind:value={fields.roleId}>
+          <Select.Trigger id="member-role" class="ui:w-full ui:max-w-none">
+            {$t(ROLE_LABEL[parseInt(fields.roleId)])}
+          </Select.Trigger>
+          <Select.Content>
+            {#each ORG_TEAM_INVITE_ROLES as inviteRole (inviteRole)}
+              <Select.Item value={inviteRole.toString()}>{$t(ROLE_LABEL[inviteRole])}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Root>
+      </Field.Field>
+
+      {#if !isEdit}
+        <Field.Field>
+          <Field.Label for="member-contact">{$t('course.navItem.people.teams.create.contact_email')}</Field.Label>
+          <Input id="member-contact" type="email" bind:value={fields.contactEmail} />
+          <Field.Description>{$t('course.navItem.people.teams.create.contact_help')}</Field.Description>
+        </Field.Field>
+      {/if}
+
+      <!-- La matière, demandée ici parce que c'est le moment où on la connaît.
+           Rien d'autre dans l'application ne disait qui enseigne quoi. -->
+      <Field.Field>
+        <Field.Label>{$t('course.navItem.people.teams.create.subjects')}</Field.Label>
+        {#if subjects.length === 0}
+          <Field.Description>{$t('course.navItem.people.teams.create.no_subject')}</Field.Description>
+        {:else}
+          <div class="flex flex-wrap gap-3">
+            {#each subjects as subject (subject.id)}
+              <label class="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selectedSubjects.includes(subject.id)}
+                  onCheckedChange={(checked) => toggleSubject(subject.id, checked === true)}
+                />
+                {subject.name}
+              </label>
+            {/each}
+          </div>
+        {/if}
+      </Field.Field>
+
+      {#if !isEdit}
+        <Field.Description>{$t('course.navItem.people.teams.create.password_notice')}</Field.Description>
+      {/if}
+
+      {#if createdAddress}
+        <Field.Description class="ui:text-primary">
+          {$t('course.navItem.people.teams.create.done', { email: createdAddress })}
+        </Field.Description>
+      {/if}
+    </Field.Group>
+
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => onOpenChange(false)}>
+        {$t('course.navItem.people.teams.create.close')}
+      </Button>
+      <Button onclick={submit} loading={orgApi.isLoading} disabled={!canSubmit || orgApi.isLoading}>
+        {isEdit ? $t('course.navItem.people.teams.create.save') : $t('course.navItem.people.teams.create.submit')}
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

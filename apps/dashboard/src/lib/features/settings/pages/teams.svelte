@@ -10,58 +10,69 @@
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { OrgTeamMember } from '$lib/utils/types/org';
+  import type { OrganizationTeamMembers } from '$features/org/utils/types';
   import { ORG_TEAM_INVITE_ROLES, ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import { validateEmailInString } from '$lib/utils/functions/validator';
 
   import { Badge } from '@cio/ui/base/badge';
-  import { Checkbox } from '@cio/ui/base/checkbox';
   import { Input } from '@cio/ui/base/input';
   import { Button } from '@cio/ui/base/button';
   import { ComingSoon } from '$features/ui';
+  import TeamMemberDialog from '../components/team-member-dialog.svelte';
   import * as Field from '@cio/ui/base/field';
 
   let emailsStr = $state('');
   let errorMessage = $state('');
   let role = $state(ROLE.TUTOR.toString());
   let isRemoving: number | null = $state(null);
-
   /**
-   * Creating a colleague outright, beside the invitation.
+   * Ouvrir un compte et corriger un compte passent par la même modale.
    *
-   * The two answer different needs and both stay: an invitation is for someone
-   * who already has an address and will choose their own password; this is for
-   * the house's own staff, given an address of the house and active a minute
-   * later.
+   * L'invitation reste à côté et répond à un autre besoin : elle s'adresse à
+   * quelqu'un qui a déjà une adresse et choisira son mot de passe. Celle-ci
+   * s'adresse à l'équipe de la maison, à qui l'on donne une adresse de la
+   * maison, active tout de suite.
    */
-  const newMember = $state({ fullname: '', localPart: '', roleId: ROLE.TUTOR.toString(), contactEmail: '' });
-  let newMemberSubjects = $state<string[]>([]);
-  /** The address the platform actually opened, shown once the account exists. */
-  let createdAddress = $state('');
+  let dialogOpen = $state(false);
+  /** Le membre en cours de correction, ou `null` pour une création. */
+  let editing = $state<OrganizationTeamMembers[number] | null>(null);
 
   const subjects = $derived(subjectApi.subjects);
-  const canCreate = $derived(newMember.fullname.trim().length > 1 && newMember.localPart.trim().length > 1);
 
   /**
-   * What each member teaches, indexed for the listing.
+   * Ce qu'enseigne chaque membre, indexé pour la liste.
    *
-   * A plain record rather than a `Map`: it is rebuilt whole on every change of
-   * `teamSubjects`, so it never needs the reactivity of a `SvelteMap`.
+   * Un enregistrement simple plutôt qu'une `Map` : il est rebâti en entier à
+   * chaque changement de `teamSubjects`, donc il n'a jamais besoin de la
+   * réactivité d'une `SvelteMap`.
    */
   const subjectsByProfile = $derived.by(() => {
-    const byProfile: Record<string, string[]> = {};
+    const byProfile: Record<string, { id: string; shortName: string }[]> = {};
 
     for (const row of orgApi.teamSubjects) {
-      byProfile[row.profileId] = [...(byProfile[row.profileId] ?? []), row.subjectShortName];
+      const known = byProfile[row.profileId] ?? [];
+      byProfile[row.profileId] = [...known, { id: row.subjectId, shortName: row.subjectShortName }];
     }
 
     return byProfile;
   });
 
-  function toggleNewMemberSubject(subjectId: string, checked: boolean) {
-    newMemberSubjects = checked
-      ? [...newMemberSubjects, subjectId]
-      : newMemberSubjects.filter((id) => id !== subjectId);
+  /** Le domaine de la maison, tel que l'API le compose derrière l'adresse. */
+  const mailDomain = 'mpstar.ma';
+
+  const editingSubjectIds = $derived(
+    editing?.profileId ? (subjectsByProfile[editing.profileId] ?? []).map((subject) => subject.id) : []
+  );
+
+  function openCreate() {
+    editing = null;
+    dialogOpen = true;
+  }
+
+  function openEdit(member: OrganizationTeamMembers[number]) {
+    editing = member;
+    dialogOpen = true;
   }
 
   /** Which row is waiting on the server — the button of that row alone spins. */
@@ -71,28 +82,6 @@
     togglingProfileId = profileId;
     await orgApi.setTeamMemberActive(profileId, active);
     togglingProfileId = null;
-  }
-
-  async function onCreateMember() {
-    if (!canCreate) return;
-
-    createdAddress = '';
-
-    const created = await orgApi.createTeamMember({
-      fullname: newMember.fullname.trim(),
-      localPart: newMember.localPart.trim().toLowerCase(),
-      roleId: parseInt(newMember.roleId),
-      contactEmail: newMember.contactEmail.trim(),
-      subjectIds: newMemberSubjects
-    });
-
-    if (created) {
-      createdAddress = created.email;
-      newMember.fullname = '';
-      newMember.localPart = '';
-      newMember.contactEmail = '';
-      newMemberSubjects = [];
-    }
   }
 
   function buildLinkInviteUrl(token: string): string {
@@ -182,6 +171,23 @@
     or a STAFF was being offered a form that answers 403. Absent, not disabled.
   -->
   {#if $isOrgAdmin}
+    <!--
+      Ouvrir un compte, en premier parce que c'est le geste courant. Le
+      formulaire vit dans la modale : le meme sert a corriger, et deux
+      formulaires auraient fini par diverger.
+    -->
+    <Field.Set>
+      <Field.Legend>{$t('course.navItem.people.teams.create.heading')}</Field.Legend>
+      <Field.Description class="mb-5">{$t('course.navItem.people.teams.create.description')}</Field.Description>
+      <div>
+        <Button onclick={openCreate} disabled={$isFreePlan}>
+          {$t('course.navItem.people.teams.create.submit')}
+        </Button>
+      </div>
+    </Field.Set>
+
+    <Field.Separator />
+
     <Field.Set>
       <Field.Legend>{$t('course.navItem.people.teams.add')}</Field.Legend>
       <Field.Description class="mb-5">{$t('course.navItem.people.teams.add_team')}</Field.Description>
@@ -238,99 +244,6 @@
     </Field.Set>
 
     <Field.Separator />
-
-    <!--
-      Creating a colleague outright. The invitation above stays: it is for
-      someone who already has an address. This one gives an address of the
-      house and opens the account at once — no link to click, no waiting.
-    -->
-    <Field.Set>
-      <Field.Legend>{$t('course.navItem.people.teams.create.heading')}</Field.Legend>
-      <Field.Description class="mb-5">{$t('course.navItem.people.teams.create.description')}</Field.Description>
-
-      <Field.Group>
-        <div class="grid gap-4 lg:grid-cols-2">
-          <Field.Field>
-            <Field.Label for="member-fullname">{$t('course.navItem.people.teams.create.fullname')}</Field.Label>
-            <Input id="member-fullname" bind:value={newMember.fullname} disabled={$isFreePlan} />
-          </Field.Field>
-
-          <Field.Field>
-            <Field.Label for="member-local">{$t('course.navItem.people.teams.create.address')}</Field.Label>
-            <div class="flex items-center gap-2">
-              <Input id="member-local" bind:value={newMember.localPart} class="min-w-0" disabled={$isFreePlan} />
-              <span class="ui:text-muted-foreground text-sm whitespace-nowrap">@mpstar.ma</span>
-            </div>
-            {#if orgApi.errors.localPart}
-              <Field.Error>{orgApi.errors.localPart}</Field.Error>
-            {/if}
-          </Field.Field>
-        </div>
-
-        <div class="grid gap-4 lg:grid-cols-2">
-          <Field.Field>
-            <Field.Label for="member-role">{$t('course.navItem.people.teams.role')}</Field.Label>
-            <Select.Root type="single" bind:value={newMember.roleId} disabled={$isFreePlan}>
-              <Select.Trigger id="member-role" class="ui:w-full ui:max-w-none">
-                {$t(ROLE_LABEL[parseInt(newMember.roleId)])}
-              </Select.Trigger>
-              <Select.Content>
-                {#each ORG_TEAM_INVITE_ROLES as inviteRole (inviteRole)}
-                  <Select.Item value={inviteRole.toString()}>{$t(ROLE_LABEL[inviteRole])}</Select.Item>
-                {/each}
-              </Select.Content>
-            </Select.Root>
-          </Field.Field>
-
-          <Field.Field>
-            <Field.Label for="member-contact">{$t('course.navItem.people.teams.create.contact_email')}</Field.Label>
-            <Input id="member-contact" type="email" bind:value={newMember.contactEmail} disabled={$isFreePlan} />
-            <Field.Description>{$t('course.navItem.people.teams.create.contact_help')}</Field.Description>
-          </Field.Field>
-        </div>
-
-        <!-- The discipline, asked here because this is the moment it is known.
-             Nothing else in the application recorded who teaches what. -->
-        <Field.Field>
-          <Field.Label>{$t('course.navItem.people.teams.create.subjects')}</Field.Label>
-          {#if subjects.length === 0}
-            <Field.Description>{$t('course.navItem.people.teams.create.no_subject')}</Field.Description>
-          {:else}
-            <div class="flex flex-wrap gap-3">
-              {#each subjects as subject (subject.id)}
-                <label class="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={newMemberSubjects.includes(subject.id)}
-                    onCheckedChange={(checked) => toggleNewMemberSubject(subject.id, checked === true)}
-                  />
-                  {subject.name}
-                </label>
-              {/each}
-            </div>
-          {/if}
-        </Field.Field>
-
-        <Field.Description>{$t('course.navItem.people.teams.create.password_notice')}</Field.Description>
-
-        {#if createdAddress}
-          <Field.Description class="ui:text-primary">
-            {$t('course.navItem.people.teams.create.done', { email: createdAddress })}
-          </Field.Description>
-        {/if}
-
-        <div class="flex justify-end">
-          <Button
-            onclick={onCreateMember}
-            loading={orgApi.isLoading}
-            disabled={!canCreate || orgApi.isLoading || $isFreePlan}
-          >
-            {$t('course.navItem.people.teams.create.submit')}
-          </Button>
-        </div>
-      </Field.Group>
-    </Field.Set>
-
-    <Field.Separator />
   {/if}
 
   <Field.Set>
@@ -342,13 +255,23 @@
         {#each orgApi.teamMembers as teamMember (teamMember.id)}
           <Field.Field>
             <div class="flex items-center justify-between">
-              <div class="flex items-center">
-                <p class="mr-3 text-sm text-gray-500 dark:text-white">
-                  {teamMember.email}
-                </p>
+              <div class="flex min-w-0 flex-wrap items-center gap-y-1">
+                <!--
+                  Le nom d'abord : c'est ainsi qu'on parle d'un collègue.
+                  L'adresse suit, en second, parce qu'elle sert à le joindre et
+                  non à le reconnaître.
+                -->
+                <div class="mr-3 min-w-0">
+                  <p class="truncate text-sm font-medium">
+                    {teamMember.fullname || teamMember.email}
+                  </p>
+                  {#if teamMember.fullname}
+                    <p class="ui:text-muted-foreground truncate text-xs">{teamMember.email}</p>
+                  {/if}
+                </div>
                 <Badge variant="secondary" class="mr-3 text-xs">{$t(teamMember.role)}</Badge>
-                {#each subjectsByProfile[teamMember.profileId ?? ''] ?? [] as taught (taught)}
-                  <Badge variant="outline" class="mr-2 text-xs">{taught}</Badge>
+                {#each subjectsByProfile[teamMember.profileId ?? ''] ?? [] as taught (taught.id)}
+                  <Badge variant="outline" class="mr-2 text-xs">{taught.shortName}</Badge>
                 {/each}
                 {#if teamMember.active === false}
                   <Badge variant="outline" class="bg-red-100 text-xs text-red-700 dark:bg-red-900 dark:text-red-100">
@@ -364,8 +287,11 @@
                 {/if}
               </div>
               {#if teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
-                <div class="flex items-center gap-1">
+                <div class="flex shrink-0 items-center gap-1">
                   {#if teamMember.profileId}
+                    <Button variant="ghost" onclick={() => openEdit(teamMember)}>
+                      {$t('course.navItem.people.teams.create.edit')}
+                    </Button>
                     <!--
                       Closing an account rather than removing it: the person keeps
                       their history and their mailbox keeps its messages, and one
@@ -400,3 +326,14 @@
     </Field.Group>
   </Field.Set>
 </Field.Group>
+
+{#if $isOrgAdmin}
+  <TeamMemberDialog
+    open={dialogOpen}
+    member={editing}
+    {subjects}
+    memberSubjectIds={editingSubjectIds}
+    {mailDomain}
+    onOpenChange={(next) => (dialogOpen = next)}
+  />
+{/if}
