@@ -23,13 +23,18 @@ export interface MailIdentity {
   isActive: boolean;
 }
 
-interface MailDirectoryRow {
+/**
+ * A `type` and not an `interface`: `db.execute` wants a row type assignable to
+ * `Record<string, unknown>`, and a TypeScript interface has no implicit index
+ * signature — the same shape written as a type alias does.
+ */
+type MailDirectoryRow = {
   user_id: string;
   name: string;
   description: string;
   secret: string;
   active: boolean;
-}
+};
 
 function toIdentity(row: MailDirectoryRow): MailIdentity {
   return {
@@ -43,10 +48,12 @@ function toIdentity(row: MailDirectoryRow): MailIdentity {
 
 export async function readMailIdentity(userId: string): Promise<MailIdentity | null> {
   try {
-    const result = await db.execute<MailDirectoryRow>(
+    // This driver answers with the rows themselves, not with a `{ rows }`
+    // envelope.
+    const rows = await db.execute<MailDirectoryRow>(
       sql`SELECT user_id, name, description, secret, active FROM mail_directory WHERE user_id = ${userId} LIMIT 1`
     );
-    const row = result.rows?.[0];
+    const row = rows[0];
 
     return row ? toIdentity(row) : null;
   } catch (error) {
@@ -58,11 +65,11 @@ export async function readMailIdentity(userId: string): Promise<MailIdentity | n
 /** Every identity the mail server should know about — what the reconciliation sweep walks. */
 export async function listMailIdentities(): Promise<MailIdentity[]> {
   try {
-    const result = await db.execute<MailDirectoryRow>(
+    const rows = await db.execute<MailDirectoryRow>(
       sql`SELECT user_id, name, description, secret, active FROM mail_directory ORDER BY name`
     );
 
-    return (result.rows ?? []).map(toIdentity);
+    return [...rows].map(toIdentity);
   } catch (error) {
     console.error('listMailIdentities error:', error);
     throw new Error('Failed to list the mail identities');
