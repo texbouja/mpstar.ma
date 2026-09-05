@@ -5555,7 +5555,9 @@
       "save_this_one": "Enregistrer cette séance",
       "save_series": "Enregistrer la série",
       "group": "Groupe",
-      "whole_class": "Classe entière"
+      "whole_class": "Classe entière",
+      "add_teacher": "Ajouter un professeur",
+      "remove_teacher": "Retirer"
     },
     "cancel": {
       "title": "Annuler cette séance ?",

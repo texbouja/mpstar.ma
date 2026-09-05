@@ -47,8 +47,14 @@ const seanceShape = {
    */
   groupId: z.string().uuid().nullable().default(null),
   subjectId: z.string().uuid(),
-  /** Null on purpose: a slot is often laid down before anyone is put in front of it. */
-  teacherProfileId: z.string().uuid().nullable().default(null),
+  /**
+   * Ceux qui assurent l'heure — vide permis, une liste par nature.
+   *
+   * Vide parce qu'un créneau se pose souvent avant qu'on sache qui sera devant ;
+   * une liste parce que le TIPE se tient à deux professeurs dans une seule
+   * salle. Deux est la règle observée, la borne est là contre la saisie folle.
+   */
+  teacherProfileIds: z.array(z.string().uuid()).max(4).default([]),
   /** Free text while rooms are not a resource — a table of rooms is a separate job. */
   room: z.string().trim().max(120).nullable().default(null)
 };
@@ -71,7 +77,7 @@ export const ZUpdateSeance = z
     cohortId: z.string().uuid().optional(),
     groupId: z.string().uuid().nullable().optional(),
     subjectId: z.string().uuid().optional(),
-    teacherProfileId: z.string().uuid().nullable().optional(),
+    teacherProfileIds: z.array(z.string().uuid()).max(4).optional(),
     room: z.string().trim().max(120).nullable().optional(),
     startsLocal: ZLocalDateTime,
     endsLocal: ZLocalDateTime

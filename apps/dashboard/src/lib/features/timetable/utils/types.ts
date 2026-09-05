@@ -49,7 +49,8 @@ export interface SeanceDraft {
   /** Vide pour la classe entière — le cas courant. */
   groupId: string;
   subjectId: string;
-  teacherProfileId: string;
+  /** Ceux qui assurent l'heure : un d'ordinaire, deux pour un TIPE. */
+  teacherProfileIds: string[];
   room: string;
   startsLocal: string;
   endsLocal: string;
@@ -60,7 +61,7 @@ export interface SeanceRuleDraft {
   cohortId: string;
   groupId: string;
   subjectId: string;
-  teacherProfileId: string;
+  teacherProfileIds: string[];
   room: string;
   startsOn: string;
   startsAtLocal: string;

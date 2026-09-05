@@ -118,7 +118,7 @@
       // Le groupe s'affiche juste après la matière : sur une grille où deux TP
       // se tiennent à la même heure, c'est lui qui les distingue au premier coup
       // d'oeil, avant la salle et avant le nom du professeur.
-      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}${seance.teacherName ? `\n${seance.teacherName}` : ''}`,
+      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}${seance.teachers.length > 0 ? `\n${seance.teachers.map((member) => member.name).join(' + ')}` : ''}`,
       editable: canWrite,
       backgroundColor: seance.isDetached ? '#7c3aed' : undefined
     }))
@@ -187,7 +187,8 @@
     /** `NO_GROUP` pour la classe entière — le cas courant. */
     groupId: NO_GROUP,
     subjectId: '',
-    teacherProfileId: NO_TEACHER,
+    /** Ceux qui assurent l'heure : un d'ordinaire, deux pour un TIPE. */
+    teacherProfileIds: [] as string[],
     room: '',
     /** The slot: which days, and between which hours. */
     byDay: [] as string[],
@@ -238,7 +239,7 @@
     draft.cohortId = classId;
     draft.groupId = NO_GROUP;
     draft.subjectId = subjects[0]?.id ?? '';
-    draft.teacherProfileId = NO_TEACHER;
+    draft.teacherProfileIds = [];
     draft.room = '';
     draft.byDay = [dayCodeOf(date)];
     draft.startsAtLocal = startsAtLocal;
@@ -277,7 +278,7 @@
     draft.cohortId = seance.cohortId;
     draft.groupId = seance.groupId ?? NO_GROUP;
     draft.subjectId = seance.subjectId;
-    draft.teacherProfileId = seance.teacherProfileId ?? NO_TEACHER;
+    draft.teacherProfileIds = seance.teachers.map((member) => member.profileId);
     draft.room = seance.room ?? '';
     draft.startsAtLocal = seance.startsLocal.slice(11, 16);
     draft.endsAtLocal = seance.endsLocal.slice(11, 16);
@@ -294,7 +295,7 @@
     draft.cohortId = rule.cohortId;
     draft.groupId = rule.groupId ?? NO_GROUP;
     draft.subjectId = rule.subjectId;
-    draft.teacherProfileId = rule.teacherProfileId ?? NO_TEACHER;
+    draft.teacherProfileIds = rule.teachers.map((member) => member.profileId);
     draft.room = rule.room ?? '';
     draft.byDay = rruleByDay(rule.rrule);
     draft.startsAtLocal = rule.startsAtLocal;
@@ -313,6 +314,29 @@
     }
   }
 
+  /**
+   * Les cases à professeur affichées.
+   *
+   * Toujours au moins une, même vide : un formulaire qui n'en montrerait aucune
+   * tant que personne n'est nommé n'offrirait nulle part où nommer quelqu'un.
+   */
+  const teacherSlots = $derived(draft.teacherProfileIds.length === 0 ? [NO_TEACHER] : draft.teacherProfileIds);
+
+  function setTeacherAt(index: number, profileId: string) {
+    const next = [...teacherSlots];
+    next[index] = profileId;
+    draft.teacherProfileIds = next;
+  }
+
+  /** Une case vide de plus, que le prochain choix remplira. */
+  function addTeacherSlot() {
+    draft.teacherProfileIds = [...teacherSlots, NO_TEACHER];
+  }
+
+  function removeTeacherAt(index: number) {
+    draft.teacherProfileIds = teacherSlots.filter((_teacher, position) => position !== index);
+  }
+
   function toggleDay(day: string, checked: boolean) {
     draft.byDay = checked ? [...draft.byDay, day] : draft.byDay.filter((code) => code !== day);
   }
@@ -322,7 +346,10 @@
       cohortId: draft.cohortId,
       groupId: draft.groupId === NO_GROUP ? null : draft.groupId,
       subjectId: draft.subjectId,
-      teacherProfileId: draft.teacherProfileId === NO_TEACHER ? null : draft.teacherProfileId,
+      // Les cases vides tombent ici et nulle part ailleurs : le brouillon a le
+      // droit d'en porter une — c'est ce que voit quelqu'un qui vient d'ajouter
+      // une ligne —, tandis que l'API n'attend que des identifiants.
+      teacherProfileIds: draft.teacherProfileIds.filter((profileId) => profileId !== NO_TEACHER),
       room: draft.room.trim() === '' ? null : draft.room.trim()
     };
   }
@@ -337,7 +364,7 @@
         cohortId: draft.cohortId,
         groupId: draft.groupId,
         subjectId: draft.subjectId,
-        teacherProfileId: draft.teacherProfileId,
+        teacherProfileIds: draft.teacherProfileIds.filter((profileId) => profileId !== NO_TEACHER),
         room: draft.room,
         startsOn: draft.from,
         startsAtLocal: draft.startsAtLocal,
@@ -453,7 +480,9 @@
       const saved = await timetableApi.update(seanceId, {
         cohortId: seance.cohortId,
         subjectId: seance.subjectId,
-        teacherProfileId: seance.teacherProfileId,
+        // Déplacer une heure ne change pas qui l'assure : l'équipe est renvoyée
+        // telle quelle, sans quoi la mise à jour la viderait.
+        teacherProfileIds: seance.teachers.map((member) => member.profileId),
         room: seance.room,
         startsLocal: toLocalDateTime(start),
         endsLocal: toLocalDateTime(end)
@@ -616,9 +645,9 @@
                     </p>
                   </div>
                   <div class="flex items-center gap-2">
-                    {#if rule.teacherName}
-                      <Badge variant="secondary">{rule.teacherName}</Badge>
-                    {/if}
+                    {#each rule.teachers as member (member.profileId)}
+                      <Badge variant="secondary">{member.name}</Badge>
+                    {/each}
                     <Button variant="secondary" size="sm" onclick={() => openExistingRule(rule)}>
                       {$t('scolarite.actions.edit')}
                     </Button>
@@ -672,20 +701,39 @@
         </Select.Root>
       </div>
 
+      <!--
+        Le cas simple reste lisible : un sélecteur, et un bouton pour en ajouter
+        un second. Le TIPE se tient à deux professeurs dans une seule salle,
+        mais c'est l'exception — la montrer d'emblée alourdirait les cent autres
+        heures de la semaine.
+      -->
       <div class="space-y-2">
         <p class="text-sm font-medium">{$t('timetable.form.teacher')}</p>
-        <Select.Root type="single" bind:value={draft.teacherProfileId}>
-          <Select.Trigger class="w-full">
-            {teachingTeam.find((member) => member.profileId === draft.teacherProfileId)?.name ??
-              $t('timetable.form.no_teacher')}
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value={NO_TEACHER}>{$t('timetable.form.no_teacher')}</Select.Item>
-            {#each teachingTeam as member (member.profileId)}
-              <Select.Item value={member.profileId}>{member.name || member.email}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
+        {#each teacherSlots as slot, index (index)}
+          <div class="flex items-center gap-2">
+            <Select.Root type="single" value={slot} onValueChange={(value) => setTeacherAt(index, value ?? NO_TEACHER)}>
+              <Select.Trigger class="w-full">
+                {teachingTeam.find((member) => member.profileId === slot)?.name ?? $t('timetable.form.no_teacher')}
+              </Select.Trigger>
+              <Select.Content>
+                <Select.Item value={NO_TEACHER}>{$t('timetable.form.no_teacher')}</Select.Item>
+                {#each teachingTeam as member (member.profileId)}
+                  <Select.Item value={member.profileId}>{member.name || member.email}</Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Root>
+            {#if index > 0}
+              <Button variant="secondary" size="sm" onclick={() => removeTeacherAt(index)}>
+                {$t('timetable.form.remove_teacher')}
+              </Button>
+            {/if}
+          </div>
+        {/each}
+        {#if teacherSlots.length < 2}
+          <Button variant="secondary" size="sm" onclick={addTeacherSlot}>
+            {$t('timetable.form.add_teacher')}
+          </Button>
+        {/if}
       </div>
 
       <!--

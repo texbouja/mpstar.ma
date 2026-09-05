@@ -14,7 +14,7 @@ function buildDraft(overrides: Partial<SeanceRuleDraft> = {}): SeanceRuleDraft {
   return {
     cohortId: 'c',
     subjectId: 's',
-    teacherProfileId: '',
+    teacherProfileIds: [],
     room: '',
     startsOn: '2026-09-07',
     startsAtLocal: '08:00',

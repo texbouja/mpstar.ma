@@ -4349,7 +4349,6 @@ export const seanceRule = pgTable(
     organizationId: uuid('organization_id').notNull(),
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
-    teacherProfileId: uuid('teacher_profile_id'),
     /**
      * Le groupe visé, porté par la règle et non seulement par ses séances :
      * sans lui, régénérer une récurrence de TP rendrait des séances de classe
@@ -4383,11 +4382,6 @@ export const seanceRule = pgTable(
       foreignColumns: [subject.id],
       name: 'seance_rule_subject_id_fkey'
     }).onDelete('cascade'),
-    foreignKey({
-      columns: [table.teacherProfileId],
-      foreignColumns: [profile.id],
-      name: 'seance_rule_teacher_profile_id_fkey'
-    }).onDelete('set null'),
     // `set null` et non `cascade` : supprimer un groupe ne doit pas emporter la
     // règle qui le visait. Elle redevient une règle de classe entière, visible
     // et corrigeable, plutôt que de disparaître avec ses séances.
@@ -4440,7 +4434,6 @@ export const seance = pgTable(
     organizationId: uuid('organization_id').notNull(),
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
-    teacherProfileId: uuid('teacher_profile_id'),
     /**
      * Le groupe visé, ou `null` pour la classe entière.
      *
@@ -4492,11 +4485,6 @@ export const seance = pgTable(
       foreignColumns: [subject.id],
       name: 'seance_subject_id_fkey'
     }).onDelete('cascade'),
-    foreignKey({
-      columns: [table.teacherProfileId],
-      foreignColumns: [profile.id],
-      name: 'seance_teacher_profile_id_fkey'
-    }).onDelete('set null'),
     foreignKey({
       columns: [table.groupId],
       foreignColumns: [classGroup.id],
@@ -4644,6 +4632,71 @@ export const classGroupMember = pgTable(
     }).onDelete('cascade'),
     unique('class_group_member_class_group_id_profile_id_unique').on(table.classGroupId, table.profileId),
     index('idx_class_group_member_profile_id').using('btree', table.profileId.asc().nullsLast().op('uuid_ops'))
+  ]
+);
+
+/**
+ * Qui assure une séance — une liaison, jamais une colonne.
+ *
+ * Le TIPE se tient à deux professeurs dans une seule salle : il n'y a pas de
+ * cours, ils assistent les élèves un par un. Une colonne doublée d'une seconde
+ * (`co_teacher_profile_id`) tiendrait un temps puis mentirait au premier trio ;
+ * et garder les deux sources — la colonne *et* la liaison — donnerait deux
+ * réponses à « qui enseigne cette heure ». La migration reporte la colonne dans
+ * la liaison, puis la retire.
+ */
+export const seanceTeacher = pgTable(
+  'seance_teacher',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    seanceId: uuid('seance_id').notNull(),
+    profileId: uuid('profile_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.seanceId],
+      foreignColumns: [seance.id],
+      name: 'seance_teacher_seance_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'seance_teacher_profile_fkey'
+    }).onDelete('cascade'),
+    unique('seance_teacher_seance_id_profile_id_unique').on(table.seanceId, table.profileId),
+    index('idx_seance_teacher_profile_id').using('btree', table.profileId.asc().nullsLast().op('uuid_ops'))
+  ]
+);
+
+/** La même liaison sur la règle : ce qu'elle porte descend dans chaque séance produite. */
+export const seanceRuleTeacher = pgTable(
+  'seance_rule_teacher',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    ruleId: uuid('rule_id').notNull(),
+    profileId: uuid('profile_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.ruleId],
+      foreignColumns: [seanceRule.id],
+      name: 'seance_rule_teacher_rule_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'seance_rule_teacher_profile_fkey'
+    }).onDelete('cascade'),
+    unique('seance_rule_teacher_rule_id_profile_id_unique').on(table.ruleId, table.profileId),
+    index('idx_seance_rule_teacher_profile_id').using('btree', table.profileId.asc().nullsLast().op('uuid_ops'))
   ]
 );
 

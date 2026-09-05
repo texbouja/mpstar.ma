@@ -21,7 +21,7 @@ import {
   listCohortIdsForTeacher,
   listTeachingProfiles
 } from '@cio/db/queries/cohort';
-import { getClassGroup } from '@cio/db/queries/timetable';
+import { getClassGroup, listRuleTeacherIds } from '@cio/db/queries/timetable';
 import { getSubjectById } from '@cio/db/queries/assessment';
 import {
   createSeanceRuleService,
@@ -62,7 +62,15 @@ vi.mock('@cio/db/queries/timetable', () => ({
   deleteClassGroup: vi.fn(),
   listClassGroupMembers: vi.fn(),
   setClassGroupMembers: vi.fn(),
-  listClassGroupMemberIds: vi.fn()
+  listClassGroupMemberIds: vi.fn(),
+  // La co-animation : « qui enseigne cette heure » vit dans une liaison, donc
+  // dans ce même domaine.
+  listTeachersOfSeances: vi.fn(),
+  setSeanceTeachers: vi.fn(),
+  addSeanceTeachers: vi.fn(),
+  listTeachersOfRules: vi.fn(),
+  setSeanceRuleTeachers: vi.fn(),
+  listRuleTeacherIds: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
@@ -93,6 +101,7 @@ const mockedListCohortIdsForTeacher = vi.mocked(listCohortIdsForTeacher);
 const mockedGetSubjectById = vi.mocked(getSubjectById);
 const mockedGetClassGroup = vi.mocked(getClassGroup);
 const mockedListTeachingProfiles = vi.mocked(listTeachingProfiles);
+const mockedListRuleTeacherIds = vi.mocked(listRuleTeacherIds);
 
 const ORG = '00000000-0000-4000-8000-00000000000a';
 const CLASS_ID = '11111111-1111-4111-8111-111111111111';
@@ -116,7 +125,6 @@ function buildRule(overrides: Partial<TSeanceRule> = {}): TSeanceRule {
     organizationId: ORG,
     cohortId: CLASS_ID,
     subjectId: SUBJECT_ID,
-    teacherProfileId: TUTOR_ID,
     room: 'B12',
     startsOn: '2026-09-07',
     startsAtLocal: '08:00',
@@ -137,7 +145,6 @@ function buildSeance(overrides: Partial<TSeance> = {}): TSeance {
     organizationId: ORG,
     cohortId: CLASS_ID,
     subjectId: SUBJECT_ID,
-    teacherProfileId: TUTOR_ID,
     room: 'B12',
     startsLocal: '2026-09-21T08:00:00',
     endsLocal: '2026-09-21T10:00:00',
@@ -157,10 +164,11 @@ beforeEach(() => {
   mockedListCohortIdsForMember.mockResolvedValue([]);
   mockedListCohortIdsForTeacher.mockResolvedValue([]);
   mockedListOccupiedDays.mockResolvedValue([]);
-  mockedCreateSeances.mockImplementation(async (rows) => rows.length);
+  mockedCreateSeances.mockImplementation(async (rows) => rows.map((_, index) => `seance-${index}`));
   mockedGetCohortById.mockResolvedValue(buildClass());
   mockedGetSubjectById.mockResolvedValue({ id: SUBJECT_ID, organizationId: ORG } as never);
   mockedDeleteRuleSeancesFrom.mockResolvedValue(0);
+  mockedListRuleTeacherIds.mockResolvedValue([]);
 });
 
 describe('a rule writes its séances, in wall-clock hours', () => {
@@ -280,8 +288,7 @@ describe('the replica that is not a timetable', () => {
         subjectId: SUBJECT_ID,
         subjectName: 'Mathématiques',
         subjectShortName: 'Maths',
-        teacherProfileId: null,
-        teacherName: null,
+        teachers: [],
         groupId: null,
         groupName: null,
         room: 'B12',
@@ -316,8 +323,7 @@ describe('the replica that is not a timetable', () => {
         subjectId: SUBJECT_ID,
         subjectName: 'Physique',
         subjectShortName: 'Phys',
-        teacherProfileId: TUTOR_ID,
-        teacherName: 'Prof A',
+        teachers: [{ profileId: TUTOR_ID, name: 'Prof A' }],
         groupId: null,
         groupName: null,
         room: 'Labo 1',
@@ -526,8 +532,7 @@ describe('le groupe, subdivision et non appartenance', () => {
         subjectId: SUBJECT_ID,
         subjectName: 'Physique',
         subjectShortName: 'Phys',
-        teacherProfileId: TUTOR_ID,
-        teacherName: 'Prof A',
+        teachers: [{ profileId: TUTOR_ID, name: 'Prof A' }],
         groupId: '99999999-9999-4999-8999-999999999999',
         groupName: 'TP A',
         room: 'Labo 1',
@@ -555,7 +560,7 @@ describe('le groupe, subdivision et non appartenance', () => {
       cohortId: CLASS_ID,
       groupId: GROUP_ID,
       subjectId: SUBJECT_ID,
-      teacherProfileId: TUTOR_ID,
+      teacherProfileIds: [TUTOR_ID],
       room: 'Labo 1',
       startsLocal: '2026-09-07T08:00',
       endsLocal: '2026-09-07T10:00'

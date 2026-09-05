@@ -21,7 +21,11 @@ import {
   listSeanceRules,
   listSeancesInWindow,
   updateSeance,
-  updateSeanceRule
+  updateSeanceRule,
+  addSeanceTeachers,
+  listRuleTeacherIds,
+  setSeanceRuleTeachers,
+  setSeanceTeachers
 } from '@cio/db/queries/timetable';
 import { expandRule, shiftDays, truncateRuleBefore } from '@cio/core/services/timetable/recurrence';
 import {
@@ -81,17 +85,25 @@ async function requireSubjectInOrg(subjectId: string, organizationId: string) {
 }
 
 /** Only the teaching team stands in front of a class; `null` is allowed, and frequent. */
-async function requireTeacherOnTeam(teacherProfileId: string | null | undefined, organizationId: string) {
-  if (!teacherProfileId) return;
+/**
+ * Chaque personne nommée est-elle de l'équipe enseignante ?
+ *
+ * Une liste depuis la co-animation, et la garde vaut pour chacun : c'est le
+ * second professeur d'un TIPE, ajouté d'un clic, qui aurait le plus de chances
+ * d'être quelqu'un qui n'enseigne pas.
+ */
+async function requireTeachersOnTeam(teacherProfileIds: string[] | undefined, organizationId: string) {
+  if (!teacherProfileIds || teacherProfileIds.length === 0) return;
 
   const team = await listTeachingProfiles(organizationId);
+  const known = new Set(team.map((member) => member.profileId));
 
-  if (!team.some((member) => member.profileId === teacherProfileId)) {
+  if (teacherProfileIds.some((profileId) => !known.has(profileId))) {
     throw new AppError(
       'This person is not on the teaching team',
       ErrorCodes.CLASS_TEACHER_NOT_IN_TEAM,
       400,
-      'teacherProfileId'
+      'teacherProfileIds'
     );
   }
 }
@@ -126,11 +138,20 @@ function nextDay(day: string): string {
  * Everything must match. A TP split in two groups is the same class at the same
  * hour with two teachers and two rooms, and it must stay writable.
  */
+/** Deux équipes identiques, quel que soit l'ordre : la liste vient d'un écran, pas d'un tri. */
+function sameTeam(existing: { profileId: string }[], candidate: string[]): boolean {
+  if (existing.length !== candidate.length) return false;
+
+  const known = new Set(existing.map((member) => member.profileId));
+
+  return candidate.every((profileId) => known.has(profileId));
+}
+
 function isReplica(
   seance: SeanceRow,
   candidate: {
     subjectId: string;
-    teacherProfileId: string | null;
+    teacherProfileIds?: string[];
     groupId?: string | null;
     room: string | null;
     startsLocal: string;
@@ -146,7 +167,7 @@ function isReplica(
     (seance.groupId ?? null) === (candidate.groupId ?? null) &&
     seance.startsLocal.slice(0, 16) === candidate.startsLocal.slice(0, 16) &&
     seance.endsLocal.slice(0, 16) === candidate.endsLocal.slice(0, 16) &&
-    (seance.teacherProfileId ?? null) === (candidate.teacherProfileId ?? null) &&
+    sameTeam(seance.teachers, candidate.teacherProfileIds ?? []) &&
     (seance.room ?? null) === (candidate.room ?? null)
   );
 }
@@ -231,7 +252,7 @@ export async function createSeanceService(
 ): Promise<TSeance> {
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
-  await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireTeachersOnTeam(data.teacherProfileIds, organizationId);
   await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   // An exact replica is refused rather than written: two identical lines on the
@@ -253,7 +274,6 @@ export async function createSeanceService(
     organizationId,
     cohortId: data.cohortId,
     subjectId: data.subjectId,
-    teacherProfileId: data.teacherProfileId,
     groupId: data.groupId,
     room: data.room,
     startsLocal: `${data.startsLocal}:00`,
@@ -264,6 +284,8 @@ export async function createSeanceService(
   if (!created) {
     throw new AppError('Failed to create the séance', ErrorCodes.SEANCE_CREATE_FAILED, 500);
   }
+
+  await setSeanceTeachers(created.id, data.teacherProfileIds);
 
   return created;
 }
@@ -284,7 +306,7 @@ export async function updateSeanceService(
 
   if (data.cohortId !== undefined) await requireClassInOrg(data.cohortId, organizationId);
   if (data.subjectId !== undefined) await requireSubjectInOrg(data.subjectId, organizationId);
-  if (data.teacherProfileId !== undefined) await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  if (data.teacherProfileIds !== undefined) await requireTeachersOnTeam(data.teacherProfileIds, organizationId);
 
   // La classe de référence est celle que la requête pose, ou celle déjà écrite :
   // déplacer une séance de groupe vers une autre classe sans changer son groupe
@@ -296,7 +318,7 @@ export async function updateSeanceService(
   const updated = await updateSeance(seanceId, {
     ...(data.cohortId !== undefined ? { cohortId: data.cohortId } : {}),
     ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {}),
-    ...(data.teacherProfileId !== undefined ? { teacherProfileId: data.teacherProfileId } : {}),
+
     ...(data.groupId !== undefined ? { groupId: data.groupId } : {}),
     ...(data.room !== undefined ? { room: data.room } : {}),
     startsLocal: `${data.startsLocal}:00`,
@@ -306,6 +328,10 @@ export async function updateSeanceService(
 
   if (!updated) {
     throw new AppError('Failed to update the séance', ErrorCodes.SEANCE_UPDATE_FAILED, 500);
+  }
+
+  if (data.teacherProfileIds !== undefined) {
+    await setSeanceTeachers(seanceId, data.teacherProfileIds);
   }
 
   return updated;
@@ -374,6 +400,10 @@ export async function listSeanceRulesService(organizationId: string, cohortId?: 
 async function materialise(rule: TSeanceRule, fromDay: string, profileId: string): Promise<number> {
   const horizon = shiftDays(fromDay, HORIZON_DAYS);
   const occupied = new Set(await listRuleOccupiedDays(rule.id, fromDay));
+  // L'équipe du créneau, lue une fois et recopiée sur chaque séance produite :
+  // c'est elle qui fait qu'un TIPE apparaît dans l'emploi du temps de ses deux
+  // professeurs, semaine après semaine.
+  const teacherProfileIds = await listRuleTeacherIds(rule.id);
 
   // Days already carrying the very same séance — posed by hand, or by another
   // rule that says the same thing. Writing a second identical line would give
@@ -389,7 +419,8 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
     const day = seance.startsLocal.slice(0, 10);
     const replica = isReplica(seance, {
       subjectId: rule.subjectId,
-      teacherProfileId: rule.teacherProfileId,
+      teacherProfileIds,
+      groupId: rule.groupId,
       room: rule.room,
       startsLocal: `${day}T${rule.startsAtLocal}`,
       endsLocal: `${day}T${rule.endsAtLocal}`
@@ -409,12 +440,11 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
     horizon
   ).filter((occurrence) => !occupied.has(occurrence.date));
 
-  return createSeances(
+  const createdIds = await createSeances(
     occurrences.map((occurrence) => ({
       organizationId: rule.organizationId,
       cohortId: rule.cohortId,
       subjectId: rule.subjectId,
-      teacherProfileId: rule.teacherProfileId,
       // Le groupe descend de la règle vers chaque séance : sans cela, une
       // récurrence de TP régénérée rendrait des séances de classe entière.
       groupId: rule.groupId,
@@ -426,6 +456,16 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
       createdByProfileId: profileId
     }))
   );
+
+  // L'équipe se pose en une écriture pour toute la matérialisation : une par
+  // séance ferait autant d'allers-retours qu'il y a de semaines dans l'année.
+  if (teacherProfileIds.length > 0 && createdIds.length > 0) {
+    await addSeanceTeachers(
+      createdIds.flatMap((seanceId) => teacherProfileIds.map((profileId) => ({ seanceId, profileId })))
+    );
+  }
+
+  return createdIds.length;
 }
 
 export async function createSeanceRuleService(
@@ -435,14 +475,13 @@ export async function createSeanceRuleService(
 ): Promise<{ rule: TSeanceRule; created: number }> {
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
-  await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireTeachersOnTeam(data.teacherProfileIds, organizationId);
   await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   const rule = await createSeanceRule({
     organizationId,
     cohortId: data.cohortId,
     subjectId: data.subjectId,
-    teacherProfileId: data.teacherProfileId,
     groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,
@@ -455,6 +494,11 @@ export async function createSeanceRuleService(
   if (!rule) {
     throw new AppError('Failed to create the recurring slot', ErrorCodes.SEANCE_RULE_CREATE_FAILED, 500);
   }
+
+  // L'équipe avant la matérialisation : celle-ci la relit pour en doter chaque
+  // séance, et l'ordre inverse produirait une année de séances sans personne
+  // devant.
+  await setSeanceRuleTeachers(rule.id, data.teacherProfileIds);
 
   const created = await materialise(rule, data.startsOn, profileId);
 
@@ -483,13 +527,12 @@ export async function updateSeanceRuleService(
   await requireRuleInOrg(ruleId, organizationId);
   await requireClassInOrg(data.cohortId, organizationId);
   await requireSubjectInOrg(data.subjectId, organizationId);
-  await requireTeacherOnTeam(data.teacherProfileId, organizationId);
+  await requireTeachersOnTeam(data.teacherProfileIds, organizationId);
   await requireGroupInClass(data.groupId, data.cohortId, organizationId);
 
   const updated = await updateSeanceRule(ruleId, {
     cohortId: data.cohortId,
     subjectId: data.subjectId,
-    teacherProfileId: data.teacherProfileId,
     groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,
@@ -501,6 +544,8 @@ export async function updateSeanceRuleService(
   if (!updated) {
     throw new AppError('Failed to update the recurring slot', ErrorCodes.SEANCE_RULE_UPDATE_FAILED, 500);
   }
+
+  await setSeanceRuleTeachers(ruleId, data.teacherProfileIds);
 
   const from = today();
   const removed = await deleteRuleSeancesFrom(ruleId, from);

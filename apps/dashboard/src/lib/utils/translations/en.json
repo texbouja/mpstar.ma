@@ -5555,7 +5555,9 @@
       "save_this_one": "Save this séance",
       "save_series": "Save the series",
       "group": "Group",
-      "whole_class": "Whole class"
+      "whole_class": "Whole class",
+      "add_teacher": "Add a teacher",
+      "remove_teacher": "Remove"
     },
     "cancel": {
       "title": "Cancel this séance?",

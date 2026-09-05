@@ -34,8 +34,13 @@ export interface SeanceRow {
   subjectId: string;
   subjectName: string;
   subjectShortName: string;
-  teacherProfileId: string | null;
-  teacherName: string | null;
+  /**
+   * Ceux qui assurent l'heure, dans l'ordre des noms.
+   *
+   * Une liste et non un champ : le TIPE se tient à deux, et une lecture qui
+   * rendrait « le » professeur devrait choisir lequel taire.
+   */
+  teachers: { profileId: string; name: string }[];
   /** `null` quand la séance vise la classe entière — le cas courant. */
   groupId: string | null;
   groupName: string | null;
@@ -54,8 +59,6 @@ const seanceSelection = {
   subjectId: schema.subject.id,
   subjectName: schema.subject.name,
   subjectShortName: schema.subject.shortName,
-  teacherProfileId: schema.seance.teacherProfileId,
-  teacherName: schema.profile.fullname,
   groupId: schema.seance.groupId,
   groupName: schema.classGroup.name,
   room: schema.seance.room,
@@ -97,8 +100,19 @@ export async function listSeancesInWindow(options: {
       filters.push(inArray(schema.seance.cohortId, options.cohortIds));
     }
 
+    // « Les heures que j'assure » se lit dans la liaison. Un `inArray` sur une
+    // sous-requête plutôt qu'une jointure : joindre dupliquerait la séance
+    // co-animée autant de fois qu'elle a de professeurs.
     if (options.teacherProfileId) {
-      filters.push(eq(schema.seance.teacherProfileId, options.teacherProfileId));
+      filters.push(
+        inArray(
+          schema.seance.id,
+          db
+            .select({ id: schema.seanceTeacher.seanceId })
+            .from(schema.seanceTeacher)
+            .where(eq(schema.seanceTeacher.profileId, options.teacherProfileId))
+        )
+      );
     }
 
     const rows = await db
@@ -106,13 +120,18 @@ export async function listSeancesInWindow(options: {
       .from(schema.seance)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seance.cohortId))
       .innerJoin(schema.subject, eq(schema.subject.id, schema.seance.subjectId))
-      .leftJoin(schema.profile, eq(schema.profile.id, schema.seance.teacherProfileId))
       .leftJoin(schema.classGroup, eq(schema.classGroup.id, schema.seance.groupId))
       .where(and(...filters))
       .orderBy(asc(schema.seance.startsLocal), asc(schema.cohort.name));
 
+    // Les professeurs sont lus en une seule requête pour toute la fenêtre, puis
+    // rattachés en mémoire : une jointure aurait rendu la séance co-animée deux
+    // fois, et la grille l'aurait dessinée deux fois.
+    const teachersBySeance = await listTeachersOfSeances(rows.map((row) => row.id));
+
     return rows.map((row) => ({
       ...row,
+      teachers: teachersBySeance.get(row.id) ?? [],
       startsLocal: toIsoLocal(row.startsLocal),
       endsLocal: toIsoLocal(row.endsLocal)
     }));
@@ -133,14 +152,20 @@ export async function createSeance(data: TNewSeance): Promise<TSeance | null> {
   }
 }
 
-/** Writes a whole materialisation at once: a half-written rule is a timetable nobody can trust. */
-export async function createSeances(rows: TNewSeance[]): Promise<number> {
-  if (rows.length === 0) return 0;
+/**
+ * Writes a whole materialisation at once: a half-written rule is a timetable
+ * nobody can trust.
+ *
+ * Rend les identifiants et non un compte : la co-animation se pose ensuite sur
+ * chacune des séances produites, et il faut savoir lesquelles.
+ */
+export async function createSeances(rows: TNewSeance[]): Promise<string[]> {
+  if (rows.length === 0) return [];
 
   try {
     const created = await db.insert(schema.seance).values(rows).returning({ id: schema.seance.id });
 
-    return created.length;
+    return created.map((row) => row.id);
   } catch (error) {
     console.error('createSeances error:', error);
     throw new Error('Failed to materialise the rule');
@@ -232,5 +257,78 @@ export async function listRuleOccupiedDays(ruleId: string, fromDay: string): Pro
   } catch (error) {
     console.error('listRuleOccupiedDays error:', error);
     throw new Error('Failed to read the occurrences of this rule');
+  }
+}
+
+/**
+ * Qui assure chacune de ces séances.
+ *
+ * Rendue indexée par séance parce que c'est ainsi qu'on la consomme, et lue en
+ * une fois pour toute une fenêtre : une requête par séance ferait quelques
+ * centaines d'allers-retours pour dessiner une semaine.
+ */
+export async function listTeachersOfSeances(
+  seanceIds: string[]
+): Promise<Map<string, { profileId: string; name: string }[]>> {
+  if (seanceIds.length === 0) return new Map();
+
+  try {
+    const rows = await db
+      .select({
+        seanceId: schema.seanceTeacher.seanceId,
+        profileId: schema.seanceTeacher.profileId,
+        name: schema.profile.fullname
+      })
+      .from(schema.seanceTeacher)
+      .innerJoin(schema.profile, eq(schema.profile.id, schema.seanceTeacher.profileId))
+      .where(inArray(schema.seanceTeacher.seanceId, seanceIds))
+      .orderBy(asc(schema.profile.fullname));
+
+    const bySeance = new Map<string, { profileId: string; name: string }[]>();
+
+    for (const row of rows) {
+      const known = bySeance.get(row.seanceId) ?? [];
+      known.push({ profileId: row.profileId, name: row.name });
+      bySeance.set(row.seanceId, known);
+    }
+
+    return bySeance;
+  } catch (error) {
+    console.error('listTeachersOfSeances error:', error);
+    throw new Error('Failed to read who teaches these séances');
+  }
+}
+
+/** Remplace l'équipe d'une séance — l'ensemble entier, jamais une différence. */
+export async function setSeanceTeachers(seanceId: string, profileIds: string[]): Promise<void> {
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.seanceTeacher).where(eq(schema.seanceTeacher.seanceId, seanceId));
+
+      if (profileIds.length === 0) return;
+
+      await tx.insert(schema.seanceTeacher).values(profileIds.map((profileId) => ({ seanceId, profileId })));
+    });
+  } catch (error) {
+    console.error('setSeanceTeachers error:', error);
+    throw new Error('Failed to set who teaches this séance');
+  }
+}
+
+/** Pose la même équipe sur toutes les séances d'une matérialisation, en une écriture. */
+export async function addSeanceTeachers(rows: { seanceId: string; profileId: string }[]): Promise<number> {
+  if (rows.length === 0) return 0;
+
+  try {
+    const created = await db
+      .insert(schema.seanceTeacher)
+      .values(rows)
+      .onConflictDoNothing()
+      .returning({ id: schema.seanceTeacher.id });
+
+    return created.length;
+  } catch (error) {
+    console.error('addSeanceTeachers error:', error);
+    throw new Error('Failed to staff the séances');
   }
 }
