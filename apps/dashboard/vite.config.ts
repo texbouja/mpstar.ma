@@ -82,6 +82,26 @@ function getServer(params) {
   // does not publish, so the page loads and then silently stops reloading.
   if (VITE_DEV_PUBLIC_HOST) {
     return {
+      // L'exploration au démarrage, et la raison est precise.
+      //
+      // Vite ne decouvre les dependances qu'en transformant les fichiers qu'on
+      // lui demande. La premiere visite d'une zone de l'application en revele
+      // donc de nouvelles, il re-optimise, son empreinte change et il recharge
+      // la page — au passage, un import dynamique deja en vol echoue avec
+      // « error loading dynamically imported module ». Un rechargement suffit
+      // a l'effacer, ce qui le rend d'autant plus penible : ca ressemble a une
+      // panne alors que c'est un demarrage a froid.
+      //
+      // On ne peut pas s'en premunir en listant ces dependances dans
+      // `optimizeDeps.include` : sous la disposition isolee de pnpm, la plupart
+      // appartiennent a `@cio/ui` et ne se resolvent pas depuis la racine du
+      // dashboard. L'exploration, elle, passe par le vrai graphe d'imports et
+      // n'a pas ce probleme.
+      //
+      // Le cout est quelques secondes au demarrage, payees une fois.
+      warmup: {
+        clientFiles: ['./src/routes/**/+*.svelte', './src/lib/features/**/*.svelte']
+      },
       // Sans adresse explicite, Vite ne s'attache qu'a `[::1]` : un proxy qui
       // compose `127.0.0.1:5173` recoit alors « connection refused », et le
       // site repond 502 alors que le serveur tourne.
