@@ -8,6 +8,9 @@
 - Deux diagnostics indépendants ont été faits le même jour ; ce document les
   fusionne et **corrige** l'arithmétique de l'un d'eux (§ L'audit des deux
   diagnostics).
+- **Lot 1 livré le 5 septembre 2026** : `https://dev.mpstar.ma` sert le serveur
+  de développement, HMR compris. Deux pièges trouvés à l'exécution, consignés
+  aux § 1.3 et § 1.4.
 
 ## Le cadrage : ce que coûte vraiment un déploiement
 
@@ -146,7 +149,12 @@ en-tête `Host` autre que localhost. Ajouter :
 - `hmr: { protocol: 'wss', host: 'dev.mpstar.ma', clientPort: 443 }`, sans quoi
   le client HMR tenterait `ws://dev.mpstar.ma:5173` et échouerait en silence.
 
-Ces valeurs viennent de l'environnement (`DEV_PUBLIC_HOST`), pour qu'un
+- `host: '127.0.0.1'` — **piège trouvé à l'exécution**. Sans adresse
+  explicite, Vite ne s'attache qu'à `[::1]` ; nginx compose `127.0.0.1:5173`
+  et reçoit « connection refused ». Le site répond 502 alors que le serveur
+  tourne parfaitement, ce qui envoie chercher l'erreur du mauvais côté.
+
+Ces valeurs viennent de l'environnement (`VITE_DEV_PUBLIC_HOST`), pour qu'un
 contributeur qui n'a pas ce VPS ne les subisse pas.
 
 ### 1.4 `apps/dashboard/.env`
@@ -155,7 +163,11 @@ contributeur qui n'a pas ce VPS ne les subisse pas.
 - `PRIVATE_SERVER_URL=http://127.0.0.1:3081` — l'API **déployée** ;
 - `PRIVATE_SERVER_KEY` identique à celui de `/opt/mpstar/.env`, sinon rien ne
   s'authentifie ;
-- `PUBLIC_IS_SELFHOSTED` aligné sur celui de l'API déployée.
+- `PUBLIC_IS_SELFHOSTED` aligné sur celui de l'API déployée ;
+- `PRIVATE_APP_SUBDOMAINS=app,dev` — **piège trouvé à l'exécution**. Sans
+  `dev` dans cette liste, `layout-setup.ts` traite `dev.mpstar.ma` comme le
+  site d'un locataire nommé « dev », cherche une organisation de ce nom, n'en
+  trouve aucune et sert la mauvaise page. Rien dans l'erreur ne l'aurait dit.
 
 À ce stade, **l'API de dev n'existe pas** : le dashboard de dev parle à l'API de
 production. Les modifications d'écran sont instantanées ; une modification d'API
@@ -173,6 +185,19 @@ hors du dépôt, comme le reste.
 Modifier une chaîne visible, recharger `https://dev.mpstar.ma` : le changement
 apparaît **sans construction ni commit**. Vérifier aussi qu'une session s'ouvre
 (connexion complète) et qu'un appel RPC aboutit — c'est ce qui prouve D3.
+
+### Ce que la vérification a donné
+
+- `https://dev.mpstar.ma/login` : 200, page complète servie par Vite.
+- Poignée de main WebSocket HMR : **101 Switching Protocols** (en HTTP/1.1 ;
+  en HTTP/2 le test répond 200 sans monter en grade — c'est le protocole du
+  test qui trompe, pas le montage, les navigateurs ouvrant leurs WebSockets
+  en HTTP/1.1).
+- `https://dev.mpstar.ma/proxy/health` : 200,
+  `{"status":"ok","postgres":true,"redis":true}` — le relais de première
+  partie atteint l'API déployée, ce qui vérifie D3 de bout en bout.
+- Une chaîne de traduction modifiée est apparue dans la page **sans
+  construction ni commit**, puis a été remise.
 
 ### Point d'arrêt 1
 
