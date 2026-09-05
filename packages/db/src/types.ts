@@ -332,6 +332,9 @@ export type TAssessmentKind = (typeof schema.assessmentKind.enumValues)[number];
 export type TClassTeacher = typeof schema.classTeacher.$inferSelect;
 export type TNewClassTeacher = typeof schema.classTeacher.$inferInsert;
 
+export type TTeacherSubject = typeof schema.teacherSubject.$inferSelect;
+export type TNewTeacherSubject = typeof schema.teacherSubject.$inferInsert;
+
 export type TSeance = typeof schema.seance.$inferSelect;
 export type TNewSeance = typeof schema.seance.$inferInsert;
 

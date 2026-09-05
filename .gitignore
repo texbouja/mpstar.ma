@@ -85,3 +85,8 @@ backups/
 # fichier non suivi ici suffit à faire refuser tout déploiement — deploy.sh
 # exige un arbre propre.
 prd/name-refactoring/
+
+# Rapport d'anticipation sur le passage de TipTap/KaTeX à CodeMirror/markdown-it
+# et la convergence avec azprose : un relevé d'état et des décisions, pas encore
+# un plan exécutable. Même raison que ci-dessus — deploy.sh exige un arbre propre.
+prd/rendu-markdown-azprose/

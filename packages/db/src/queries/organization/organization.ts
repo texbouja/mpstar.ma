@@ -567,10 +567,15 @@ export const getOrganizationTeam = async (orgId: string) => {
         id: schema.profile.id,
         fullname: schema.profile.fullname,
         email: schema.profile.email
-      }
+      },
+      // A deactivated colleague stays in the listing — the screen must be able to
+      // say « closed » and offer to reopen, which a row removed from the answer
+      // could not do.
+      banned: schema.user.banned
     })
     .from(schema.organizationmember)
     .leftJoin(schema.profile, eq(schema.organizationmember.profileId, schema.profile.id))
+    .leftJoin(schema.user, eq(schema.user.id, schema.organizationmember.profileId))
     .where(
       and(
         eq(schema.organizationmember.organizationId, orgId),
@@ -585,7 +590,8 @@ export const getOrganizationTeam = async (orgId: string) => {
     verified: member.verified,
     roleId: member.roleId,
     profileId: member.profile?.id,
-    fullname: member.profile?.fullname || ''
+    fullname: member.profile?.fullname || '',
+    active: member.banned !== true
   }));
 };
 

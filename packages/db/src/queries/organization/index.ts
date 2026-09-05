@@ -7,3 +7,4 @@ export * from './automation-usage';
 export * from './sso';
 export * from './token-auth';
 export * from './types';
+export * from './teacher-subject';

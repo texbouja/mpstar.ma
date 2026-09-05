@@ -3471,6 +3471,24 @@
             "toggle_label": "Link invite active",
             "disabled_notice": "This link is disabled. Enable it to allow new members to join via link.",
             "select_role": "Select a role"
+          },
+          "create": {
+            "heading": "Create a member",
+            "description": "Opens the account and its mailbox at once. The person can sign in straight away — no invitation to accept.",
+            "fullname": "Full name",
+            "address": "Address",
+            "contact_email": "Personal email (optional)",
+            "contact_help": "If given, the sign-in details are sent there.",
+            "subjects": "Subjects taught",
+            "no_subject": "No subject has been created for this organization yet.",
+            "password_notice": "The account opens with the temporary password 12345678. Ask the member to choose a strong password on their first sign-in.",
+            "done": "Account created: {email}",
+            "submit": "Create the account"
+          },
+          "status": {
+            "deactivated": "Deactivated",
+            "deactivate": "Deactivate",
+            "reactivate": "Reactivate"
           }
         }
       },
@@ -4407,7 +4425,13 @@
       "user_exists": "User Already Exists",
       "invite_fail": "Failed to send invite, please try again",
       "remove_fail": "Failed to remove user, please try again",
-      "remove_success": "Member removed successfully"
+      "remove_success": "Member removed successfully",
+      "created": "Member created",
+      "create_failed": "Failed to create the member, please try again",
+      "subjects_saved": "Subjects saved",
+      "reactivated": "Account reopened",
+      "deactivated": "Account closed",
+      "status_failed": "Failed to change the account status, please try again"
     },
     "link_invite": {
       "generated": "Link invite generated",

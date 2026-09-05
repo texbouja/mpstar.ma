@@ -28,11 +28,13 @@ export * from './submission-received';
 export * from './submission-graded';
 export * from './student-limit-reached';
 export * from './student-limit-approaching';
+export * from './team-member-created';
 
 import type { newsfeedCommentEmail, newsfeedPostEmail } from './newsfeed';
 
 // Import types for schema mapping (must be after exports to avoid circular dependency)
 import type { forgotPasswordEmail } from './forgot-password';
+import type { teamMemberCreatedEmail } from './team-member-created';
 import type { inviteTeacherEmail } from './invite-teacher';
 import type { onPasswordResetEmail } from './on-password-reset';
 import type { studentCourseInviteEmail } from './student-course-invite';
@@ -62,6 +64,7 @@ import type { welcomeEmail } from './welcome';
  */
 export type EmailSchemas = {
   forgotPassword: typeof forgotPasswordEmail.template.schema;
+  teamMemberCreated: typeof teamMemberCreatedEmail.template.schema;
   welcome: typeof welcomeEmail.template.schema;
   verifyEmail: typeof verifyEmailEmail.template.schema;
   onPasswordReset: typeof onPasswordResetEmail.template.schema;

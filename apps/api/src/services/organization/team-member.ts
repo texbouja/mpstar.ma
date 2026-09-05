@@ -1,0 +1,198 @@
+import type { TCreateTeamMember, TSetTeacherSubjects } from '@cio/utils/validation/organization';
+import {
+  countSubjectsInOrg,
+  getOrganizationById,
+  getOrganizationMemberIdByOrgAndProfile,
+  insertOrganizationMembersOnConflictDoNothing,
+  setTeacherSubjects
+} from '@cio/db/queries/organization';
+import { auth } from '@cio/db/auth';
+import { getUserByEmail, markEmailVerified, setUserBanned } from '@cio/db/queries/auth';
+import { enqueueMailDirectoryAlign } from '@cio/jobs';
+import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
+
+import { AppError, ErrorCodes } from '@api/utils/errors';
+import { enqueueTransactionalEmail } from '@api/services/jobs';
+
+/**
+ * Opening an account for a colleague, active on the spot.
+ *
+ * The invitation flow stays beside this one and answers a different need: it is
+ * for someone who already has an address and will choose their own password.
+ * This is for the house's own staff — they are given an address of the house,
+ * and they can sign in a minute later.
+ *
+ * **ADMIN only**, like every other team route: seeing and staffing the team is
+ * not something the scolarité does, and `audience:manage` — which STAFF and
+ * TUTOR hold — is about pupils.
+ */
+
+/**
+ * The password every account is opened with.
+ *
+ * Deliberately weak, deliberately known, and deliberately said out loud in the
+ * message that carries it: an account created by somebody else has a first
+ * password that somebody else knows. It protects nothing until the person
+ * changes it, which the screen and the email both insist upon. The alternative —
+ * a strong random password nobody can transmit safely — would be typed into a
+ * chat window and be no better.
+ */
+const INITIAL_PASSWORD = '12345678';
+
+interface CreatedTeamMember {
+  userId: string;
+  email: string;
+  fullname: string;
+  roleId: number;
+  /** True when a personal address was given and the notification went out. */
+  notified: boolean;
+}
+
+/**
+ * Creates the account, its membership, what it teaches, and its mailbox.
+ *
+ * The mailbox is **not** opened inline: a job carries it. The application's
+ * write must not fail because the mail server is slow, and a retry belongs to
+ * the queue. The reconciliation sweep catches whatever the job misses.
+ */
+export async function createTeamMemberService(
+  organizationId: string,
+  data: TCreateTeamMember
+): Promise<CreatedTeamMember> {
+  const organization = await getOrganizationById(organizationId);
+  if (!organization) {
+    throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
+  }
+
+  const domain = organization.siteName ? `${organization.siteName}.ma` : null;
+  const mailDomain = process.env.STALWART_MAIL_DOMAIN ?? domain;
+
+  if (!mailDomain) {
+    throw new AppError('No mail domain is configured', ErrorCodes.ORGANIZATION_NOT_FOUND, 400);
+  }
+
+  const email = `${data.localPart}@${mailDomain}`;
+
+  if (data.subjectIds.length > 0) {
+    const known = await countSubjectsInOrg(organizationId, data.subjectIds);
+
+    if (known !== data.subjectIds.length) {
+      throw new AppError(
+        'One of the subjects does not belong to this organization',
+        ErrorCodes.SUBJECT_NOT_FOUND,
+        404,
+        'subjectIds'
+      );
+    }
+  }
+
+  const existing = await getUserByEmail(email);
+  if (existing) {
+    throw new AppError('This address is already taken', ErrorCodes.ORG_TEAM_EMAIL_EXISTS, 409, 'localPart');
+  }
+
+  // better-auth writes the user, its bcrypt credential and — through the user
+  // create hook — the profile. Going around it would produce an account that
+  // cannot sign in, which is worse than no account.
+  const created = await auth.api.signUpEmail({
+    body: { name: data.fullname, email, password: INITIAL_PASSWORD }
+  });
+
+  const userId = created.user.id;
+
+  // An account nobody verified opens on a blocking modal the person cannot pass
+  // without a mailbox they cannot yet read. Created here means verified here.
+  await markEmailVerified(userId);
+
+  await insertOrganizationMembersOnConflictDoNothing([
+    { organizationId, profileId: userId, email, roleId: data.roleId, verified: true }
+  ]);
+
+  await setTeacherSubjects(organizationId, userId, data.subjectIds);
+
+  await enqueueMailDirectoryAlign({ userId });
+
+  const notified = Boolean(data.contactEmail);
+
+  if (data.contactEmail) {
+    await enqueueTransactionalEmail('teamMemberCreated', {
+      to: data.contactEmail,
+      fields: {
+        fullname: data.fullname,
+        email,
+        temporaryPassword: INITIAL_PASSWORD,
+        orgName: organization.name,
+        loginLink: `${getAppBaseUrl()}/login`
+      },
+      from: 'MPStar <noreply@mpstar.ma>',
+      subject: 'Your MPStar account is open',
+      idempotencyKey: `team-member-created:${userId}`
+    });
+  }
+
+  return { userId, email, fullname: data.fullname, roleId: data.roleId, notified };
+}
+
+/** Records what an existing member teaches — the whole set, never a difference. */
+export async function setTeamMemberSubjectsService(
+  organizationId: string,
+  profileId: string,
+  data: TSetTeacherSubjects
+): Promise<{ subjectIds: string[] }> {
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) {
+    throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  if (data.subjectIds.length > 0) {
+    const known = await countSubjectsInOrg(organizationId, data.subjectIds);
+
+    if (known !== data.subjectIds.length) {
+      throw new AppError(
+        'One of the subjects does not belong to this organization',
+        ErrorCodes.SUBJECT_NOT_FOUND,
+        404,
+        'subjectIds'
+      );
+    }
+  }
+
+  await setTeacherSubjects(organizationId, profileId, data.subjectIds);
+
+  return { subjectIds: data.subjectIds };
+}
+
+/**
+ * Closes a colleague's account, or reopens it.
+ *
+ * Three things happen at once, and the order matters: the ban is written, the
+ * sessions are dropped in the same transaction, and the mailbox follows through
+ * the alignment job. Anything less leaves a way in — a live cookie, or a mailbox
+ * that still answers on IMAP with a password the application no longer honours.
+ *
+ * Never a deletion. The person's marks, their comments and their messages stay
+ * where they are, attributed to them; the mailbox keeps its messages and merely
+ * loses its password. Reopening is one call, which is the whole reason to
+ * deactivate rather than delete.
+ */
+export async function setTeamMemberActiveService(
+  organizationId: string,
+  profileId: string,
+  active: boolean,
+  actorId: string
+): Promise<{ profileId: string; active: boolean }> {
+  if (profileId === actorId) {
+    throw new AppError('You cannot deactivate your own account', ErrorCodes.ORG_MEMBER_SELF_ACTION, 400);
+  }
+
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) {
+    throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  await setUserBanned(profileId, !active);
+
+  await enqueueMailDirectoryAlign({ userId: profileId });
+
+  return { profileId, active };
+}

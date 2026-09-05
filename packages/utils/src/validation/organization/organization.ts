@@ -142,6 +142,56 @@ export const ZInviteTeamMembers = z.object({
 
 export type TInviteTeamMembers = z.infer<typeof ZInviteTeamMembers>;
 
+/**
+ * Adding a colleague who is active immediately, without an invitation.
+ *
+ * The invitation still exists beside this: it is for someone who already has an
+ * address and will choose their own password. This is for the house's own staff,
+ * who are given an address of the house on the spot.
+ *
+ * `localPart` is the left-hand side of the address the platform opens — the
+ * domain is the organization's, never the caller's choice. `contactEmail` is a
+ * personal address, used once, to tell the person their account exists.
+ */
+export const ZCreateTeamMember = z.object({
+  fullname: z.string().trim().min(2).max(120),
+  /** `sehli` for `sehli@mpstar.ma`: letters, digits, dot and dash, nothing else. */
+  localPart: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2)
+    .max(64)
+    .regex(/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/, 'An address is made of letters, digits, dots and dashes'),
+  roleId: z.number().int().positive(),
+  /** Optional personal address, notified once. Never becomes the login. */
+  contactEmail: z.string().email().optional().or(z.literal('')),
+  /** What this person teaches. Empty for someone who does not teach. */
+  subjectIds: z.array(z.string().uuid()).max(30).default([])
+});
+export type TCreateTeamMember = z.infer<typeof ZCreateTeamMember>;
+
+/** What one member teaches, edited from the team screen. */
+/**
+ * Closing or reopening an account.
+ *
+ * A boolean and not a verb: the screen shows a state and sends the state it
+ * wants, so pressing the same control twice can never produce two bans.
+ */
+export const ZSetTeamMemberActive = z.object({
+  active: z.boolean()
+});
+export type TSetTeamMemberActive = z.infer<typeof ZSetTeamMemberActive>;
+
+export const ZSetTeacherSubjects = z.object({
+  subjectIds: z.array(z.string().uuid()).max(30)
+});
+export type TSetTeacherSubjects = z.infer<typeof ZSetTeacherSubjects>;
+
+/** A member designated by their profile id — the id the team listing carries. */
+export const ZTeamMemberParam = z.object({ profileId: z.string().uuid() });
+export type TTeamMemberParam = z.infer<typeof ZTeamMemberParam>;
+
 export const ZRemoveTeamMember = z.object({
   memberId: z.coerce.number().int().positive()
 });

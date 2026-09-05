@@ -381,7 +381,13 @@
       "user_exists": "L'utilisateur existe déjà",
       "invite_fail": "Échec de l'envoi de l'invitation, veuillez réessayer",
       "remove_fail": "Échec de la suppression de l'utilisateur, veuillez réessayer",
-      "remove_success": "Membre supprimé avec succès"
+      "remove_success": "Membre supprimé avec succès",
+      "created": "Membre créé",
+      "create_failed": "Échec de la création du membre, veuillez réessayer",
+      "subjects_saved": "Matières enregistrées",
+      "reactivated": "Compte rouvert",
+      "deactivated": "Compte fermé",
+      "status_failed": "Échec du changement de statut du compte, veuillez réessayer"
     },
     "lms": {
       "error": {
@@ -1302,6 +1308,24 @@
             "toggle_label": "Invitation de lien active",
             "disabled_notice": "Ce lien est désactivé. Activez-le pour permettre aux nouveaux membres de rejoindre via un lien.",
             "select_role": "Sélectionnez un rôle"
+          },
+          "create": {
+            "heading": "Créer un membre",
+            "description": "Ouvre le compte et sa boîte aux lettres immédiatement. La personne peut se connecter tout de suite, sans invitation à accepter.",
+            "fullname": "Nom complet",
+            "address": "Adresse",
+            "contact_email": "Courriel personnel (facultatif)",
+            "contact_help": "S'il est renseigné, les identifiants y sont envoyés.",
+            "subjects": "Matières enseignées",
+            "no_subject": "Aucune matière n'a encore été créée pour cette organisation.",
+            "password_notice": "Le compte s'ouvre avec le mot de passe temporaire 12345678. Demandez au membre de choisir un mot de passe fort dès sa première connexion.",
+            "done": "Compte créé : {email}",
+            "submit": "Créer le compte"
+          },
+          "status": {
+            "deactivated": "Désactivé",
+            "deactivate": "Désactiver",
+            "reactivate": "Réactiver"
           }
         },
         "roles": {

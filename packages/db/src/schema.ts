@@ -4531,6 +4531,58 @@ export const assessmentMessage = pgTable(
 );
 
 /**
+ * What a teacher teaches — the discipline, not the timetable.
+ *
+ * The application knew who was on the teaching team and knew its subjects, but
+ * nothing said that M. X teaches mathematics. That fact is asked for the moment
+ * a member is created, because it is the moment it is known and the only moment
+ * somebody will bother to type it.
+ *
+ * **Distinct from `class_teacher` on purpose.** This says « il enseigne les
+ * mathématiques » ; `class_teacher` says « il enseigne les mathématiques en
+ * MPSI 1 ». The first exists before any class is staffed and survives a year
+ * where he holds none; the second is an assignment with a room and an hour
+ * behind it. A teacher with no class must still have a discipline.
+ */
+export const teacherSubject = pgTable(
+  'teacher_subject',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    subjectId: uuid('subject_id').notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'teacher_subject_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'teacher_subject_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.subjectId],
+      foreignColumns: [subject.id],
+      name: 'teacher_subject_subject_id_fkey'
+    }).onDelete('cascade'),
+    unique('teacher_subject_organization_id_profile_id_subject_id_unique').on(
+      table.organizationId,
+      table.profileId,
+      table.subjectId
+    ),
+    index('idx_teacher_subject_organization_id').on(table.organizationId),
+    index('idx_teacher_subject_profile_id').on(table.profileId)
+  ]
+);
+
+/**
  * Who teaches what, in which class — `(cohort_id, subject_id, profile_id)`.
  *
  * This is what gives « ses classes » a meaning for a teacher. Without it, the

@@ -135,3 +135,15 @@ export type GetTokenAuthRequest = (typeof classroomio.organization)['token-auth'
 export type RotateTokenAuthRequest = (typeof classroomio.organization)['token-auth']['rotate']['$post'];
 export type DeleteTokenAuthRequest = (typeof classroomio.organization)['token-auth']['$delete'];
 export type ActivateTokenAuthRequest = (typeof classroomio.organization)['token-auth']['activate']['$put'];
+
+/**
+ * Opening an account for a colleague, active on the spot — beside the
+ * invitation, which is for someone who already has an address.
+ */
+export type CreateTeamMemberRequest = typeof classroomio.organization.team.$post;
+export type ListTeamSubjectsRequest = (typeof classroomio.organization.team)['subjects']['$get'];
+export type ListTeamSubjectsSuccess = Extract<InferResponseType<ListTeamSubjectsRequest>, { success: true }>;
+/** One line of « who teaches what » — the discipline, not the timetable. */
+export type TeamSubject = ListTeamSubjectsSuccess['data'][number];
+export type SetTeamSubjectsRequest = (typeof classroomio.organization.team)[':profileId']['subjects']['$put'];
+export type SetTeamMemberStatusRequest = (typeof classroomio.organization.team)[':profileId']['status']['$put'];

@@ -75,3 +75,22 @@ export async function listMailIdentities(): Promise<MailIdentity[]> {
     throw new Error('Failed to list the mail identities');
   }
 }
+
+/**
+ * Marks an address as verified.
+ *
+ * An account created for somebody by somebody else opens on a **blocking**
+ * verification modal, which they cannot pass without reading a mailbox they
+ * have not yet been told about. Created by an administrator means verified by
+ * an administrator; the alternative is an account that exists and cannot be
+ * used.
+ */
+export async function markEmailVerified(userId: string): Promise<void> {
+  try {
+    await db.execute(sql`UPDATE "user" SET email_verified = true WHERE id = ${userId}`);
+    await db.execute(sql`UPDATE profile SET is_email_verified = true WHERE id = ${userId}`);
+  } catch (error) {
+    console.error('markEmailVerified error:', error);
+    throw new Error('Failed to mark the address as verified');
+  }
+}

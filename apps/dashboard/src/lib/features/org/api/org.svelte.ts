@@ -27,17 +27,25 @@ import type {
   TImportAudienceMembers,
   TUpdateOrganization
 } from '@cio/utils/validation/organization';
-import { ZCreateOrganization, ZUpdateOrganization } from '@cio/utils/validation/organization';
+import { ZCreateOrganization, ZCreateTeamMember, ZUpdateOrganization } from '@cio/utils/validation/organization';
+import type { TCreateTeamMember } from '@cio/utils/validation/organization';
+import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 
 import type { AccountOrg } from '$features/app/types';
-import type { GetTeamRequest } from '../utils/types';
+import type {
+  CreateTeamMemberRequest,
+  GetTeamRequest,
+  ListTeamSubjectsRequest,
+  SetTeamMemberStatusRequest,
+  SetTeamSubjectsRequest,
+  TeamSubject
+} from '../utils/types';
 import { ROLE } from '@cio/utils/constants';
 import { ROLE_LABEL } from '$lib/utils/constants/roles';
 import type { UpdateOrganizationRequest } from '../utils/types';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
-import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { resolve } from '$app/paths';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
@@ -471,6 +479,119 @@ class OrgApi extends BaseApiWithErrors {
    * @param emails Array of email addresses
    * @param roleId Role ID (ADMIN or TUTOR)
    */
+  /** What each member teaches, read beside the team listing. */
+  teamSubjects = $state<TeamSubject[]>([]);
+
+  async getTeamSubjects() {
+    return this.execute<ListTeamSubjectsRequest>({
+      requestFn: () => classroomio.organization.team.subjects.$get(),
+      logContext: 'listing what the team teaches',
+      onSuccess: (response) => {
+        this.teamSubjects = response.data;
+      },
+      onError: () => {
+        // A team screen without disciplines is still a usable team screen.
+      }
+    });
+  }
+
+  /**
+   * Opens an account that is active immediately, with its mailbox.
+   *
+   * Answers with the address the platform chose, because the caller typed only
+   * the left-hand side and the screen has to show what was actually created.
+   */
+  async createTeamMember(fields: TCreateTeamMember): Promise<{ email: string; notified: boolean } | null> {
+    const parsed = ZCreateTeamMember.safeParse(fields);
+    if (!parsed.success) {
+      this.errors = mapZodErrorsToTranslations(parsed.error);
+      return null;
+    }
+
+    let created: { email: string; notified: boolean } | null = null;
+
+    await this.execute<CreateTeamMemberRequest>({
+      requestFn: () => classroomio.organization.team.$post({ json: parsed.data }),
+      logContext: 'creating a team member',
+      onSuccess: (response) => {
+        created = { email: response.data.email, notified: response.data.notified };
+        snackbar.success('snackbar.team_members.created');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        if ('error' in result && 'field' in result) {
+          this.errors[result.field as string] = result.error;
+          return;
+        }
+        snackbar.error('snackbar.team_members.create_failed');
+      }
+    });
+
+    if (created) {
+      await this.getOrgTeam();
+      await this.getTeamSubjects();
+    }
+
+    return created;
+  }
+
+  /**
+   * Closes an account or reopens it.
+   *
+   * The listing is re-read afterwards rather than patched in place: the answer
+   * says what was asked for, and the listing says what is true — a member banned
+   * elsewhere in the meantime must not come back looking open.
+   */
+  async setTeamMemberActive(profileId: string, active: boolean): Promise<boolean> {
+    let saved = false;
+
+    await this.execute<SetTeamMemberStatusRequest>({
+      requestFn: () =>
+        classroomio.organization.team[':profileId'].status.$put({ param: { profileId }, json: { active } }),
+      logContext: 'changing an account status',
+      onSuccess: () => {
+        saved = true;
+        snackbar.success(active ? 'snackbar.team_members.reactivated' : 'snackbar.team_members.deactivated');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.team_members.status_failed');
+      }
+    });
+
+    if (saved) await this.getOrgTeam();
+
+    return saved;
+  }
+
+  /** Records what a member teaches — the whole set, never a difference. */
+  async setTeamMemberSubjects(profileId: string, subjectIds: string[]): Promise<boolean> {
+    let saved = false;
+
+    await this.execute<SetTeamSubjectsRequest>({
+      requestFn: () =>
+        classroomio.organization.team[':profileId'].subjects.$put({ param: { profileId }, json: { subjectIds } }),
+      logContext: 'recording what a member teaches',
+      onSuccess: () => {
+        saved = true;
+        snackbar.success('snackbar.team_members.subjects_saved');
+      },
+      onError: () => {
+        snackbar.error('snackbar.team_members.create_failed');
+      }
+    });
+
+    if (saved) await this.getTeamSubjects();
+
+    return saved;
+  }
+
   async inviteTeamMembers(emails: string[], roleId: number) {
     return this.execute<InviteTeamRequest>({
       requestFn: () =>

@@ -12,7 +12,11 @@ import {
   ZGetOrganizations,
   ZGetUserAnalytics,
   ZImportAudienceMembers,
+  ZCreateTeamMember,
   ZInviteTeamMembers,
+  ZSetTeacherSubjects,
+  ZSetTeamMemberActive,
+  ZTeamMemberParam,
   ZLMSExercisesParam,
   ZRemoveTeamMember,
   ZToggleLinkInvite,
@@ -71,6 +75,12 @@ import { orgCapabilityMiddleware } from '@api/middlewares/org-capability';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { orgMemberOrAutomationKeyMiddleware } from '@api/middlewares/org-member-or-automation-key';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
+import {
+  createTeamMemberService,
+  setTeamMemberActiveService,
+  setTeamMemberSubjectsService
+} from '@api/services/organization/team-member';
+import { listTeacherSubjects } from '@cio/db/queries/organization';
 import { quizRouter } from '@api/routes/organization/quiz';
 import { searchRouter } from '@api/routes/organization/search';
 import { tagsRouter } from '@api/routes/organization/tags';
@@ -188,6 +198,89 @@ export const organizationRouter = new Hono()
       return handleError(c, error, 'Failed to invite team members');
     }
   })
+  /**
+   * GET /organization/team/subjects
+   * What each member of the team teaches — read beside the team listing rather
+   * than folded into it, so the existing route keeps its shape.
+   */
+  .get('/team/subjects', authMiddleware, orgAdminMiddleware, async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const rows = await listTeacherSubjects(orgId);
+
+      return c.json({ success: true, data: rows }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list what the team teaches');
+    }
+  })
+  /**
+   * POST /organization/team
+   * Opens an account for a colleague, active immediately, with the mailbox that
+   * goes with it. ADMIN only, like every other team route.
+   *
+   * Beside the invitation rather than instead of it: an invitation is for
+   * someone who already has an address and picks their own password; this is for
+   * the house's own staff, given an address of the house on the spot.
+   */
+  .post('/team', authMiddleware, orgAdminMiddleware, zValidator('json', ZCreateTeamMember), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const data = c.req.valid('json');
+      const member = await createTeamMemberService(orgId, data);
+
+      return c.json({ success: true, data: member }, 201);
+    } catch (error) {
+      return handleError(c, error, 'Failed to create the team member');
+    }
+  })
+  /**
+   * PUT /organization/team/:profileId/subjects
+   * Records what a member teaches — the discipline, not the timetable.
+   */
+  .put(
+    '/team/:profileId/subjects',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTeamMemberParam),
+    zValidator('json', ZSetTeacherSubjects),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { profileId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const result = await setTeamMemberSubjectsService(orgId, profileId, data);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to record what this member teaches');
+      }
+    }
+  )
+  /**
+   * PUT /organization/team/:profileId/status
+   * Closes a member's account or reopens it — the ban, their live sessions and
+   * their mailbox in one gesture. Never a deletion.
+   */
+  .put(
+    '/team/:profileId/status',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTeamMemberParam),
+    zValidator('json', ZSetTeamMemberActive),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const user = c.get('user')!;
+        const { profileId } = c.req.valid('param');
+        const { active } = c.req.valid('json');
+        const result = await setTeamMemberActiveService(orgId, profileId, active, user.id);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to change the account status');
+      }
+    }
+  )
   /**
    * GET /organization/link-invite
    * Returns the current org link invite (null if none created yet)
