@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { blockedSubdomain } from '@cio/utils/constants';
+import { blockedSubdomain, isOrgTeamInviteRole } from '@cio/utils/constants';
 
 export const ZGetOrganizations = z.object({
   siteName: z.string().min(1).optional(),
@@ -163,7 +163,11 @@ export const ZCreateTeamMember = z.object({
     .min(2)
     .max(64)
     .regex(/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/, 'An address is made of letters, digits, dots and dashes'),
-  roleId: z.number().int().positive(),
+  /**
+   * Refused unless it is a role of the team: creating someone as a STUDENT here
+   * would produce a member the team listing does not show and cannot undo.
+   */
+  roleId: z.number().int().positive().refine(isOrgTeamInviteRole, 'This is not a role of the team'),
   /** Optional personal address, notified once. Never becomes the login. */
   contactEmail: z.string().email().optional().or(z.literal('')),
   /** What this person teaches. Empty for someone who does not teach. */
@@ -171,7 +175,6 @@ export const ZCreateTeamMember = z.object({
 });
 export type TCreateTeamMember = z.infer<typeof ZCreateTeamMember>;
 
-/** What one member teaches, edited from the team screen. */
 /**
  * Closing or reopening an account.
  *
@@ -183,6 +186,7 @@ export const ZSetTeamMemberActive = z.object({
 });
 export type TSetTeamMemberActive = z.infer<typeof ZSetTeamMemberActive>;
 
+/** What one member teaches, edited from the team screen. */
 export const ZSetTeacherSubjects = z.object({
   subjectIds: z.array(z.string().uuid()).max(30)
 });
