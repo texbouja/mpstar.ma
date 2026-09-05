@@ -118,39 +118,54 @@
     await reload();
   }
 
-  // ── One dialog for both gestures ──────────────────────────────────
+  // ── One dialog, one shape ─────────────────────────────────────────
   //
-  // A séance is « un jour, de telle heure à telle heure » — one date and two
-  // times, never two full moments: two `datetime-local` fields let somebody ask
-  // for a class running from the 2nd to the 20th, which is not a séance.
+  // The form says a **slot** and a **period**, in that order, because that is
+  // how a timetable is dictated: « le lundi et le jeudi, 8 h–10 h, du 7
+  // septembre au 30 juin ». A single séance is the degenerate case of the same
+  // sentence — one day, and a period of one day.
   //
-  // Recurrence lives here too, as a checkbox. The natural gesture is to draw on
-  // the calendar; if the repeat had to be found under another button, every slot
-  // drawn that way would be a singleton — which is exactly what happened.
+  // The earlier « répéter » checkbox moved the question instead of answering
+  // it: drawing on the calendar produced singletons, and editing an existing
+  // séance offered no recurrence at all.
   let isSeanceOpen = $state(false);
   let editing = $state<SeanceItem | null>(null);
   let editingRule = $state<SeanceRuleItem | null>(null);
+  /** The slot an opened occurrence belongs to — what makes « toute la série » possible. */
+  const ruleOfEditing = $derived(
+    editing?.ruleId ? (timetableApi.rules.find((rule) => rule.id === editing?.ruleId) ?? null) : null
+  );
 
   const draft = $state({
     cohortId: '',
     subjectId: '',
     teacherProfileId: NO_TEACHER,
     room: '',
-    date: '',
+    /** The slot: which days, and between which hours. */
+    byDay: [] as string[],
     startsAtLocal: '08:00',
     endsAtLocal: '10:00',
-    repeats: false,
-    byDay: [] as string[],
-    interval: 1,
+    /** The period: from when to when. An empty end means the slot runs once, on `from`. */
+    from: '',
     until: ''
   });
+
+  /**
+   * Whether this form is describing a recurring slot.
+   *
+   * The end date decides, and nothing else: a period that closes on its opening
+   * day is one séance; a longer one repeats on the days ticked. No checkbox is
+   * asked for, because the two dates already say it.
+   */
+  const isRecurring = $derived(draft.until !== '' && draft.until > draft.from);
 
   const canSaveSeance = $derived(
     draft.cohortId !== '' &&
       draft.subjectId !== '' &&
-      draft.date !== '' &&
+      draft.from !== '' &&
+      draft.byDay.length > 0 &&
       draft.startsAtLocal < draft.endsAtLocal &&
-      (!draft.repeats || draft.byDay.length > 0)
+      (draft.until === '' || draft.until >= draft.from)
   );
 
   /** `HH:MM` of a moment, read on the browser's own clock. */
@@ -158,7 +173,7 @@
     return toLocalDateTime(moment).slice(11, 16);
   }
 
-  /** The weekday code of a wall-clock day — the repeat opens on the day drawn. */
+  /** The weekday code of a wall-clock day — the slot opens on the day drawn. */
   function dayCodeOf(date: string): string {
     const [year, month, day] = date.split('-').map((part) => Number.parseInt(part, 10));
 
@@ -175,32 +190,49 @@
     draft.subjectId = subjects[0]?.id ?? '';
     draft.teacherProfileId = NO_TEACHER;
     draft.room = '';
-    draft.date = date;
+    draft.byDay = [dayCodeOf(date)];
     draft.startsAtLocal = startsAtLocal;
     draft.endsAtLocal = endsAtLocal;
-    draft.repeats = false;
-    draft.byDay = [dayCodeOf(date)];
-    draft.interval = 1;
+    draft.from = date;
     draft.until = '';
     isSeanceOpen = true;
   }
 
-  function openExisting(seanceId: string) {
+  /**
+   * Opens one séance.
+   *
+   * A standalone séance can be given an end date here, and becomes a slot: the
+   * rule is written and the single line it replaces is removed. One that already
+   * comes from a slot is edited as the occurrence it is — the slot itself is
+   * opened from the list below the calendar.
+   */
+  async function openExisting(seanceId: string) {
     const seance = seances.find((row) => row.id === seanceId);
     if (!seance || !canWrite) return;
 
     timetableApi.reset();
+
+    // An occurrence is opened with its slot in hand, so every field can be
+    // edited — including the days and the period. Forgetting a room at creation
+    // must not cost a deletion and a fresh start.
+    if (seance.ruleId && !timetableApi.rules.some((rule) => rule.id === seance.ruleId)) {
+      await timetableApi.listRules();
+    }
+
     editing = seance;
     editingRule = null;
+
+    const rule = seance.ruleId ? timetableApi.rules.find((row) => row.id === seance.ruleId) : undefined;
+
     draft.cohortId = seance.cohortId;
     draft.subjectId = seance.subjectId;
     draft.teacherProfileId = seance.teacherProfileId ?? NO_TEACHER;
     draft.room = seance.room ?? '';
-    draft.date = seance.startsLocal.slice(0, 10);
     draft.startsAtLocal = seance.startsLocal.slice(11, 16);
     draft.endsAtLocal = seance.endsLocal.slice(11, 16);
-    draft.repeats = false;
-    draft.byDay = [];
+    draft.byDay = rule ? rruleByDay(rule.rrule) : [dayCodeOf(seance.startsLocal.slice(0, 10))];
+    draft.from = rule ? rule.startsOn : seance.startsLocal.slice(0, 10);
+    draft.until = rule ? rruleUntil(rule.rrule) : '';
     isSeanceOpen = true;
   }
 
@@ -212,12 +244,10 @@
     draft.subjectId = rule.subjectId;
     draft.teacherProfileId = rule.teacherProfileId ?? NO_TEACHER;
     draft.room = rule.room ?? '';
-    draft.date = rule.startsOn;
+    draft.byDay = rruleByDay(rule.rrule);
     draft.startsAtLocal = rule.startsAtLocal;
     draft.endsAtLocal = rule.endsAtLocal;
-    draft.repeats = true;
-    draft.byDay = rruleByDay(rule.rrule);
-    draft.interval = rruleInterval(rule.rrule);
+    draft.from = rule.startsOn;
     draft.until = rruleUntil(rule.rrule);
     isSeanceOpen = true;
   }
@@ -244,33 +274,68 @@
     };
   }
 
+  function toRulePayload() {
+    return {
+      ...commonFields(),
+      startsOn: draft.from,
+      startsAtLocal: draft.startsAtLocal,
+      endsAtLocal: draft.endsAtLocal,
+      rrule: draftToRrule({
+        cohortId: draft.cohortId,
+        subjectId: draft.subjectId,
+        teacherProfileId: draft.teacherProfileId,
+        room: draft.room,
+        startsOn: draft.from,
+        startsAtLocal: draft.startsAtLocal,
+        endsAtLocal: draft.endsAtLocal,
+        byDay: draft.byDay,
+        interval: 1,
+        until: draft.until
+      })
+    };
+  }
+
+  /**
+   * Saves an occurrence's own line, detaching it from its slot.
+   *
+   * The date stays that of the occurrence: the days and the period shown belong
+   * to the slot, and touching them here would say « toute la série ».
+   */
+  async function saveThisOne() {
+    if (!editing || !canSaveSeance) return;
+
+    const day = editing.startsLocal.slice(0, 10);
+    const saved = await timetableApi.update(editing.id, {
+      ...commonFields(),
+      startsLocal: `${day}T${draft.startsAtLocal}`,
+      endsLocal: `${day}T${draft.endsAtLocal}`
+    });
+
+    if (saved) {
+      handleSeanceOpenChange(false);
+      await reload();
+    }
+  }
+
+  /** Saves the slot an occurrence belongs to — every occurrence to come follows. */
+  async function saveTheSeries() {
+    if (!ruleOfEditing || !canSaveSeance) return;
+
+    const saved = await timetableApi.updateRule(ruleOfEditing.id, toRulePayload());
+
+    if (saved) {
+      handleSeanceOpenChange(false);
+      await timetableApi.listRules(cohortId || undefined);
+      await reload();
+    }
+  }
+
   async function saveSeance() {
     if (!canSaveSeance) return;
 
-    // Repeating turns the same form into a rule: one gesture, two outcomes, and
-    // the outcome is what the checkbox says rather than which button was pressed.
-    if (draft.repeats) {
-      const payload = {
-        ...commonFields(),
-        startsOn: draft.date,
-        startsAtLocal: draft.startsAtLocal,
-        endsAtLocal: draft.endsAtLocal,
-        rrule: draftToRrule({
-          ...commonFields(),
-          teacherProfileId: draft.teacherProfileId,
-          room: draft.room,
-          startsOn: draft.date,
-          startsAtLocal: draft.startsAtLocal,
-          endsAtLocal: draft.endsAtLocal,
-          byDay: draft.byDay,
-          interval: draft.interval,
-          until: draft.until
-        })
-      };
-
-      const saved = editingRule
-        ? await timetableApi.updateRule(editingRule.id, payload)
-        : (await timetableApi.createRule(payload)) > 0;
+    // Editing a slot stays a slot, whatever the period now says.
+    if (editingRule) {
+      const saved = await timetableApi.updateRule(editingRule.id, toRulePayload());
 
       if (saved) {
         handleSeanceOpenChange(false);
@@ -281,10 +346,27 @@
       return;
     }
 
+    if (isRecurring) {
+      const created = (await timetableApi.createRule(toRulePayload())) > 0;
+      if (!created) return;
+
+      // A standalone séance given a period becomes the slot: its line would
+      // otherwise sit beside the occurrences the slot has just written.
+      if (editing && !editing.ruleId) {
+        await timetableApi.remove(editing.id, 'this');
+      }
+
+      handleSeanceOpenChange(false);
+      await timetableApi.listRules(cohortId || undefined);
+      await reload();
+
+      return;
+    }
+
     const payload = {
       ...commonFields(),
-      startsLocal: `${draft.date}T${draft.startsAtLocal}`,
-      endsLocal: `${draft.date}T${draft.endsAtLocal}`
+      startsLocal: `${draft.from}T${draft.startsAtLocal}`,
+      endsLocal: `${draft.from}T${draft.endsAtLocal}`
     };
 
     const saved = editing ? await timetableApi.update(editing.id, payload) : await timetableApi.create(payload);
@@ -293,23 +375,6 @@
       handleSeanceOpenChange(false);
       await reload();
     }
-  }
-
-  /** Dragging or resizing a block writes it straight away — that is the point of a calendar. */
-  async function moveSeance(seanceId: string, start: Date, end: Date) {
-    const seance = seances.find((row) => row.id === seanceId);
-    if (!seance) return;
-
-    await timetableApi.update(seanceId, {
-      cohortId: seance.cohortId,
-      subjectId: seance.subjectId,
-      teacherProfileId: seance.teacherProfileId,
-      room: seance.room,
-      startsLocal: toLocalDateTime(start),
-      endsLocal: toLocalDateTime(end)
-    });
-
-    await reload();
   }
 
   // ── Cancelling: this one, or the series ───────────────────────────
@@ -511,73 +576,78 @@
 
       <InputField label={$t('timetable.form.room')} bind:value={draft.room} />
 
-      <!-- A day and two times: a séance runs from an hour to an hour, on a day.
-           Two full moments would let somebody ask for a class spanning three
-           weeks, which the form should not be able to express. -->
-      <div class="grid grid-cols-3 gap-4">
-        <InputField label={$t('timetable.form.date')} type="date" bind:value={draft.date} />
-        <InputField label={$t('timetable.form.starts_at')} type="time" bind:value={draft.startsAtLocal} />
-        <InputField label={$t('timetable.form.ends_at')} type="time" bind:value={draft.endsAtLocal} />
+      <!-- The slot: which days, between which hours. -->
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('timetable.form.slot')}</p>
+        <div class="flex flex-wrap items-center gap-3">
+          {#each WEEK_DAYS as day (day)}
+            <label class="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.byDay.includes(day)}
+                onCheckedChange={(checked) => toggleDay(day, checked === true)}
+              />
+              {weekDayLabel(day)}
+            </label>
+          {/each}
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <InputField label={$t('timetable.form.starts_at')} type="time" bind:value={draft.startsAtLocal} />
+          <InputField label={$t('timetable.form.ends_at')} type="time" bind:value={draft.endsAtLocal} />
+        </div>
       </div>
 
-      {#if editing?.ruleId}
-        <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.from_a_rule')}</p>
-      {/if}
-
-      {#if !editing}
-        <!-- Recurrence lives in the same form as the séance: a timetable is
-             recurrent by nature, and hiding the repeat behind another button
-             makes every slot drawn on the calendar a singleton. -->
-        <div class="space-y-3 rounded-md border p-3">
-          <label class="flex items-center gap-2 text-sm font-medium">
-            <Checkbox checked={draft.repeats} onCheckedChange={(checked) => (draft.repeats = checked === true)} />
-            {$t('timetable.form.repeat')}
-          </label>
-
-          {#if draft.repeats}
-            <div class="space-y-3">
-              <div class="flex flex-wrap gap-3">
-                {#each WEEK_DAYS as day (day)}
-                  <label class="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={draft.byDay.includes(day)}
-                      onCheckedChange={(checked) => toggleDay(day, checked === true)}
-                    />
-                    {weekDayLabel(day)}
-                  </label>
-                {/each}
-              </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <InputField
-                  label={$t('timetable.form.interval')}
-                  type="number"
-                  min="1"
-                  max="8"
-                  bind:value={draft.interval}
-                />
-                <InputField label={$t('timetable.rules.until_field')} type="date" bind:value={draft.until} />
-              </div>
-
-              <p class="ui:text-muted-foreground text-sm">{$t('timetable.rules.materialise_help')}</p>
-            </div>
-          {/if}
+      <!-- The period: from when to when. The end date is what decides whether
+           this is one séance or a slot — no checkbox asks it a second time. -->
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('timetable.form.period')}</p>
+        <div class="grid grid-cols-2 gap-4">
+          <InputField label={$t('timetable.form.from')} type="date" bind:value={draft.from} />
+          <InputField label={$t('timetable.form.until')} type="date" bind:value={draft.until} />
         </div>
-      {/if}
-    </div>
+        <p class="ui:text-muted-foreground text-sm">
+          {#if isRecurring}
+            {$t('timetable.form.period_repeats', {
+              days: draft.byDay.map(weekDayLabel).join(', '),
+              until: draft.until
+            })}
+          {:else}
+            {$t('timetable.form.period_once')}
+          {/if}
+        </p>
+      </div>
 
-    <Dialog.Footer>
-      {#if editing}
-        <Button variant="secondary" onclick={() => (toCancel = editing)}>{$t('timetable.actions.cancel_seance')}</Button
-        >
+      {#if ruleOfEditing}
+        <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.from_a_rule')}</p>
+      {:else if editing && isRecurring}
+        <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.becomes_a_rule')}</p>
       {/if}
-      <Button variant="secondary" onclick={() => handleSeanceOpenChange(false)}>{$t('scolarite.actions.cancel')}</Button
-      >
-      <Button disabled={!canSaveSeance} loading={timetableApi.isLoading} onclick={saveSeance}>
-        {$t('scolarite.actions.save')}
-      </Button>
-    </Dialog.Footer>
-  </Dialog.Content>
+
+      <Dialog.Footer>
+        {#if editing}
+          <Button variant="secondary" onclick={() => (toCancel = editing)}
+            >{$t('timetable.actions.cancel_seance')}</Button
+          >
+        {/if}
+        <Button variant="secondary" onclick={() => handleSeanceOpenChange(false)}
+          >{$t('scolarite.actions.cancel')}</Button
+        >
+        <!-- An occurrence gets two saves rather than a question asked afterwards:
+             what a click applies to is written on the button pressed. -->
+        {#if ruleOfEditing}
+          <Button variant="secondary" disabled={!canSaveSeance} loading={timetableApi.isLoading} onclick={saveThisOne}>
+            {$t('timetable.form.save_this_one')}
+          </Button>
+          <Button disabled={!canSaveSeance} loading={timetableApi.isLoading} onclick={saveTheSeries}>
+            {$t('timetable.form.save_series')}
+          </Button>
+        {:else}
+          <Button disabled={!canSaveSeance} loading={timetableApi.isLoading} onclick={saveSeance}>
+            {$t('scolarite.actions.save')}
+          </Button>
+        {/if}
+      </Dialog.Footer>
+    </div></Dialog.Content
+  >
 </Dialog.Root>
 
 <!-- The only question recurrence adds to the interface, and it is never guessed. -->

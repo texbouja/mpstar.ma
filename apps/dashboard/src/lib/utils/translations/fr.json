@@ -5490,10 +5490,16 @@
       "room": "Salle",
       "starts_at": "Début",
       "ends_at": "Fin",
-      "from_a_rule": "Cette séance vient d'un créneau récurrent.",
-      "date": "Jour",
-      "repeat": "Répéter chaque semaine",
-      "interval": "Toutes les N semaines"
+      "from_a_rule": "Cette séance vient d'un créneau. Enregistrer la série applique les jours, les heures et la période ci-dessus à toutes les occurrences à venir ; enregistrer cette séance ne change qu'elle et la détache.",
+      "slot": "Créneau",
+      "period": "Période",
+      "from": "Du",
+      "until": "Au",
+      "period_once": "Sans date de fin, une seule séance est écrite, le jour de début.",
+      "period_repeats": "Se répète le {days} jusqu'au {until}.",
+      "becomes_a_rule": "Donner une date de fin à cette séance en fait un créneau récurrent : les séances de la période sont écrites, et cette ligne unique est remplacée.",
+      "save_this_one": "Enregistrer cette séance",
+      "save_series": "Enregistrer la série"
     },
     "cancel": {
       "title": "Annuler cette séance ?",

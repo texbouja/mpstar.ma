@@ -5490,10 +5490,16 @@
       "room": "Room",
       "starts_at": "Starts",
       "ends_at": "Ends",
-      "from_a_rule": "This slot comes from a recurring rule.",
-      "date": "Day",
-      "repeat": "Repeat every week",
-      "interval": "Every N weeks"
+      "from_a_rule": "This séance comes from a slot. Saving the series applies the days, hours and period above to every occurrence to come; saving this séance changes it alone and detaches it.",
+      "slot": "Slot",
+      "period": "Period",
+      "from": "From",
+      "until": "Until",
+      "period_once": "With no end date, this writes a single séance on the start day.",
+      "period_repeats": "Repeats on {days} until {until}.",
+      "becomes_a_rule": "Giving this séance an end date turns it into a recurring slot: the séances of the period are written, and this single line is replaced.",
+      "save_this_one": "Save this séance",
+      "save_series": "Save the series"
     },
     "cancel": {
       "title": "Cancel this séance?",
