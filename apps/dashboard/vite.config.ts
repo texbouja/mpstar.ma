@@ -65,13 +65,29 @@ export default ({ mode }) => {
 };
 
 function getServer(params) {
-  const { VITE_USE_HTTPS_ON_LOCALHOST } = params || {};
+  const { VITE_USE_HTTPS_ON_LOCALHOST, VITE_DEV_PUBLIC_HOST } = params || {};
   if (VITE_USE_HTTPS_ON_LOCALHOST === 'true') {
     return {
       https: {
         key: fs.readFileSync(`${__dirname}/cert/key.pem`),
         cert: fs.readFileSync(`${__dirname}/cert/cert.pem`)
       }
+    };
+  }
+
+  // A public hostname in front of the dev server — `dev.mpstar.ma` on the VPS,
+  // behind nginx. Two settings, one variable, because they fail in opposite
+  // ways: without the allow-list Vite refuses the `Host` header outright, and
+  // without the HMR override the browser dials `ws://<host>:5173`, a port nginx
+  // does not publish, so the page loads and then silently stops reloading.
+  if (VITE_DEV_PUBLIC_HOST) {
+    return {
+      // Sans adresse explicite, Vite ne s'attache qu'a `[::1]` : un proxy qui
+      // compose `127.0.0.1:5173` recoit alors « connection refused », et le
+      // site repond 502 alors que le serveur tourne.
+      host: '127.0.0.1',
+      allowedHosts: [VITE_DEV_PUBLIC_HOST],
+      hmr: { protocol: 'wss', host: VITE_DEV_PUBLIC_HOST, clientPort: 443 }
     };
   }
 
