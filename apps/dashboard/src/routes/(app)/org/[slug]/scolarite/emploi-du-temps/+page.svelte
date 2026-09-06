@@ -19,6 +19,7 @@
     classes={data.classes}
     subjects={data.subjects}
     teachingTeam={data.teachingTeam}
+    teacherClasses={data.teacherClasses}
     canWrite={$canWriteTimetable}
     viewerProfileId={$profile.id}
   />

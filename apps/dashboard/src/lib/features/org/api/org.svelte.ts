@@ -43,7 +43,11 @@ import type {
   GetTeamRequest,
   ListTeamSubjectsRequest,
   SetTeamMemberStatusRequest,
+  InviteTeamMemberRequest,
+  ListTeamClassesRequest,
   RegenerateTeamPasswordRequest,
+  SetTeamClassesRequest,
+  TeamClassAssignment,
   UpdateTeamMemberRequest,
   TeamSubject
 } from '../utils/types';
@@ -548,6 +552,71 @@ class OrgApi extends BaseApiWithErrors {
     }
 
     return created;
+  }
+
+  /** Ce que chaque enseignant tient — lu avec l'équipe, affiché sur sa ligne. */
+  teamClasses = $state<TeamClassAssignment[]>([]);
+
+  async getTeamClasses() {
+    return this.execute<ListTeamClassesRequest>({
+      requestFn: () => classroomio.organization.team.classes.$get(),
+      logContext: 'listing what the team holds',
+      onSuccess: (response) => {
+        this.teamClasses = response.data;
+      }
+    });
+  }
+
+  /**
+   * Invite un membre : mot de passe neuf, et le message qui le porte.
+   *
+   * Les deux ensemble parce qu'ils ne se séparent pas — la base ne garde qu'une
+   * empreinte, donc renvoyer l'ancien mot de passe est impossible.
+   */
+  async inviteTeamMember(profileId: string): Promise<boolean> {
+    let sent = false;
+
+    await this.execute<InviteTeamMemberRequest>({
+      requestFn: () => classroomio.organization.team[':profileId'].invite.$post({ param: { profileId } }),
+      logContext: 'inviting a team member',
+      onSuccess: () => {
+        sent = true;
+        snackbar.success('snackbar.team_members.invited');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.team_members.invite_fail');
+      }
+    });
+
+    return sent;
+  }
+
+  /** Ce qu'un enseignant tient — l'ensemble entier, la fiche faisant foi. */
+  async setTeamMemberClasses(
+    profileId: string,
+    assignments: { cohortId: string; subjectId: string }[]
+  ): Promise<boolean> {
+    let saved = false;
+
+    await this.execute<SetTeamClassesRequest>({
+      requestFn: () =>
+        classroomio.organization.team[':profileId'].classes.$put({ param: { profileId }, json: { assignments } }),
+      logContext: 'setting what a member holds',
+      onSuccess: () => {
+        saved = true;
+      },
+      onError: () => {
+        snackbar.error('snackbar.team_members.update_failed');
+      }
+    });
+
+    if (saved) await this.getTeamClasses();
+
+    return saved;
   }
 
   /**

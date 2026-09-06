@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { blockedSubdomain, isOrgTeamInviteRole } from '@cio/utils/constants';
+import { ROLE, blockedSubdomain, isOrgTeamInviteRole } from '@cio/utils/constants';
 
 export const ZGetOrganizations = z.object({
   siteName: z.string().min(1).optional(),
@@ -153,6 +153,23 @@ export type TInviteTeamMembers = z.infer<typeof ZInviteTeamMembers>;
  * domain is the organization's, never the caller's choice. `contactEmail` is a
  * personal address, used once, to tell the person their account exists.
  */
+/**
+ * Une adresse du dehors est-elle exigible pour ce rôle ?
+ *
+ * **Oui pour STAFF et ADMIN.** Ils écrivent dans les données des élèves — les
+ * notes, notamment, que les tuteurs ne peuvent que lire —, et un compte qui
+ * écrit doit avoir une voie de récupération qui ne dépende pas de
+ * l'administrateur lui-même : le jour où c'est l'administrateur qui a oublié
+ * son mot de passe, il n'y a plus personne pour le lui rendre.
+ *
+ * Le tuteur, lui, peut s'en passer : sa voie de retour est l'administrateur, et
+ * il ne perd rien d'irremplaçable. Cette souplesse est faite pour un cas
+ * exceptionnel, pas pour l'usage courant.
+ */
+export function requiresOutsideAddress(roleId: number): boolean {
+  return roleId === ROLE.ADMIN || roleId === ROLE.STAFF;
+}
+
 export const ZCreateTeamMember = z.object({
   fullname: z.string().trim().min(2).max(120),
   /** `sehli` for `sehli@mpstar.ma`: letters, digits, dot and dash, nothing else. */
@@ -187,6 +204,18 @@ export type TCreateTeamMember = z.infer<typeof ZCreateTeamMember>;
  * A boolean and not a verb: the screen shows a state and sends the state it
  * wants, so pressing the same control twice can never produce two bans.
  */
+/**
+ * Ce qu'un enseignant tient : des couples classe + matière.
+ *
+ * La fiche du membre est la **source de vérité** de ces affectations ; l'emploi
+ * du temps s'y conforme au lieu de les redemander à chaque séance. Les groupes
+ * de colle n'entrent pas ici : ils tournent, et ne sont pas des classes.
+ */
+export const ZSetTeacherClasses = z.object({
+  assignments: z.array(z.object({ cohortId: z.string().uuid(), subjectId: z.string().uuid() })).max(60)
+});
+export type TSetTeacherClasses = z.infer<typeof ZSetTeacherClasses>;
+
 export const ZSetTeamMemberActive = z.object({
   active: z.boolean()
 });

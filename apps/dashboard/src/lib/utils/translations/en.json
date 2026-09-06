@@ -3502,7 +3502,8 @@
             "address_final": "This address is definitive. To change it, close this account and open another.",
             "save": "Save",
             "close": "Close",
-            "contact_help_edit": "The outside address this person usually reads. It is never the login."
+            "contact_help_edit": "The outside address this person usually reads. It is never the login.",
+            "classes": "Classes held"
           },
           "status": {
             "deactivated": "Deactivated",
@@ -3514,7 +3515,8 @@
             "issued_heading": "New password",
             "issued_once": "Write it down now: it is readable only once. The database keeps a hash of it and this screen will not show it again. That person's open sessions have been closed.",
             "hide": "Hide"
-          }
+          },
+          "filter": "Filter by name, address, subject or class"
         }
       },
       "certificates": {
@@ -4458,7 +4460,8 @@
       "status_failed": "Failed to change the account status, please try again",
       "updated": "Member updated",
       "update_failed": "Failed to update the member, please try again",
-      "password_failed": "Failed to reset the password"
+      "password_failed": "Failed to reset the password",
+      "invited": "Invitation sent with a new password"
     },
     "link_invite": {
       "generated": "Link invite generated",

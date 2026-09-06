@@ -15,6 +15,7 @@ import {
   ZCreateTeamMember,
   ZInviteTeamMembers,
   ZSetTeamMemberActive,
+  ZSetTeacherClasses,
   ZUpdateTeamMember,
   ZTeamMemberParam,
   ZLMSExercisesParam,
@@ -77,10 +78,13 @@ import { orgMemberOrAutomationKeyMiddleware } from '@api/middlewares/org-member-
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import {
   createTeamMemberService,
+  inviteTeamMemberService,
   regenerateTeamMemberPasswordService,
+  setTeamMemberClassesService,
   setTeamMemberActiveService,
   updateTeamMemberService
 } from '@api/services/organization/team-member';
+import { listTeacherClasses } from '@cio/db/queries/cohort';
 import { listTeacherSubjects } from '@cio/db/queries/organization';
 import { quizRouter } from '@api/routes/organization/quiz';
 import { searchRouter } from '@api/routes/organization/search';
@@ -309,6 +313,67 @@ export const organizationRouter = new Hono()
       }
     }
   )
+  /**
+   * POST /organization/team/:profileId/invite
+   *
+   * L'invitation est un geste, posé une fois les corrections faites — et non un
+   * effet de bord de la création. Elle régénère le mot de passe et l'envoie :
+   * la base n'en garde qu'une empreinte, donc renvoyer l'ancien est impossible.
+   */
+  .post(
+    '/team/:profileId/invite',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTeamMemberParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { profileId } = c.req.valid('param');
+        const result = await inviteTeamMemberService(orgId, profileId);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to invite this member');
+      }
+    }
+  )
+  /**
+   * PUT /organization/team/:profileId/classes
+   * Ce que l'enseignant tient : la fiche fait foi, l'emploi du temps s'y conforme.
+   */
+  .put(
+    '/team/:profileId/classes',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTeamMemberParam),
+    zValidator('json', ZSetTeacherClasses),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { profileId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const result = await setTeamMemberClassesService(orgId, profileId, data);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to set what this member holds');
+      }
+    }
+  )
+  /**
+   * GET /organization/team/classes
+   * Qui tient quoi, pour toute l'équipe — la liste en a besoin ligne par ligne.
+   */
+  .get('/team/classes', authMiddleware, orgAdminMiddleware, async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const rows = await listTeacherClasses(orgId);
+
+      return c.json({ success: true, data: rows }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list what the team holds');
+    }
+  })
   /**
    * GET /organization/link-invite
    * Returns the current org link invite (null if none created yet)

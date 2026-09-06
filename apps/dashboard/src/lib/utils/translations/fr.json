@@ -389,7 +389,8 @@
       "status_failed": "Échec du changement de statut du compte, veuillez réessayer",
       "updated": "Membre mis à jour",
       "update_failed": "Échec de la mise à jour du membre, veuillez réessayer",
-      "password_failed": "La régénération du mot de passe a échoué"
+      "password_failed": "La régénération du mot de passe a échoué",
+      "invited": "Invitation envoyée avec un nouveau mot de passe"
     },
     "lms": {
       "error": {
@@ -1333,7 +1334,8 @@
             "address_final": "Cette adresse est définitive. Pour la changer, fermez ce compte et ouvrez-en un autre.",
             "save": "Enregistrer",
             "close": "Fermer",
-            "contact_help_edit": "L'adresse externe que la personne relève d'habitude. Elle n'est jamais l'identifiant de connexion."
+            "contact_help_edit": "L'adresse externe que la personne relève d'habitude. Elle n'est jamais l'identifiant de connexion.",
+            "classes": "Classes tenues"
           },
           "status": {
             "deactivated": "Désactivé",
@@ -1345,7 +1347,8 @@
             "issued_heading": "Nouveau mot de passe",
             "issued_once": "Notez-le maintenant : il n'est lisible qu'une fois. La base n'en garde qu'une empreinte, et cet écran ne le retrouvera pas. Les sessions ouvertes de cette personne ont été fermées.",
             "hide": "Masquer"
-          }
+          },
+          "filter": "Filtrer par nom, adresse, matière ou classe"
         },
         "roles": {
           "admin": "Admin",

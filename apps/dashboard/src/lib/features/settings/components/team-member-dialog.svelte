@@ -29,6 +29,10 @@
 
   interface Props {
     open: boolean;
+    /** Les classes de l'établissement, pour dire lesquelles ce membre tient. */
+    classes: { id: string; name: string }[];
+    /** Ce qu'il tient déjà — couples classe + matière. */
+    memberClasses: { cohortId: string; subjectId: string }[];
     /** Le membre à corriger, ou `null` pour en ouvrir un nouveau. */
     member: OrganizationTeamMembers[number] | null;
     subjects: Subject[];
@@ -38,7 +42,7 @@
     onOpenChange: (open: boolean) => void;
   }
 
-  let { open, member, subjects, memberSubjectIds, mailDomain, onOpenChange }: Props = $props();
+  let { open, member, subjects, memberSubjectIds, classes, memberClasses, mailDomain, onOpenChange }: Props = $props();
 
   const isEdit = $derived(member !== null);
 
@@ -60,6 +64,15 @@
   });
   let selectedSubjects = $state<string[]>([...memberSubjectIds]);
   /**
+   * Ce que ce membre tient, couple par couple.
+   *
+   * Une clé `cohortId:subjectId` plutôt que deux listes croisées : « il enseigne
+   * les maths en MPSI-1 » est un fait unique, et le représenter par deux
+   * ensembles séparés autoriserait « les maths » et « MPSI-2 » à se combiner en
+   * une affectation que personne n'a demandée.
+   */
+  let selectedClasses = $state<string[]>(memberClasses.map((pair) => `${pair.cohortId}:${pair.subjectId}`));
+  /**
    * L'adresse ouverte et son mot de passe, montrés **une fois**.
    *
    * Le mot de passe est tiré au hasard et la base n'en garde qu'une empreinte :
@@ -69,6 +82,16 @@
   let created = $state<{ email: string; password: string } | null>(null);
 
   const canSubmit = $derived(fields.fullname.trim().length > 1 && (isEdit || fields.localPart.trim().length > 1));
+
+  function classKey(cohortId: string, subjectId: string) {
+    return `${cohortId}:${subjectId}`;
+  }
+
+  function toggleClass(cohortId: string, subjectId: string, checked: boolean) {
+    const key = classKey(cohortId, subjectId);
+
+    selectedClasses = checked ? [...selectedClasses, key] : selectedClasses.filter((entry) => entry !== key);
+  }
 
   function toggleSubject(subjectId: string, checked: boolean) {
     selectedSubjects = checked ? [...selectedSubjects, subjectId] : selectedSubjects.filter((id) => id !== subjectId);
@@ -84,6 +107,17 @@
         roleId,
         subjectIds: selectedSubjects
       });
+
+      if (saved && member.profileId) {
+        await orgApi.setTeamMemberClasses(
+          member.profileId,
+          selectedClasses.map((entry) => {
+            const [cohortId, subjectId] = entry.split(':');
+
+            return { cohortId, subjectId };
+          })
+        );
+      }
 
       if (saved) onOpenChange(false);
 
@@ -193,6 +227,36 @@
           </div>
         {/if}
       </Field.Field>
+
+      <!--
+        Les classes tenues, matière par matière. **La fiche fait foi** : c'est
+        d'ici que l'emploi du temps saura quels professeurs proposer sur une
+        séance de maths en MPSI-1. Rien ne s'affiche tant qu'aucune matière n'est
+        cochée — la question « dans quelles classes ? » n'a pas de sens avant.
+      -->
+      {#if isEdit && selectedSubjects.length > 0 && classes.length > 0}
+        <Field.Field>
+          <Field.Label>{$t('course.navItem.people.teams.create.classes')}</Field.Label>
+          <div class="space-y-3">
+            {#each subjects.filter((subject) => selectedSubjects.includes(subject.id)) as subject (subject.id)}
+              <div>
+                <p class="ui:text-muted-foreground text-xs">{subject.name}</p>
+                <div class="mt-1 flex flex-wrap gap-3">
+                  {#each classes as klass (klass.id)}
+                    <label class="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={selectedClasses.includes(classKey(klass.id, subject.id))}
+                        onCheckedChange={(checked) => toggleClass(klass.id, subject.id, checked === true)}
+                      />
+                      {klass.name}
+                    </label>
+                  {/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+        </Field.Field>
+      {/if}
 
       {#if !isEdit}
         <Field.Description>{$t('course.navItem.people.teams.create.password_notice')}</Field.Description>

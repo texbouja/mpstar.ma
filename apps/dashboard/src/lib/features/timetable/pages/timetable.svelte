@@ -35,13 +35,15 @@
     classes: { id: string; name: string; niveau: string }[];
     subjects: SubjectItem[];
     /** Empty for whoever cannot write: the picker is theirs alone. */
-    teachingTeam: { profileId: string; name: string; email: string | null }[];
+    teachingTeam: { profileId: string; name: string; email: string | null; subjectIds: string[] }[];
     /** `timetable:write` — laying the timetable down is the scolarité's gesture. */
     canWrite: boolean;
     viewerProfileId: string;
+    /** Ce que chaque enseignant tient — la fiche du membre, dont la grille se sert. */
+    teacherClasses: { profileId: string; cohortId: string; subjectId: string }[];
   }
 
-  let { initialSeances, classes, subjects, teachingTeam, canWrite, viewerProfileId }: Props = $props();
+  let { initialSeances, classes, subjects, teachingTeam, canWrite, viewerProfileId, teacherClasses }: Props = $props();
 
   const NO_TEACHER = '';
   /**
@@ -194,11 +196,34 @@
    * renseignée restent proposés : l'absence d'information ne doit pas faire
    * disparaître quelqu'un de la liste.
    */
-  const teachersForSubject = $derived(
-    draft.subjectId === ''
-      ? teachingTeam
-      : teachingTeam.filter((member) => member.subjectIds.length === 0 || member.subjectIds.includes(draft.subjectId))
+  /** Ceux que leur fiche déclare tenir cette matière dans cette classe. */
+  const holdersOfDraftSlot = $derived(
+    draft.cohortId === '' || draft.subjectId === ''
+      ? []
+      : teacherClasses
+          .filter((row) => row.cohortId === draft.cohortId && row.subjectId === draft.subjectId)
+          .map((row) => row.profileId)
   );
+
+  const teachersForSubject = $derived.by(() => {
+    if (draft.subjectId === '') return teachingTeam;
+
+    const ofSubject = teachingTeam.filter(
+      (member) => member.subjectIds.length === 0 || member.subjectIds.includes(draft.subjectId)
+    );
+
+    // **La fiche du membre fait foi.** Quand quelqu'un est déclaré tenir cette
+    // matière dans cette classe, ce sont ceux-là qu'on propose : l'emploi du
+    // temps se conforme aux affectations au lieu de les redemander séance par
+    // séance.
+    //
+    // Personne d'affecté ? La liste par matière reste, plutôt que de se vider.
+    // Un écran qui ne propose plus rien est un écran où l'on ne peut plus
+    // travailler, et les affectations se remplissent au fil de l'année.
+    return holdersOfDraftSlot.length > 0
+      ? ofSubject.filter((member) => holdersOfDraftSlot.includes(member.profileId))
+      : ofSubject;
+  });
 
   /** The slot an opened occurrence belongs to — what makes « toute la série » possible. */
   const ruleOfEditing = $derived(

@@ -8,6 +8,17 @@ type ListTeachingTeamRequest = (typeof classroomio.cohort.classes)['teaching-tea
 type ListTeachingTeamSuccess = Extract<InferResponseType<ListTeachingTeamRequest>, { success: true }>;
 
 /**
+ * Ce que chaque enseignant tient — la fiche du membre, dont la grille se sert
+ * pour ne proposer, sur une séance de maths en MPSI-1, que ceux qui la tiennent.
+ *
+ * Réservée à l'ADMIN comme le reste de l'écran d'équipe : un 403 se lit ici
+ * comme « pas d'affectations connues », et la grille retombe alors sur le filtre
+ * par matière.
+ */
+type ListTeamClassesRequest = (typeof classroomio.organization.team)['classes']['$get'];
+type ListTeamClassesSuccess = Extract<InferResponseType<ListTeamClassesRequest>, { success: true }>;
+
+/**
  * The wall-clock window the page opens on: the current week, plus a fortnight
  * ahead so paging forward does not blink.
  *
@@ -33,7 +44,14 @@ export const load = async ({ parent, cookies, params }) => {
   const { orgId } = await parent();
 
   if (!orgId) {
-    return { initialSeances: [] as SeanceItem[], classes: [], subjects: [], teachingTeam: [], orgSlug: params.slug };
+    return {
+      initialSeances: [] as SeanceItem[],
+      classes: [],
+      subjects: [],
+      teachingTeam: [],
+      teacherClasses: [],
+      orgSlug: params.slug
+    };
   }
 
   const headers = getApiHeaders(cookies, orgId);
@@ -41,11 +59,12 @@ export const load = async ({ parent, cookies, params }) => {
 
   // The teaching team is only offered to whoever may write, and the route says
   // so with a 403 — read as "no picker" rather than as a failure.
-  const [seancesResult, classesResult, subjectsResult, teamResult] = await Promise.all([
+  const [seancesResult, classesResult, subjectsResult, teamResult, heldResult] = await Promise.all([
     safeServerApi<ListTimetableSuccess>(() => classroomio.timetable.$get({ query: window }, headers)),
     safeServerApi<ListLedgerClassesSuccess>(() => classroomio.assessment.classes.$get(undefined, headers)),
     safeServerApi<ListSubjectsSuccess>(() => classroomio.assessment.subjects.$get(undefined, headers)),
-    safeServerApi<ListTeachingTeamSuccess>(() => classroomio.cohort.classes['teaching-team'].$get(undefined, headers))
+    safeServerApi<ListTeachingTeamSuccess>(() => classroomio.cohort.classes['teaching-team'].$get(undefined, headers)),
+    safeServerApi<ListTeamClassesSuccess>(() => classroomio.organization.team.classes.$get(undefined, headers))
   ]);
 
   // The section is capability-gated. Anyone else who guesses the URL is sent
@@ -59,6 +78,7 @@ export const load = async ({ parent, cookies, params }) => {
     classes: classesResult.ok ? classesResult.body.data : [],
     subjects: subjectsResult.ok ? subjectsResult.body.data : [],
     teachingTeam: teamResult.ok ? teamResult.body.data : [],
+    teacherClasses: heldResult.ok ? heldResult.body.data : [],
     orgSlug: params.slug
   };
 };

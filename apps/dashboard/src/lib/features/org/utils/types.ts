@@ -148,3 +148,10 @@ export type TeamSubject = ListTeamSubjectsSuccess['data'][number];
 export type UpdateTeamMemberRequest = (typeof classroomio.organization.team)[':profileId']['$put'];
 export type SetTeamMemberStatusRequest = (typeof classroomio.organization.team)[':profileId']['status']['$put'];
 export type RegenerateTeamPasswordRequest = (typeof classroomio.organization.team)[':profileId']['password']['$post'];
+export type InviteTeamMemberRequest = (typeof classroomio.organization.team)[':profileId']['invite']['$post'];
+export type SetTeamClassesRequest = (typeof classroomio.organization.team)[':profileId']['classes']['$put'];
+
+export type ListTeamClassesRequest = (typeof classroomio.organization.team)['classes']['$get'];
+export type ListTeamClassesSuccess = Extract<InferResponseType<ListTeamClassesRequest>, { success: true }>;
+/** Une affectation vue depuis l'enseignant : sa classe et sa matière. */
+export type TeamClassAssignment = ListTeamClassesSuccess['data'][number];

@@ -1,4 +1,5 @@
-import type { TCreateTeamMember, TUpdateTeamMember } from '@cio/utils/validation/organization';
+import type { TCreateTeamMember, TSetTeacherClasses, TUpdateTeamMember } from '@cio/utils/validation/organization';
+import { requiresOutsideAddress } from '@cio/utils/validation/organization';
 import {
   countSubjectsInOrg,
   getOrganizationById,
@@ -9,6 +10,7 @@ import {
 } from '@cio/db/queries/organization';
 import { auth } from '@cio/db/auth';
 import {
+  getProfileById,
   getUserByEmail,
   getUserById,
   setUserPassword,
@@ -19,6 +21,7 @@ import {
 } from '@cio/db/queries/auth';
 import { enqueueMailDirectoryAlign } from '@cio/jobs';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
+import { setTeacherClasses } from '@cio/db/queries/cohort';
 
 import { randomInt } from 'node:crypto';
 
@@ -87,6 +90,28 @@ interface CreatedTeamMember {
 }
 
 /**
+ * Refuse un compte qui écrit sans voie de retour à lui.
+ *
+ * STAFF et ADMIN touchent aux données des élèves ; leur seule voie de
+ * récupération ne peut pas être l'administrateur, puisque c'est parfois
+ * l'administrateur lui-même qui a perdu son mot de passe.
+ */
+function requireOutsideAddressForRole(roleId: number, contactEmail: string | undefined, houseEmail: string) {
+  if (!requiresOutsideAddress(roleId)) return;
+
+  const outside = contactEmail && contactEmail.trim().toLowerCase() !== houseEmail.toLowerCase();
+
+  if (!outside) {
+    throw new AppError(
+      'This role needs a personal address outside the house',
+      ErrorCodes.ORG_TEAM_OUTSIDE_ADDRESS_REQUIRED,
+      400,
+      'contactEmail'
+    );
+  }
+}
+
+/**
  * Creates the account, its membership, what it teaches, and its mailbox.
  *
  * The mailbox is **not** opened inline: a job carries it. The application's
@@ -123,6 +148,8 @@ export async function createTeamMemberService(
       );
     }
   }
+
+  requireOutsideAddressForRole(data.roleId, data.contactEmail, email);
 
   const existing = await getUserByEmail(email);
   if (existing) {
@@ -161,28 +188,12 @@ export async function createTeamMemberService(
 
   await enqueueMailDirectoryAlign({ userId });
 
-  // **Prévenir demande une adresse du dehors.** Envoyer le message d'ouverture
-  // vers la boîte qu'il vient d'ouvrir enfermerait le mot de passe derrière
-  // lui-même : on ne peut pas lire la boîte sans le mot de passe que le message
-  // contient.
-  const outsideAddress = data.contactEmail && data.contactEmail !== email ? data.contactEmail : null;
-  const notified = outsideAddress !== null;
-
-  if (outsideAddress) {
-    await enqueueTransactionalEmail('teamMemberCreated', {
-      to: outsideAddress,
-      fields: {
-        fullname: data.fullname,
-        email,
-        temporaryPassword: password,
-        orgName: organization.name,
-        loginLink: `${getAppBaseUrl()}/login`
-      },
-      from: 'MPStar <noreply@mpstar.ma>',
-      subject: 'Your MPStar account is open',
-      idempotencyKey: `team-member-created:${userId}`
-    });
-  }
+  // **Aucun courriel ne part d'ici.** L'invitation est devenue un geste de
+  // l'administrateur, posé une fois les corrections faites : envoyer à la
+  // création reviendrait à annoncer un compte dont le nom est peut-être encore
+  // mal orthographié, et le mot de passe annoncé serait périmé au premier
+  // « Inviter ».
+  const notified = false;
 
   return { userId, email, fullname: data.fullname, roleId: data.roleId, password, notified };
 }
@@ -233,6 +244,19 @@ export async function updateTeamMemberService(
   // l'adresse du compte plutôt que sur rien — la maison sert d'adresse de
   // contact à qui n'en déclare pas d'autre.
   const account = await getUserById(profileId);
+
+  // La même garde à l'édition qu'à la création : promouvoir un tuteur en STAFF
+  // sans lui demander d'adresse du dehors contournerait la règle par la porte
+  // de derrière.
+  //
+  // Champ absent de la requête : c'est l'adresse **enregistrée** qui compte, et
+  // non celle du compte — la lire au mauvais endroit refuserait une simple
+  // correction de nom sur un membre parfaitement en règle.
+  if (account?.email) {
+    const stored = await getProfileById(profileId);
+    const claimed = data.contactEmail === undefined ? (stored?.contactEmail ?? undefined) : data.contactEmail;
+    requireOutsideAddressForRole(data.roleId, claimed ?? undefined, account.email);
+  }
   const contactEmail =
     data.contactEmail === undefined ? {} : { contactEmail: data.contactEmail || account?.email || null };
 
@@ -329,4 +353,88 @@ export async function regenerateTeamMemberPasswordService(
   await enqueueMailDirectoryAlign({ userId: profileId });
 
   return { profileId, password };
+}
+
+/**
+ * Invite un membre : un mot de passe neuf, et le message qui le porte.
+ *
+ * Les deux ensemble, et c'est forcé : la base ne garde qu'une empreinte, donc
+ * le mot de passe montré à la création ne peut plus être renvoyé. Inviter, c'est
+ * donc nécessairement en fabriquer un nouveau — ce qui a l'avantage de rendre le
+ * geste répétable, quand un message s'est perdu.
+ *
+ * **Sans adresse du dehors, rien ne part** : l'écran n'offre alors pas le
+ * bouton, et cette garde est la seconde ligne, pour l'appel direct.
+ */
+export async function inviteTeamMemberService(
+  organizationId: string,
+  profileId: string
+): Promise<{ profileId: string; sentTo: string }> {
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) {
+    throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  const organization = await getOrganizationById(organizationId);
+  const account = await getUserById(profileId);
+  const profile = await getProfileById(profileId);
+
+  if (!organization || !account?.email) {
+    throw new AppError('Account not found', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  const contactEmail = profile?.contactEmail?.trim().toLowerCase();
+  const isOutside = Boolean(contactEmail) && contactEmail !== account.email.trim().toLowerCase();
+
+  if (!isOutside) {
+    throw new AppError(
+      'This member has no personal address to write to',
+      ErrorCodes.ORG_TEAM_OUTSIDE_ADDRESS_REQUIRED,
+      400,
+      'contactEmail'
+    );
+  }
+
+  const password = generatePassword();
+  const written = await setUserPassword(profileId, password);
+
+  if (!written) {
+    throw new AppError('This account has no password to change', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  await enqueueMailDirectoryAlign({ userId: profileId });
+
+  await enqueueTransactionalEmail('teamMemberCreated', {
+    to: contactEmail!,
+    fields: {
+      fullname: profile?.fullname ?? account.name ?? account.email,
+      email: account.email,
+      temporaryPassword: password,
+      orgName: organization.name,
+      loginLink: `${getAppBaseUrl()}/login`
+    },
+    from: 'MPStar <noreply@mpstar.ma>',
+    subject: 'Your MPStar account is open',
+    // Chaque invitation porte un mot de passe neuf : la déduplication doit donc
+    // laisser passer la seconde, sans quoi un message perdu le resterait.
+    idempotencyKey: `team-member-invited:${profileId}:${Date.now()}`
+  });
+
+  return { profileId, sentTo: contactEmail! };
+}
+
+/** Ce qu'un enseignant tient — l'ensemble entier, la fiche faisant foi. */
+export async function setTeamMemberClassesService(
+  organizationId: string,
+  profileId: string,
+  data: TSetTeacherClasses
+): Promise<{ profileId: string; assignments: TSetTeacherClasses['assignments'] }> {
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) {
+    throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  await setTeacherClasses(organizationId, profileId, data.assignments);
+
+  return { profileId, assignments: data.assignments };
 }

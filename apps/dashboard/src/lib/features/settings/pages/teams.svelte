@@ -1,19 +1,15 @@
 <script lang="ts">
-  import * as Select from '@cio/ui/base/select';
   import { Spinner } from '@cio/ui/base/spinner';
-  import CopyIcon from '@lucide/svelte/icons/copy';
 
   import { profile } from '$lib/utils/store/user';
-  import { getAppOrigin, isFreePlan, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
+  import { isFreePlan, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
   import { orgApi } from '$features/org/api/org.svelte';
   import { subjectApi } from '$features/assessment/api';
+  import { classApi } from '$features/cohort/api';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { OrgTeamMember } from '$lib/utils/types/org';
   import type { OrganizationTeamMembers } from '$features/org/utils/types';
-  import { ORG_TEAM_INVITE_ROLES, ROLE } from '@cio/utils/constants';
-  import { ROLE_LABEL } from '$lib/utils/constants/roles';
-  import { validateEmailInString } from '$lib/utils/functions/validator';
 
   import { Badge } from '@cio/ui/base/badge';
   import { Input } from '@cio/ui/base/input';
@@ -22,9 +18,6 @@
   import TeamMemberDialog from '../components/team-member-dialog.svelte';
   import * as Field from '@cio/ui/base/field';
 
-  let emailsStr = $state('');
-  let errorMessage = $state('');
-  let role = $state(ROLE.TUTOR.toString());
   let isRemoving: number | null = $state(null);
   /**
    * Ouvrir un compte et corriger un compte passent par la même modale.
@@ -61,6 +54,17 @@
   /** Le domaine de la maison, tel que l'API le compose derrière l'adresse. */
   const mailDomain = 'mpstar.ma';
 
+  /** Les classes de l'établissement — la fiche en a besoin pour offrir le choix. */
+  const ledgerClasses = $derived(classApi.classes);
+
+  const editingClasses = $derived(
+    editing?.profileId
+      ? orgApi.teamClasses
+          .filter((row) => row.profileId === editing?.profileId)
+          .map((row) => ({ cohortId: row.cohortId, subjectId: row.subjectId }))
+      : []
+  );
+
   const editingSubjectIds = $derived(
     editing?.profileId ? (subjectsByProfile[editing.profileId] ?? []).map((subject) => subject.id) : []
   );
@@ -88,6 +92,73 @@
    */
   let issued = $state<{ email: string; password: string } | null>(null);
 
+  /** Le filtre de la liste : un nom, une adresse, une matière, une classe. */
+  let filter = $state('');
+
+  /**
+   * Ce que chaque membre tient, indexé pour la liste.
+   *
+   * La fiche du membre fait foi sur ces affectations, et l'emploi du temps s'y
+   * conforme — c'est pourquoi elles s'affichent ici, à côté des matières, et
+   * non seulement dans l'écran des classes.
+   */
+  const classesByProfile = $derived.by(() => {
+    const byProfile: Record<string, string[]> = {};
+
+    for (const row of orgApi.teamClasses) {
+      const label = `${row.cohortName} · ${row.subjectShortName}`;
+      byProfile[row.profileId] = [...(byProfile[row.profileId] ?? []), label];
+    }
+
+    return byProfile;
+  });
+
+  /**
+   * Les membres retenus par le filtre.
+   *
+   * Le filtre porte sur tout ce que la ligne montre — nom, adresses, matières,
+   * classes — parce qu'on cherche indifféremment « Sehli », « les profs de
+   * physique » ou « qui tient MPSI-1 ».
+   */
+  const visibleMembers = $derived.by(() => {
+    const needle = filter.trim().toLowerCase();
+
+    if (needle === '') return orgApi.teamMembers;
+
+    return orgApi.teamMembers.filter((member) => {
+      const profileId = member.profileId ?? '';
+      const haystack = [
+        member.fullname,
+        member.email,
+        member.contactEmail ?? '',
+        ...(subjectsByProfile[profileId] ?? []).map((subject) => subject.shortName),
+        ...(classesByProfile[profileId] ?? [])
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return haystack.includes(needle);
+    });
+  });
+
+  /**
+   * Peut-on inviter ce membre ?
+   *
+   * Il faut une adresse **du dehors** : le message porte le mot de passe, et
+   * l'envoyer dans la boîte de la maison l'enfermerait derrière lui-même.
+   */
+  function canInvite(member: OrganizationTeamMembers[number]): boolean {
+    return Boolean(member.profileId && member.contactEmail && member.contactEmail !== member.email);
+  }
+
+  async function onInvite(member: OrganizationTeamMembers[number]) {
+    if (!member.profileId) return;
+
+    togglingProfileId = member.profileId;
+    await orgApi.inviteTeamMember(member.profileId);
+    togglingProfileId = null;
+  }
+
   async function onRegeneratePassword(member: OrganizationTeamMembers[number]) {
     if (!member.profileId) return;
 
@@ -102,54 +173,6 @@
     togglingProfileId = profileId;
     await orgApi.setTeamMemberActive(profileId, active);
     togglingProfileId = null;
-  }
-
-  function buildLinkInviteUrl(token: string): string {
-    return `${getAppOrigin()}/invite/link/${encodeURIComponent(token)}`;
-  }
-
-  async function onCopyInviteLink() {
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
-      return;
-    }
-
-    await orgApi.generateLinkInvite(parseInt(role));
-    const linkInviteToken = orgApi.linkInvite?.token;
-
-    if (!linkInviteToken) return;
-
-    await navigator.clipboard.writeText(buildLinkInviteUrl(linkInviteToken));
-  }
-
-  async function onSendInvite() {
-    // Prevent free plan users from bypassing UI restrictions
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
-      return;
-    }
-
-    const { hasError, error: _error, emails } = validateEmailInString(emailsStr);
-
-    if (hasError) {
-      errorMessage = _error;
-      return;
-    }
-
-    errorMessage = '';
-    await orgApi.inviteTeamMembers(emails, parseInt(role));
-
-    if (orgApi.success) {
-      snackbar.success('snackbar.team_members.invite_sent');
-      emailsStr = '';
-    } else {
-      // Errors are handled by orgApi, but check for field-specific errors
-      if (orgApi.errors.emails) {
-        errorMessage = orgApi.errors.emails;
-      } else if (orgApi.errors.general) {
-        snackbar.error(orgApi.errors.general);
-      }
-    }
   }
 
   async function onRemove(id: number) {
@@ -180,7 +203,9 @@
 
     orgApi.getOrgTeam();
     orgApi.getTeamSubjects();
+    orgApi.getTeamClasses();
     subjectApi.list();
+    classApi.list();
   });
 </script>
 
@@ -207,72 +232,18 @@
     </Field.Set>
 
     <Field.Separator />
-
-    <Field.Set>
-      <Field.Legend>{$t('course.navItem.people.teams.add')}</Field.Legend>
-      <Field.Description class="mb-5">{$t('course.navItem.people.teams.add_team')}</Field.Description>
-
-      <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-start">
-        <Field.Field class="min-w-0">
-          <Input
-            placeholder={$t('course.navItem.people.teams.placeholder')}
-            bind:value={emailsStr}
-            class="w-full"
-            disabled={$isFreePlan}
-          />
-          {#if errorMessage}
-            <Field.Error>{errorMessage}</Field.Error>
-          {/if}
-        </Field.Field>
-
-        <div class="w-full lg:w-64">
-          <Select.Root type="single" bind:value={role} disabled={$isFreePlan}>
-            <Select.Trigger id="invite-role" class="ui:w-full ui:max-w-none">
-              <p>{role ? $t(ROLE_LABEL[role]) : $t('course.navItem.people.teams.select_role')}</p>
-            </Select.Trigger>
-            <Select.Content>
-              {#each ORG_TEAM_INVITE_ROLES as invitableRole (invitableRole)}
-                <Select.Item value={invitableRole.toString()}>{$t(ROLE_LABEL[invitableRole])}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
-
-          <Button
-            variant="link"
-            size="sm"
-            class="h-auto justify-start"
-            onclick={onCopyInviteLink}
-            loading={orgApi.isLoading}
-            disabled={orgApi.isLoading || $isFreePlan}
-          >
-            <CopyIcon size={14} />
-            {$t('course.navItem.people.teams.link_invite.copy_invite_link')}
-          </Button>
-        </div>
-
-        <div class="lg:self-start">
-          <Button
-            variant="default"
-            onclick={onSendInvite}
-            loading={orgApi.isLoading}
-            disabled={orgApi.isLoading || $isFreePlan}
-          >
-            {$t('course.navItem.people.teams.send_invite')}
-          </Button>
-        </div>
-      </div>
-    </Field.Set>
-
-    <Field.Separator />
   {/if}
 
   <Field.Set>
     <Field.Legend>{$t('course.navItem.people.teams.members')}</Field.Legend>
     <Field.Group>
+      <Field.Field>
+        <Input bind:value={filter} placeholder={$t('course.navItem.people.teams.filter')} />
+      </Field.Field>
       {#if orgApi.isLoading && orgApi.teamMembers.length === 0}
         <Spinner class="size-10! text-blue-700!" />
       {:else if orgApi.teamMembers.length > 0}
-        {#each orgApi.teamMembers as teamMember (teamMember.id)}
+        {#each visibleMembers as teamMember (teamMember.id)}
           <Field.Field>
             <div class="flex items-center justify-between">
               <div class="flex min-w-0 flex-wrap items-center gap-y-1">
@@ -287,13 +258,19 @@
                   </p>
                   {#if teamMember.fullname}
                     <p class="ui:text-muted-foreground truncate text-xs">
-                      {teamMember.email}{teamMember.contactEmail ? ` · ${teamMember.contactEmail}` : ''}
+                      {teamMember.email}{teamMember.contactEmail && teamMember.contactEmail !== teamMember.email
+                        ? ` · ${teamMember.contactEmail}`
+                        : ''}
                     </p>
                   {/if}
                 </div>
                 <Badge variant="secondary" class="mr-3 text-xs">{$t(teamMember.role)}</Badge>
                 {#each subjectsByProfile[teamMember.profileId ?? ''] ?? [] as taught (taught.id)}
                   <Badge variant="outline" class="mr-2 text-xs">{taught.shortName}</Badge>
+                {/each}
+                <!-- Les classes tenues : la fiche fait foi, l'emploi du temps suit. -->
+                {#each classesByProfile[teamMember.profileId ?? ''] ?? [] as held (held)}
+                  <Badge variant="secondary" class="mr-2 text-xs">{held}</Badge>
                 {/each}
                 {#if teamMember.active === false}
                   <Badge variant="outline" class="bg-red-100 text-xs text-red-700 dark:bg-red-900 dark:text-red-100">
@@ -319,6 +296,16 @@
                       their history and their mailbox keeps its messages, and one
                       press puts them back.
                     -->
+                    {#if canInvite(teamMember)}
+                      <Button
+                        variant="ghost"
+                        onclick={() => onInvite(teamMember)}
+                        loading={togglingProfileId === teamMember.profileId}
+                        disabled={togglingProfileId === teamMember.profileId}
+                      >
+                        {$t('course.navItem.people.teams.invite')}
+                      </Button>
+                    {/if}
                     <Button
                       variant="ghost"
                       onclick={() => onRegeneratePassword(teamMember)}
@@ -388,6 +375,8 @@
     member={editing}
     {subjects}
     memberSubjectIds={editingSubjectIds}
+    classes={ledgerClasses}
+    memberClasses={editingClasses}
     {mailDomain}
     onOpenChange={(next) => (dialogOpen = next)}
   />

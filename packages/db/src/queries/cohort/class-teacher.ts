@@ -160,3 +160,102 @@ export async function listTeachingProfiles(organizationId: string): Promise<Teac
     throw new Error('Failed to list the teaching team');
   }
 }
+
+/** Une affectation vue depuis l'enseignant : sa classe et sa matière. */
+export interface TeacherClassRow {
+  profileId: string;
+  cohortId: string;
+  cohortName: string;
+  subjectId: string;
+  subjectName: string;
+  subjectShortName: string;
+}
+
+/**
+ * Qui enseigne où, pour toute l'organisation — la vue inverse de
+ * `listClassTeachers`.
+ *
+ * L'écran d'équipe montre une ligne par personne et doit y porter ses classes ;
+ * interroger classe par classe ferait autant de requêtes qu'il y a de classes
+ * pour dessiner une seule liste.
+ */
+export async function listTeacherClasses(organizationId: string): Promise<TeacherClassRow[]> {
+  try {
+    return await db
+      .select({
+        profileId: schema.classTeacher.profileId,
+        cohortId: schema.cohort.id,
+        cohortName: schema.cohort.name,
+        subjectId: schema.subject.id,
+        subjectName: schema.subject.name,
+        subjectShortName: schema.subject.shortName
+      })
+      .from(schema.classTeacher)
+      .innerJoin(schema.cohort, eq(schema.cohort.id, schema.classTeacher.cohortId))
+      .innerJoin(schema.subject, eq(schema.subject.id, schema.classTeacher.subjectId))
+      .where(eq(schema.cohort.organizationId, organizationId))
+      .orderBy(asc(schema.cohort.name), asc(schema.subject.position));
+  } catch (error) {
+    console.error('listTeacherClasses error:', error);
+    throw new Error('Failed to list what each teacher holds');
+  }
+}
+
+/**
+ * Réécrit ce qu'un enseignant tient, en entier.
+ *
+ * L'ensemble complet et non une différence : la fiche montre tout ce qu'il
+ * tient et envoie tout ce qu'il tient, si bien que les deux ne peuvent pas se
+ * contredire sur ce qui a été décoché.
+ *
+ * La suppression est bornée aux classes **de cette organisation** : le même
+ * profil peut enseigner ailleurs, et un `DELETE` sur le seul `profile_id`
+ * effacerait des affectations qui ne nous regardent pas.
+ */
+export async function setTeacherClasses(
+  organizationId: string,
+  profileId: string,
+  pairs: { cohortId: string; subjectId: string }[]
+): Promise<void> {
+  try {
+    await db.transaction(async (tx) => {
+      const cohorts = await tx
+        .select({ id: schema.cohort.id })
+        .from(schema.cohort)
+        .where(eq(schema.cohort.organizationId, organizationId));
+
+      const cohortIds = cohorts.map((row) => row.id);
+
+      if (cohortIds.length > 0) {
+        await tx
+          .delete(schema.classTeacher)
+          .where(and(eq(schema.classTeacher.profileId, profileId), inArray(schema.classTeacher.cohortId, cohortIds)));
+      }
+
+      if (pairs.length === 0) return;
+
+      await tx
+        .insert(schema.classTeacher)
+        .values(pairs.map((pair) => ({ ...pair, profileId })))
+        .onConflictDoNothing();
+    });
+  } catch (error) {
+    console.error('setTeacherClasses error:', error);
+    throw new Error('Failed to set what this teacher holds');
+  }
+}
+
+/** Les classes qu'un enseignant tient pour une matière — ce à quoi l'emploi du temps se conforme. */
+export async function listCohortIdsForTeacherSubject(profileId: string, subjectId: string): Promise<string[]> {
+  try {
+    const rows = await db
+      .select({ cohortId: schema.classTeacher.cohortId })
+      .from(schema.classTeacher)
+      .where(and(eq(schema.classTeacher.profileId, profileId), eq(schema.classTeacher.subjectId, subjectId)));
+
+    return rows.map((row) => row.cohortId);
+  } catch (error) {
+    console.error('listCohortIdsForTeacherSubject error:', error);
+    throw new Error('Failed to read what this teacher holds');
+  }
+}
