@@ -146,7 +146,7 @@
 </script>
 
 <Dialog.Root {open} {onOpenChange}>
-  <Dialog.Content class="ui:max-w-2xl">
+  <Dialog.Content class="ui:max-w-2xl max-h-[90vh] overflow-y-auto">
     <Dialog.Header>
       <Dialog.Title>
         {isEdit
@@ -186,10 +186,15 @@
         {/if}
       </Field.Field>
 
-      <Field.Field>
+      <!--
+        Le libellé sur la ligne du champ, parce que le champ est étroit : empilé,
+        « Rôle » occupait une ligne entière pour trois lettres, et la fiche
+        dépassait l'écran avant d'arriver aux classes.
+      -->
+      <Field.Field orientation="horizontal">
         <Field.Label for="member-role">{$t('course.navItem.people.teams.role')}</Field.Label>
         <Select.Root type="single" bind:value={fields.roleId}>
-          <Select.Trigger id="member-role" class="ui:w-full ui:max-w-none">
+          <Select.Trigger id="member-role" class="ui:w-56">
             {$t(ROLE_LABEL[parseInt(fields.roleId)])}
           </Select.Trigger>
           <Select.Content>

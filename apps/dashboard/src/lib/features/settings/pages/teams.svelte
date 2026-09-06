@@ -16,6 +16,7 @@
   import { Input } from '@cio/ui/base/input';
   import { Button } from '@cio/ui/base/button';
   import TeamMemberDialog from '../components/team-member-dialog.svelte';
+  import * as Dialog from '@cio/ui/base/dialog';
   import * as Field from '@cio/ui/base/field';
 
   let isRemoving: number | null = $state(null);
@@ -90,7 +91,7 @@
    * en toutes lettres, sans quoi l'administrateur fermerait la ligne en croyant
    * pouvoir y revenir.
    */
-  let issued = $state<{ email: string; password: string } | null>(null);
+  let issued = $state<{ email: string; password: string; sent: boolean } | null>(null);
 
   /** Le filtre de la liste : un nom, une adresse, une matière, une classe. */
   let filter = $state('');
@@ -175,8 +176,12 @@
     if (!member.profileId) return;
 
     togglingProfileId = member.profileId;
-    await orgApi.inviteTeamMember(member.profileId);
+    const password = await orgApi.inviteTeamMember(member.profileId);
     togglingProfileId = null;
+
+    // Montré **aussi** quand il a été envoyé : un courriel se perd, atterrit
+    // dans les indésirables, ou arrive quand la personne est en cours.
+    if (password) issued = { email: member.email, password, sent: true };
   }
 
   async function onRegeneratePassword(member: OrganizationTeamMembers[number]) {
@@ -186,7 +191,7 @@
     const password = await orgApi.regenerateTeamMemberPassword(member.profileId);
     togglingProfileId = null;
 
-    if (password) issued = { email: member.email, password };
+    if (password) issued = { email: member.email, password, sent: false };
   }
 
   async function onToggleActive(profileId: string, active: boolean) {
@@ -301,24 +306,33 @@
   </Field.Set>
 </Field.Group>
 
-{#if issued}
-  <!--
-    Hors de la liste, et non dans la ligne : on lit ces deux valeurs pour les
-    recopier, souvent sur un papier, et une ligne de tableau est le plus mauvais
-    endroit pour cela.
-  -->
-  <Field.Set class="mt-6 rounded-md border p-4">
-    <Field.Legend>{$t('course.navItem.people.teams.password.issued_heading')}</Field.Legend>
-    <Field.Description>{$t('course.navItem.people.teams.password.issued_once')}</Field.Description>
-    <p class="mt-3 font-mono text-sm">{issued.email}</p>
-    <p class="font-mono text-lg font-semibold">{issued.password}</p>
-    <div class="mt-3">
-      <Button variant="secondary" size="sm" onclick={() => (issued = null)}>
-        {$t('course.navItem.people.teams.password.hide')}
-      </Button>
+<!--
+  **Une modale et non un encart en bas de page.** L'encart existait déjà, mais
+  sous une liste de trente-trois membres : on cliquait au milieu et la
+  révélation apparaissait hors de l'écran. Un mot de passe qu'on ne peut lire
+  qu'une fois doit s'imposer, pas se laisser chercher.
+-->
+<Dialog.Root open={issued !== null} onOpenChange={(open) => !open && (issued = null)}>
+  <Dialog.Content class="ui:max-w-md">
+    <Dialog.Header>
+      <Dialog.Title>{$t('course.navItem.people.teams.password.issued_heading')}</Dialog.Title>
+      <Dialog.Description>
+        {issued?.sent
+          ? $t('course.navItem.people.teams.password.issued_and_sent')
+          : $t('course.navItem.people.teams.password.issued_once')}
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <div class="rounded-md border p-3">
+      <p class="ui:text-muted-foreground font-mono text-sm">{issued?.email}</p>
+      <p class="mt-1 font-mono text-xl font-semibold tracking-wide select-all">{issued?.password}</p>
     </div>
-  </Field.Set>
-{/if}
+
+    <Dialog.Footer>
+      <Button onclick={() => (issued = null)}>{$t('course.navItem.people.teams.password.hide')}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
 
 <!--
   Montée seulement pendant qu'elle est ouverte : chaque ouverture construit un

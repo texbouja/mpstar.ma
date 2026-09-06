@@ -120,19 +120,13 @@
       <PencilIcon size={16} />
     </IconButton>
 
-    {#if canInvite}
-      <IconButton tooltip={$t('course.navItem.people.teams.invite')} onclick={onInvite} disabled={busy}>
-        <SendIcon size={16} />
-      </IconButton>
-    {/if}
-
+    <!--
+      La clé avant l'envoi, dans l'ordre où les gestes se pensent : on fabrique
+      un mot de passe, puis on le transmet. Elle reste offerte sur un compte
+      protégé — la protection interdit de supprimer, de fermer, de rétrograder,
+      pas de rendre la main.
+    -->
     {#if canAct}
-      <!--
-        La clé reste offerte même sur un compte protégé, et c'est délibéré : la
-        protection interdit de le supprimer, de le fermer ou de le rétrograder —
-        pas de lui rendre la main. La lui refuser ferait du compte de dernier
-        recours un compte perdu au premier mot de passe égaré.
-      -->
       <IconButton
         tooltip={$t('course.navItem.people.teams.password.regenerate')}
         onclick={onRegenerate}
@@ -140,7 +134,15 @@
       >
         <KeyRoundIcon size={16} />
       </IconButton>
+    {/if}
 
+    {#if canInvite}
+      <IconButton tooltip={$t('course.navItem.people.teams.invite')} onclick={onInvite} disabled={busy}>
+        <SendIcon size={16} />
+      </IconButton>
+    {/if}
+
+    {#if canAct}
       {#if !isProtected}
         <IconButton
           tooltip={member.active === false

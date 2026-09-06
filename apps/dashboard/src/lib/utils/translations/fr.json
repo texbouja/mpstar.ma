@@ -1345,10 +1345,11 @@
             "reactivate": "Réactiver"
           },
           "password": {
-            "regenerate": "Régénérer le mot de passe",
+            "regenerate": "Générer un mot de passe et l'afficher",
             "issued_heading": "Nouveau mot de passe",
             "issued_once": "Notez-le maintenant : il n'est lisible qu'une fois. La base n'en garde qu'une empreinte, et cet écran ne le retrouvera pas. Les sessions ouvertes de cette personne ont été fermées.",
-            "hide": "Masquer"
+            "hide": "Masquer",
+            "issued_and_sent": "Envoyé au membre par courriel. Notez-le tout de même : il n'est lisible qu'ici et qu'une fois, et un courriel se perd. Les sessions ouvertes de cette personne ont été fermées."
           },
           "filter": "Filtrer par nom, adresse, matière ou classe",
           "section": {

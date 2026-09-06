@@ -3511,10 +3511,11 @@
             "reactivate": "Reactivate"
           },
           "password": {
-            "regenerate": "Reset password",
+            "regenerate": "Generate a password and show it",
             "issued_heading": "New password",
             "issued_once": "Write it down now: it is readable only once. The database keeps a hash of it and this screen will not show it again. That person's open sessions have been closed.",
-            "hide": "Hide"
+            "hide": "Hide",
+            "issued_and_sent": "Emailed to the member. Write it down all the same: it is readable here and only once, and email goes astray. That person's open sessions have been closed."
           },
           "filter": "Filter by name, address, subject or class",
           "section": {

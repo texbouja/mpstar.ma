@@ -573,14 +573,14 @@ class OrgApi extends BaseApiWithErrors {
    * Les deux ensemble parce qu'ils ne se séparent pas — la base ne garde qu'une
    * empreinte, donc renvoyer l'ancien mot de passe est impossible.
    */
-  async inviteTeamMember(profileId: string): Promise<boolean> {
-    let sent = false;
+  async inviteTeamMember(profileId: string): Promise<string | null> {
+    let password: string | null = null;
 
     await this.execute<InviteTeamMemberRequest>({
       requestFn: () => classroomio.organization.team[':profileId'].invite.$post({ param: { profileId } }),
       logContext: 'inviting a team member',
-      onSuccess: () => {
-        sent = true;
+      onSuccess: (response) => {
+        password = response.data.password;
         snackbar.success('snackbar.team_members.invited');
       },
       onError: (result) => {
@@ -592,7 +592,7 @@ class OrgApi extends BaseApiWithErrors {
       }
     });
 
-    return sent;
+    return password;
   }
 
   /** Ce qu'un enseignant tient — l'ensemble entier, la fiche faisant foi. */

@@ -470,7 +470,7 @@ export async function regenerateTeamMemberPasswordService(
 export async function inviteTeamMemberService(
   organizationId: string,
   profileId: string
-): Promise<{ profileId: string; sentTo: string }> {
+): Promise<{ profileId: string; sentTo: string; password: string }> {
   const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
   if (!membership) {
     throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
@@ -521,7 +521,11 @@ export async function inviteTeamMemberService(
     idempotencyKey: `team-member-invited:${profileId}:${Date.now()}`
   });
 
-  return { profileId, sentTo: contactEmail! };
+  // Le mot de passe est rendu **en plus** d'être envoyé. Un courriel se perd,
+  // atterrit dans les indésirables, ou arrive quand la personne est en cours ;
+  // l'administrateur doit pouvoir le lire et le transmettre autrement sans
+  // avoir à en fabriquer un troisième.
+  return { profileId, sentTo: contactEmail!, password };
 }
 
 /** Ce qu'un enseignant tient — l'ensemble entier, la fiche faisant foi. */

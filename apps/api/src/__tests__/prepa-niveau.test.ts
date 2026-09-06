@@ -14,9 +14,19 @@ import {
 // See prd/scolarite/classes-seances-assiduite.md § Le corollaire.
 
 describe('a niveau is a year of a cursus, not the cursus', () => {
-  it('knows the five filières and the nine niveaux', () => {
-    expect(PREPA_FILIERES).toEqual(['MP', 'MPI', 'PC', 'PSI', 'TSI']);
-    expect(PREPA_NIVEAUX).toHaveLength(9);
+  it('knows the seven filières and the thirteen niveaux', () => {
+    expect(PREPA_FILIERES).toEqual(['MP', 'MPI', 'PC', 'PSI', 'TSI', 'ECG', 'ECT']);
+    expect(PREPA_NIVEAUX).toHaveLength(13);
+  });
+
+  it('range les voies commerciales sans indétermination', () => {
+    // PCSI rend deux filières parce que la sienne n'est pas encore décidée ;
+    // ECG et ECT le sont dès la première année, et rendre deux valeurs ici
+    // dirait le contraire.
+    expect(getFilieresForNiveau('ECG1')).toEqual(['ECG']);
+    expect(getFilieresForNiveau('ECG2')).toEqual(['ECG']);
+    expect(getFilieresForNiveau('ECT1')).toEqual(['ECT']);
+    expect(getFilieresForNiveau('ECT2')).toEqual(['ECT']);
   });
 
   it('maps each first-year niveau to its cursus', () => {

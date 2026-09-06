@@ -14,21 +14,49 @@
  * See prd/scolarite/classes-seances-assiduite.md § Le corollaire.
  */
 
-/** The five scientific cursus. BCPST and PT exist elsewhere, not here. */
-export const PREPA_FILIERES = ['MP', 'MPI', 'PC', 'PSI', 'TSI'] as const;
+/**
+ * Les cursus, scientifiques et commerciaux. BCPST et PT existent ailleurs, pas ici.
+ *
+ * **ECG et non ECS** : la voie s'appelait « économique et commerciale, option
+ * scientifique » et a été renommée **ECG** — économique et commerciale, voie
+ * générale — lors de la réforme. Le nom d'hier survit dans les listes de
+ * service, il ne doit pas survivre dans les tables. **ECT** est la voie
+ * technologique, distincte et non une option de la précédente.
+ */
+export const PREPA_FILIERES = ['MP', 'MPI', 'PC', 'PSI', 'TSI', 'ECG', 'ECT'] as const;
 export type PrepaFiliere = (typeof PREPA_FILIERES)[number];
 
 /**
- * The nine years a class can be in. Four second-year niveaux — MP, MPI, PC,
- * PSI — bear exactly the name of their filière: read alone, `MP` does not say
- * whether it means the cursus or its second year. That collision is why nothing
- * here derives one from the other by name.
+ * Les treize années où une classe peut se trouver.
+ *
+ * Quatre niveaux de seconde année — MP, MPI, PC, PSI — portent exactement le nom
+ * de leur filière : lu seul, `MP` ne dit pas s'il désigne le cursus ou sa
+ * seconde année. C'est cette collision qui interdit d'en déduire l'un de
+ * l'autre par le nom.
+ *
+ * Les quatre derniers viennent des voies commerciales, oubliées à la rédaction
+ * initiale — le centre en compte deux classes, et leurs professeurs étaient
+ * restés sans classe faute de niveau où les mettre.
  */
-export const PREPA_NIVEAUX = ['MPSI', 'MPII', 'PCSI', 'TSI1', 'MP', 'MPI', 'PC', 'PSI', 'TSI2'] as const;
+export const PREPA_NIVEAUX = [
+  'MPSI',
+  'MPII',
+  'PCSI',
+  'TSI1',
+  'MP',
+  'MPI',
+  'PC',
+  'PSI',
+  'TSI2',
+  'ECG1',
+  'ECG2',
+  'ECT1',
+  'ECT2'
+] as const;
 export type PrepaNiveau = (typeof PREPA_NIVEAUX)[number];
 
 /** First-year niveaux, kept apart because a promotion moves a class between the two halves. */
-export const PREPA_FIRST_YEAR_NIVEAUX = ['MPSI', 'MPII', 'PCSI', 'TSI1'] as const;
+export const PREPA_FIRST_YEAR_NIVEAUX = ['MPSI', 'MPII', 'PCSI', 'TSI1', 'ECG1', 'ECT1'] as const;
 
 /**
  * Which filière(s) a niveau belongs to.
@@ -50,7 +78,13 @@ const NIVEAU_FILIERES: Record<PrepaNiveau, readonly PrepaFiliere[]> = {
   MPI: ['MPI'],
   PC: ['PC'],
   PSI: ['PSI'],
-  TSI2: ['TSI']
+  TSI2: ['TSI'],
+  // Les voies commerciales ne connaissent pas l'indétermination de PCSI : la
+  // filière est fixée dès la première année.
+  ECG1: ['ECG'],
+  ECG2: ['ECG'],
+  ECT1: ['ECT'],
+  ECT2: ['ECT']
 };
 
 export function isPrepaNiveau(value: string | null | undefined): value is PrepaNiveau {
