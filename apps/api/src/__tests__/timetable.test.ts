@@ -572,3 +572,63 @@ describe('le groupe, subdivision et non appartenance', () => {
     await expect(createSeanceService(ORG, STAFF_ID, data)).resolves.toBeTruthy();
   });
 });
+
+describe('deux créneaux sur la même heure ne se détruisent pas', () => {
+  /** Le voisin du créneau, à un jour près de la première occurrence. */
+  function neighbour(ruleId: string | null) {
+    return {
+      id: 'voisine',
+      cohortId: CLASS_ID,
+      cohortName: 'MPSI 1',
+      type: 'tp',
+      subjectId: SUBJECT_ID,
+      subjectName: 'Physique',
+      subjectShortName: 'Phys',
+      teachers: [],
+      groupId: null,
+      groupName: null,
+      room: 'B12',
+      startsLocal: '2026-09-07T08:00:00',
+      endsLocal: '2026-09-07T10:00:00',
+      timezone: 'Africa/Casablanca',
+      ruleId,
+      isDetached: false
+    };
+  }
+
+  const slot = {
+    cohortId: CLASS_ID,
+    subjectId: SUBJECT_ID,
+    room: 'B12',
+    startsOn: '2026-09-07',
+    startsAtLocal: '08:00',
+    endsAtLocal: '10:00',
+    rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261005'
+  };
+
+  it("ne compte pas la séance d'une autre règle comme occupant le jour", async () => {
+    // Le bug : régénérer une règle commence par supprimer ses propres séances,
+    // puis saute les jours « déjà occupés ». Une séance voisine produite par une
+    // autre règle y était comptée — donc l'occurrence n'était jamais réécrite,
+    // et l'heure disparaissait en silence à la première édition.
+    mockedCreateRule.mockResolvedValue(buildRule());
+    mockedListSeances.mockResolvedValue([neighbour('une-autre-regle')]);
+
+    const result = await createSeanceRuleService(ORG, STAFF_ID, ZCreateSeanceRule.parse(slot));
+
+    // Les cinq lundis du 7 septembre au 5 octobre, aucun sauté.
+    expect(result.created).toBe(5);
+  });
+
+  it('laisse une séance posée à la main occuper son jour, elle', async () => {
+    // L'autre moitié de la garde, et elle tient toujours : une règle ne double
+    // pas une heure que quelqu'un a posée de sa main.
+    mockedCreateRule.mockResolvedValue(buildRule());
+    mockedListSeances.mockResolvedValue([neighbour(null)]);
+
+    const result = await createSeanceRuleService(ORG, STAFF_ID, ZCreateSeanceRule.parse(slot));
+
+    // Quatre : le 7 septembre est déjà tenu par la séance posée à la main.
+    expect(result.created).toBe(4);
+  });
+});

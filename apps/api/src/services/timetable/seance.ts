@@ -406,9 +406,8 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
   // professeurs, semaine après semaine.
   const teacherProfileIds = await listRuleTeacherIds(rule.id);
 
-  // Days already carrying the very same séance — posed by hand, or by another
-  // rule that says the same thing. Writing a second identical line would give
-  // the class two copies of one hour.
+  // Les jours que porte déjà une séance **posée à la main** et identique :
+  // écrire une seconde ligne donnerait deux copies de la même heure.
   const existing = await listSeancesInWindow({
     organizationId: rule.organizationId,
     from: fromDay,
@@ -417,6 +416,18 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
   });
 
   for (const seance of existing) {
+    // **Une séance produite par une autre règle n'occupe pas le jour.** Elle le
+    // faisait, et cela effaçait des heures : régénérer une règle commence par
+    // supprimer ses propres séances, et si une règle voisine était jugée
+    // « réplique », le jour était déclaré occupé et l'occurrence n'était jamais
+    // réécrite. Deux créneaux récurrents sur la même heure — un TP dédoublé —
+    // se détruisaient ainsi l'un l'autre à la première édition, en silence.
+    //
+    // Les jours de cette règle-ci restent couverts, détachés compris, par
+    // `listRuleOccupiedDays` ci-dessus : c'est là, et non ici, que se joue le
+    // « ne pas se dupliquer soi-même ».
+    if (seance.ruleId) continue;
+
     const day = seance.startsLocal.slice(0, 10);
     const replica = isReplica(seance, {
       subjectId: rule.subjectId,
