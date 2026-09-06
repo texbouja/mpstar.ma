@@ -4350,6 +4350,15 @@ export const seanceRule = pgTable(
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
     /**
+     * Ce que cette heure est : `cours`, `tp`, `tipe` ou `preparation`.
+     *
+     * Pas une commodité d'affichage — les quatre ne se ressemblent pas. Un TP
+     * vise un groupe et se dédouble ; un TIPE réunit deux professeurs dans une
+     * salle sans cours ; une préparation se tient le soir, entre 20 h et 22 h.
+     * L'appel, les bulletins et la grille les liront différemment.
+     */
+    type: varchar({ length: 20 }).default('cours').notNull(),
+    /**
      * Le groupe visé, porté par la règle et non seulement par ses séances :
      * sans lui, régénérer une récurrence de TP rendrait des séances de classe
      * entière.
@@ -4434,6 +4443,15 @@ export const seance = pgTable(
     organizationId: uuid('organization_id').notNull(),
     cohortId: uuid('cohort_id').notNull(),
     subjectId: uuid('subject_id').notNull(),
+    /**
+     * Ce que cette heure est : `cours`, `tp`, `tipe` ou `preparation`.
+     *
+     * Pas une commodité d'affichage — les quatre ne se ressemblent pas. Un TP
+     * vise un groupe et se dédouble ; un TIPE réunit deux professeurs dans une
+     * salle sans cours ; une préparation se tient le soir, entre 20 h et 22 h.
+     * L'appel, les bulletins et la grille les liront différemment.
+     */
+    type: varchar({ length: 20 }).default('cours').notNull(),
     /**
      * Le groupe visé, ou `null` pour la classe entière.
      *

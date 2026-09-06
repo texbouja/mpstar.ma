@@ -31,6 +31,8 @@ export interface SeanceRow {
   id: string;
   cohortId: string;
   cohortName: string;
+  /** `cours`, `tp`, `tipe` ou `preparation`. */
+  type: string;
   subjectId: string;
   subjectName: string;
   subjectShortName: string;
@@ -56,6 +58,7 @@ const seanceSelection = {
   id: schema.seance.id,
   cohortId: schema.seance.cohortId,
   cohortName: schema.cohort.name,
+  type: schema.seance.type,
   subjectId: schema.subject.id,
   subjectName: schema.subject.name,
   subjectShortName: schema.subject.shortName,

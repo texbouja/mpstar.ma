@@ -274,6 +274,7 @@ export async function createSeanceService(
     organizationId,
     cohortId: data.cohortId,
     subjectId: data.subjectId,
+    type: data.type,
     groupId: data.groupId,
     room: data.room,
     startsLocal: `${data.startsLocal}:00`,
@@ -445,6 +446,7 @@ async function materialise(rule: TSeanceRule, fromDay: string, profileId: string
       organizationId: rule.organizationId,
       cohortId: rule.cohortId,
       subjectId: rule.subjectId,
+      type: rule.type,
       // Le groupe descend de la règle vers chaque séance : sans cela, une
       // récurrence de TP régénérée rendrait des séances de classe entière.
       groupId: rule.groupId,
@@ -482,6 +484,7 @@ export async function createSeanceRuleService(
     organizationId,
     cohortId: data.cohortId,
     subjectId: data.subjectId,
+    type: data.type,
     groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,
@@ -533,6 +536,7 @@ export async function updateSeanceRuleService(
   const updated = await updateSeanceRule(ruleId, {
     cohortId: data.cohortId,
     subjectId: data.subjectId,
+    type: data.type,
     groupId: data.groupId,
     room: data.room,
     startsOn: data.startsOn,

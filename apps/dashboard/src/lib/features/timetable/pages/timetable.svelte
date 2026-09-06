@@ -11,6 +11,7 @@
   import { untrack } from 'svelte';
 
   import { timetableApi } from '$features/timetable/api';
+  import type { TSeanceType } from '@cio/utils/validation/timetable';
   import type { SeanceItem, SeanceRuleItem } from '$features/timetable/utils/types';
   import {
     WEEK_DAYS,
@@ -51,6 +52,8 @@
    * brouillon, où elle serait à convertir à chaque lecture.
    */
   const NO_GROUP = '';
+  /** Les quatre natures d'heure, dans l'ordre où elles se présentent à l'esprit. */
+  const SEANCE_TYPES: TSeanceType[] = ['cours', 'tp', 'tipe', 'preparation'];
   /** Which grids are open. A display preference, never domain data — § 5bis.1. */
   const SHOWN_CLASSES_KEY = 'mpstar:timetable:classes';
 
@@ -175,7 +178,27 @@
    * trinôme d'une autre classe serait proposer une erreur que le serveur
    * refuserait ensuite.
    */
-  const groupsOfDraftClass = $derived(timetableApi.groups.filter((group) => group.cohortId === draft.cohortId));
+  const groupsOfDraftClass = $derived(
+    // **Les groupes de colle n'entrent pas ici.** Ils tournent d'une semaine à
+    // l'autre, donc aucune séance ne peut en nommer un ; ce qui se fixe pour une
+    // colle, c'est le colleur, et cela relève du colloscope. Seuls les groupes
+    // de TP, qui eux sont stables, sont proposés.
+    timetableApi.groups.filter((group) => group.cohortId === draft.cohortId && group.kind === 'TP')
+  );
+
+  /**
+   * Les professeurs de la matière choisie.
+   *
+   * Sur une séance de mathématiques, proposer les trente-trois enseignants du
+   * centre revient à demander de chercher. Ceux dont la discipline n'est pas
+   * renseignée restent proposés : l'absence d'information ne doit pas faire
+   * disparaître quelqu'un de la liste.
+   */
+  const teachersForSubject = $derived(
+    draft.subjectId === ''
+      ? teachingTeam
+      : teachingTeam.filter((member) => member.subjectIds.length === 0 || member.subjectIds.includes(draft.subjectId))
+  );
 
   /** The slot an opened occurrence belongs to — what makes « toute la série » possible. */
   const ruleOfEditing = $derived(
@@ -183,6 +206,8 @@
   );
 
   const draft = $state({
+    /** Ce que l'heure est : `cours`, `tp`, `tipe` ou `preparation`. */
+    type: 'cours' as TSeanceType,
     cohortId: '',
     /** `NO_GROUP` pour la classe entière — le cas courant. */
     groupId: NO_GROUP,
@@ -236,6 +261,7 @@
     editing = null;
     editingRule = null;
     // The grid drawn on says the class; the form does not ask it a second time.
+    draft.type = 'cours';
     draft.cohortId = classId;
     draft.groupId = NO_GROUP;
     draft.subjectId = subjects[0]?.id ?? '';
@@ -275,6 +301,7 @@
 
     const rule = seance.ruleId ? timetableApi.rules.find((row) => row.id === seance.ruleId) : undefined;
 
+    draft.type = (seance.type ?? 'cours') as TSeanceType;
     draft.cohortId = seance.cohortId;
     draft.groupId = seance.groupId ?? NO_GROUP;
     draft.subjectId = seance.subjectId;
@@ -292,6 +319,7 @@
     timetableApi.reset();
     editing = null;
     editingRule = rule;
+    draft.type = (rule.type ?? 'cours') as TSeanceType;
     draft.cohortId = rule.cohortId;
     draft.groupId = rule.groupId ?? NO_GROUP;
     draft.subjectId = rule.subjectId;
@@ -343,6 +371,7 @@
 
   function commonFields() {
     return {
+      type: draft.type,
       cohortId: draft.cohortId,
       groupId: draft.groupId === NO_GROUP ? null : draft.groupId,
       subjectId: draft.subjectId,
@@ -361,6 +390,7 @@
       startsAtLocal: draft.startsAtLocal,
       endsAtLocal: draft.endsAtLocal,
       rrule: draftToRrule({
+        type: draft.type,
         cohortId: draft.cohortId,
         groupId: draft.groupId,
         subjectId: draft.subjectId,
@@ -596,7 +626,10 @@
                         hiddenDays: [0],
                         locale: 'fr',
                         slotMinTime: '08:00:00',
-                        slotMaxTime: '20:00:00',
+                        // Jusqu'à 22 h : les séances de préparation se tiennent
+                        // le soir, et une grille qui s'arrête à 20 h les cache
+                        // sans le dire.
+                        slotMaxTime: '22:30:00',
                         allDaySlot: false,
                         height: '60vh',
                         events: eventsOf(klass.id),
@@ -687,6 +720,23 @@
     </Dialog.Header>
 
     <div class="space-y-4">
+      <!--
+        Le type d'abord : c'est lui qui décide de la lecture des trois champs
+        suivants — un TP vise un groupe, un TIPE réunit deux professeurs, une
+        préparation se tient le soir.
+      -->
+      <div class="space-y-2">
+        <p class="text-sm font-medium">{$t('timetable.form.type')}</p>
+        <Select.Root type="single" bind:value={draft.type}>
+          <Select.Trigger class="w-full">{$t(`timetable.type.${draft.type}`)}</Select.Trigger>
+          <Select.Content>
+            {#each SEANCE_TYPES as seanceType (seanceType)}
+              <Select.Item value={seanceType}>{$t(`timetable.type.${seanceType}`)}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Root>
+      </div>
+
       <div class="space-y-2">
         <p class="text-sm font-medium">{$t('timetable.form.subject')}</p>
         <Select.Root type="single" bind:value={draft.subjectId}>
@@ -717,7 +767,7 @@
               </Select.Trigger>
               <Select.Content>
                 <Select.Item value={NO_TEACHER}>{$t('timetable.form.no_teacher')}</Select.Item>
-                {#each teachingTeam as member (member.profileId)}
+                {#each teachersForSubject as member (member.profileId)}
                   <Select.Item value={member.profileId}>{member.name || member.email}</Select.Item>
                 {/each}
               </Select.Content>

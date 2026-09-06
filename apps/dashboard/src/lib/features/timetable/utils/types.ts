@@ -45,6 +45,8 @@ export type DeleteSeanceRuleRequest = (typeof classroomio.timetable)['rules'][':
 
 /** The séance form, as the dialog holds it — wall-clock text throughout. */
 export interface SeanceDraft {
+  /** Ce que l'heure est : `cours`, `tp`, `tipe` ou `preparation`. */
+  type: string;
   cohortId: string;
   /** Vide pour la classe entière — le cas courant. */
   groupId: string;
@@ -58,6 +60,7 @@ export interface SeanceDraft {
 
 /** The recurring-slot form: the same fields, plus when it repeats and when it stops. */
 export interface SeanceRuleDraft {
+  type: string;
   cohortId: string;
   groupId: string;
   subjectId: string;

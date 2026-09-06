@@ -36,7 +36,18 @@ export const ZRrule = z
     message: 'A rule must name a readable FREQ'
   });
 
+/**
+ * Ce qu'une heure est.
+ *
+ * Quatre valeurs et pas une liste libre : chacune commande un comportement —
+ * le TP vise un groupe, le TIPE réunit deux professeurs, la préparation se
+ * tient le soir. Une cinquième serait un besoin nouveau, pas une saisie.
+ */
+export const ZSeanceType = z.enum(['cours', 'tp', 'tipe', 'preparation']);
+export type TSeanceType = z.infer<typeof ZSeanceType>;
+
 const seanceShape = {
+  type: ZSeanceType.default('cours'),
   cohortId: z.string().uuid(),
   /**
    * Le groupe visé, ou `null` pour la classe entière — le cas courant.
@@ -75,6 +86,7 @@ export type TCreateSeance = z.infer<typeof ZCreateSeance>;
 export const ZUpdateSeance = z
   .object({
     cohortId: z.string().uuid().optional(),
+    type: ZSeanceType.optional(),
     groupId: z.string().uuid().nullable().optional(),
     subjectId: z.string().uuid().optional(),
     teacherProfileIds: z.array(z.string().uuid()).max(4).optional(),

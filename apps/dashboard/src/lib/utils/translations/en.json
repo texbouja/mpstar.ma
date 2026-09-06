@@ -5557,7 +5557,8 @@
       "group": "Group",
       "whole_class": "Whole class",
       "add_teacher": "Add a teacher",
-      "remove_teacher": "Remove"
+      "remove_teacher": "Remove",
+      "type": "Kind of session"
     },
     "cancel": {
       "title": "Cancel this séance?",
@@ -5580,7 +5581,13 @@
       "help": "A séance moved by hand no longer follows its slot: editing the slot leaves it where it was put."
     },
     "shown_classes": "Grids shown",
-    "no_grid": "No grid shown — tick a class above to open its timetable."
+    "no_grid": "No grid shown — tick a class above to open its timetable.",
+    "type": {
+      "cours": "Lecture",
+      "tp": "Lab work",
+      "tipe": "TIPE",
+      "preparation": "Evening prep"
+    }
   },
   "exam_papers": {
     "heading": "Exam papers",

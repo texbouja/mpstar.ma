@@ -228,7 +228,7 @@ describe('who holds the classes', () => {
 // is guarded on its own and refuses anyone who does not teach.
 describe('staffing a class', () => {
   const SUBJECT = { id: 'subject-1', organizationId: ORG } as never;
-  const TEACHER = { profileId: 'tutor-1', name: 'Prof', email: 'prof@example.com' };
+  const TEACHER = { profileId: 'tutor-1', name: 'Prof', email: 'prof@example.com', subjectIds: [] };
 
   it('refuses a subject of another organization, as not found', async () => {
     mockedGetCohortById.mockResolvedValue(buildCohort());

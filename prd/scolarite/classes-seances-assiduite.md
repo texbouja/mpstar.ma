@@ -3,6 +3,7 @@
 ## Status
 
 - Plan d'exécution. **Lot 4 livré le 4 septembre 2026**, et pas encore éprouvé dans l'application : le point d'arrêt 4 reste entier.
+- **Révision du 5 septembre 2026 au soir, après le point d'arrêt 5bis** : **la colle n'est pas une séance**, et le colloscope devient une section à elle seule (§ La septième décision de fond, et lot 9). La séance reçoit un **type** — `cours`, `tp`, `tipe`, `preparation` —, la grille s'ouvre jusqu'à 22 h 30, et l'emploi du temps ne propose plus que les groupes de TP.
 - **Lot 5bis livré le 5 septembre 2026**, non déployé. 5bis.1 (une grille par classe) l'avait été avec le lot 5 ; 5bis.2 (les groupes) et 5bis.3 (la co-animation) le sont maintenant. Lots 6 à 8 non commencés.
 - Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés. **Son § « Le cadrage » se lit d'abord** : il donne le motif de tout ce qui suit, et notamment de la prééminence de la scolarité sur le numérique.
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
@@ -259,6 +260,35 @@ Prise le 4 septembre 2026, sur le fonctionnement réel du centre. Elle renverse 
 - **La demande de rectification est un fil de messages, pas une file de travail.** Le mécanisme des commentaires, posé sur l'épreuve : le professeur écrit ce qu'il a vu, la scolarité le lit sur l'épreuve concernée et agit. Ni état, ni destinataire, ni accusé. Un message appartient à son auteur, qui seul peut le retirer.
 
 **Collision de vocabulaire à ne pas laisser s'installer.** « Réclamation » est déjà pris dans ce plan : c'est l'**élève** qui conteste sa correction et obtient des points (§ La note brute n'est pas sur 20). La demande du **professeur au service** est une autre chose, avec un autre auteur et un autre destinataire. Les nommer pareil produirait deux tables homonymes ; le second geste s'appelle **demande de rectification**.
+
+## La septième décision de fond : la colle n'est pas une séance
+
+Prise le 5 septembre 2026, en éprouvant le lot 5bis sur un emploi du temps réel. Elle révise le lot 5bis, qui posait « l'appel se fait sur le groupe dans les deux cas », et elle ouvre un lot.
+
+**Les groupes de colle ne sont pas fixes.** Un trinôme tourne d'une semaine à l'autre : ce n'est pas un découpage stable qu'on inscrirait dans une séance, c'est une affectation qui change à chaque tour. Une séance qui nommerait un groupe de colle dirait donc faux dès la semaine suivante.
+
+**Ce qui se fixe, dans une colle, c'est le colleur** — et il peut y en avoir plus de trois sur le même créneau, chacun dans sa salle avec son trinôme. Cela contredit deux choses posées au lot 5bis : la borne de quatre professeurs par séance, et l'idée qu'une heure du même créneau se distingue par son groupe.
+
+**Conséquences, et elles sont nettes :**
+
+- L'emploi du temps ne propose que les groupes de **TP**. Les groupes de colle continuent d'exister — on les compose dans l'écran Classes —, mais aucune séance ne les nomme.
+- Le **colloscope est un autre objet**, avec ses propres tables, sa propre grille et sa propre section du tableau de bord. L'emploi du temps sous sa forme actuelle n'y convient pas, et l'y forcer abîmerait les deux.
+- L'assiduité des colles ne passera donc pas par `seance_attendance`. Le lot 6 ne couvre plus que les séances ; l'appel des colles appartient au lot 9.
+
+**Référence** : `https://github.com/texbouja/azprose` porte déjà toute la chaîne — import des colloscopes, fiches d'élèves, évaluation par les professeurs. C'est la source à lire **avant** d'écrire le lot 9, pas après.
+
+## La huitième décision : la séance porte un type
+
+Quatre valeurs, et chacune commande un comportement plutôt qu'une couleur :
+
+| type | ce qu'il change |
+| --- | --- |
+| `cours` | le cas ordinaire, classe entière |
+| `tp` | vise un groupe, et se dédouble sur le même créneau |
+| `tipe` | deux professeurs, une salle, pas de cours |
+| `preparation` | se tient le soir, entre 20 h et 22 h |
+
+La dernière ligne a une conséquence immédiate : **la grille s'ouvre jusqu'à 22 h 30**. Elle s'arrêtait à 20 h, ce qui cachait les préparations sans rien dire — un créneau posé le soir existait en base et n'apparaissait nulle part.
 
 ## Invariants
 
@@ -597,6 +627,8 @@ Découper une classe en deux groupes de TP, poser deux séances au même moment 
 
 ## Lot 6 — L'appel et les justificatifs
 
+**Révision du 5 septembre 2026** : ce lot ne couvre plus que les **séances**. L'appel des colles part avec elles au lot 9 — un trinôme tourne, donc aucune séance ne le nomme et `seance_attendance` n'a rien à en dire. Les groupes de TP, eux, restent dans le périmètre : ils sont stables et une séance les nomme.
+
 ### 6.1 La table `seance_attendance`
 
 Deux volets qui ne se recouvrent pas.
@@ -695,6 +727,27 @@ La plateforme prend le rôle du tableur, et rien de plus. **Aucun matériel n'es
 - **La durée de vie de la table.** Une fois l'anonymat levé et les notes saisies, la table est-elle conservée comme pièce du registre, ou effacée ? Elle relie un élève à un code : la garder est une trace, l'effacer est une hygiène.
 
 **Ce que ce lot ne fait pas** : ni impression, ni code-barres, ni lecture optique, ni dépôt de copie. Il produit et lit une table, et sait l'exporter dans le format que la chaîne existante attend.
+
+---
+
+## Lot 9 — Le colloscope
+
+Ouvert le 5 septembre 2026 par le point d'arrêt 5bis. **À ne pas commencer sans avoir lu `https://github.com/texbouja/azprose`**, qui porte déjà la chaîne complète : import des colloscopes, fiches d'élèves, évaluation par les professeurs. Le plan de ce lot se rédige à partir de ce code, pas à partir d'une supposition sur ce qu'est une colle.
+
+Ce que le point d'arrêt 5bis a établi, et qui tient quoi qu'il arrive :
+
+- **La colle n'est pas une séance** (§ La septième décision de fond). Tables, grille et section du tableau de bord lui appartiennent.
+- **Les groupes tournent.** Ce qui se fixe sur un créneau, c'est le colleur ; le trinôme qu'il reçoit change d'un tour à l'autre. Le modèle doit donc porter une notion de **rotation**, absente partout ailleurs dans ce plan.
+- **Plus de trois colleurs peuvent tenir le même créneau**, chacun dans sa salle. Aucune borne du lot 5bis ne s'applique.
+- Les groupes de colle de `class_group` restent le point de départ : ils disent qui compose les trinômes, la rotation dit qui passe quand et avec qui.
+
+Questions ouvertes, à trancher avec la spécification et non seules : la maille de la rotation (semaine, quinzaine, tour de colle), la place du programme de colle, et si l'évaluation d'une colle rejoint le registre de notation du lot 2 ou reste à part.
+
+### Point d'arrêt 9
+
+À définir en écrivant le lot.
+
+---
 
 ## Vérification, à chaque point d'arrêt
 

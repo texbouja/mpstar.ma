@@ -5557,7 +5557,8 @@
       "group": "Groupe",
       "whole_class": "Classe entière",
       "add_teacher": "Ajouter un professeur",
-      "remove_teacher": "Retirer"
+      "remove_teacher": "Retirer",
+      "type": "Type de séance"
     },
     "cancel": {
       "title": "Annuler cette séance ?",
@@ -5580,7 +5581,13 @@
       "help": "Une séance déplacée à la main ne suit plus son créneau : modifier le créneau la laisse où elle a été mise."
     },
     "shown_classes": "Grilles affichées",
-    "no_grid": "Aucune grille affichée — cochez une classe ci-dessus pour ouvrir son emploi du temps."
+    "no_grid": "Aucune grille affichée — cochez une classe ci-dessus pour ouvrir son emploi du temps.",
+    "type": {
+      "cours": "Cours",
+      "tp": "Travaux pratiques",
+      "tipe": "TIPE",
+      "preparation": "Préparation"
+    }
   },
   "exam_papers": {
     "heading": "Sujets de concours",

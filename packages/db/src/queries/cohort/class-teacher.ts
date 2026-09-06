@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -110,6 +110,8 @@ export interface TeachingProfileRow {
   profileId: string;
   name: string;
   email: string | null;
+  /** Ce qu'il enseigne — de quoi ne proposer, sur une séance de maths, que les professeurs de maths. */
+  subjectIds: string[];
 }
 
 /**
@@ -126,19 +128,33 @@ export async function listTeachingProfiles(organizationId: string): Promise<Teac
       .select({
         profileId: schema.profile.id,
         name: schema.profile.fullname,
-        email: schema.profile.email
+        email: schema.profile.email,
+        // Ce que chacun enseigne, agrégé plutôt que joint : une jointure aurait
+        // rendu le professeur autant de fois qu'il a de matières, et le
+        // sélecteur l'aurait proposé en double.
+        subjectIds: sql<
+          string[]
+        >`coalesce(array_agg(${schema.teacherSubject.subjectId}) filter (where ${schema.teacherSubject.subjectId} is not null), '{}')`
       })
       .from(schema.organizationmember)
       .innerJoin(schema.profile, eq(schema.profile.id, schema.organizationmember.profileId))
+      .leftJoin(
+        schema.teacherSubject,
+        and(
+          eq(schema.teacherSubject.profileId, schema.profile.id),
+          eq(schema.teacherSubject.organizationId, organizationId)
+        )
+      )
       .where(
         and(
           eq(schema.organizationmember.organizationId, organizationId),
           inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR])
         )
       )
+      .groupBy(schema.profile.id, schema.profile.fullname, schema.profile.email)
       .orderBy(asc(schema.profile.fullname));
 
-    return rows.map((row) => ({ ...row, name: row.name ?? '' }));
+    return rows.map((row) => ({ ...row, name: row.name ?? '', subjectIds: row.subjectIds ?? [] }));
   } catch (error) {
     console.error('listTeachingProfiles error:', error);
     throw new Error('Failed to list the teaching team');
