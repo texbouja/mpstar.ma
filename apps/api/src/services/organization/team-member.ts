@@ -94,6 +94,32 @@ interface CreatedTeamMember {
 }
 
 /**
+ * Réinscrit un compte qui existait déjà, sans en fabriquer un second.
+ *
+ * Le mot de passe est renouvelé plutôt que conservé : personne ne se souvient
+ * de celui d'un compte parti, et le rendre ici est la seule occasion de le lire.
+ */
+async function reattachTeamMember(
+  organizationId: string,
+  userId: string,
+  email: string,
+  data: TCreateTeamMember
+): Promise<CreatedTeamMember> {
+  const password = generatePassword();
+
+  await setUserPassword(userId, password);
+  await markEmailVerified(userId);
+  await updateProfile(userId, { fullname: data.fullname, contactEmail: data.contactEmail || email });
+  await insertOrganizationMembersOnConflictDoNothing([
+    { organizationId, profileId: userId, email, roleId: data.roleId, verified: true }
+  ]);
+  await setTeacherSubjects(organizationId, userId, data.subjectIds);
+  await enqueueMailDirectoryAlign({ userId });
+
+  return { userId, email, fullname: data.fullname, roleId: data.roleId, password, notified: false };
+}
+
+/**
  * Refuse un compte qui écrit sans voie de retour à lui.
  *
  * STAFF et ADMIN touchent aux données des élèves ; leur seule voie de
@@ -153,11 +179,40 @@ export async function createTeamMemberService(
     }
   }
 
+  // **Une adresse protégée n'est pas ouvrable depuis ici.** C'est la garde qui
+  // manquait : une boîte fabriquée à la main sur le serveur de courrier est
+  // invisible de l'application, et lui ouvrir un compte de plateforme écrase
+  // son mot de passe par l'alignement, en silence. Lister ces adresses dans
+  // `PROTECTED_ACCOUNT_EMAILS` est le geste qui l'empêche.
+  if (isProtectedAccount(email)) {
+    throw new AppError(
+      'This address is protected and cannot be opened from here',
+      ErrorCodes.ORG_MEMBER_PROTECTED,
+      403,
+      'localPart'
+    );
+  }
+
   requireOutsideAddressForRole(data.roleId, data.contactEmail, email);
 
+  // Un compte peut exister sans appartenir à cette organisation : « supprimer »
+  // un membre retire son appartenance, pas son compte — pour que ses notes
+  // restent attribuées et sa boîte aux lettres vivante. Le refuser au motif
+  // qu'« il existe » rendait alors l'adresse inutilisable à jamais, alors que
+  // l'écran venait de dire qu'elle était libre.
+  //
+  // On le **rattache** donc : nouvelle appartenance, mot de passe neuf, boîte
+  // réalignée. C'est ce que veut dire réinscrire quelqu'un qui était parti.
   const existing = await getUserByEmail(email);
+
   if (existing) {
-    throw new AppError('This address is already taken', ErrorCodes.ORG_TEAM_EMAIL_EXISTS, 409, 'localPart');
+    const alreadyHere = await getOrganizationMemberIdByOrgAndProfile(organizationId, existing.id);
+
+    if (alreadyHere) {
+      throw new AppError('This address is already taken', ErrorCodes.ORG_TEAM_EMAIL_EXISTS, 409, 'localPart');
+    }
+
+    return reattachTeamMember(organizationId, existing.id, email, data);
   }
 
   // better-auth writes the user, its bcrypt credential and — through the user
@@ -372,6 +427,12 @@ export async function regenerateTeamMemberPasswordService(
   profileId: string,
   actorId: string
 ): Promise<{ profileId: string; password: string }> {
+  // **Un compte protégé garde ce bouton, et c'est délibéré.** La protection
+  // interdit de le supprimer, de le fermer ou de le rétrograder — pas de lui
+  // rendre la main. Le lui refuser transformerait le compte de dernier recours
+  // en compte perdu au premier mot de passe égaré, ce qui est exactement
+  // l'inverse du but.
+
   if (profileId === actorId) {
     throw new AppError('Change your own password from your account settings', ErrorCodes.ORG_MEMBER_SELF_ACTION, 400);
   }

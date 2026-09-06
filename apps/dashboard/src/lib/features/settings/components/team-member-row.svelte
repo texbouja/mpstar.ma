@@ -127,6 +127,12 @@
     {/if}
 
     {#if canAct}
+      <!--
+        La clé reste offerte même sur un compte protégé, et c'est délibéré : la
+        protection interdit de le supprimer, de le fermer ou de le rétrograder —
+        pas de lui rendre la main. La lui refuser ferait du compte de dernier
+        recours un compte perdu au premier mot de passe égaré.
+      -->
       <IconButton
         tooltip={$t('course.navItem.people.teams.password.regenerate')}
         onclick={onRegenerate}
