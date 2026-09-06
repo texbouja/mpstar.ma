@@ -78,8 +78,7 @@ vi.mock('@cio/db/queries/timetable', () => ({
   listSeanceAttachments: vi.fn(),
   createSeanceAttachment: vi.fn(),
   getSeanceAttachment: vi.fn(),
-  deleteSeanceAttachment: vi.fn(),
-  listClassGroupMemberIds: vi.fn()
+  deleteSeanceAttachment: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
