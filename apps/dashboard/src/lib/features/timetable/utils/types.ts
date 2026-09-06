@@ -30,6 +30,15 @@ export type ClassGroupMemberItem = ListClassGroupMembersSuccess['data'][number];
 
 export type SetClassGroupMembersRequest = (typeof classroomio.timetable)['groups'][':groupId']['members']['$put'];
 
+export type ListSeanceAttachmentsRequest = (typeof classroomio.timetable)[':seanceId']['attachments']['$get'];
+export type ListSeanceAttachmentsSuccess = Extract<InferResponseType<ListSeanceAttachmentsRequest>, { success: true }>;
+/** Une pièce jointe telle que la modale la montre. */
+export type SeanceAttachmentItem = ListSeanceAttachmentsSuccess['data'][number];
+
+export type CreateSeanceAttachmentRequest = (typeof classroomio.timetable)[':seanceId']['attachments']['$post'];
+export type DeleteSeanceAttachmentRequest =
+  (typeof classroomio.timetable)[':seanceId']['attachments'][':attachmentId']['$delete'];
+
 export type CreateSeanceRequest = typeof classroomio.timetable.$post;
 export type UpdateSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$put'];
 export type DeleteSeanceRequest = (typeof classroomio.timetable)[':seanceId']['$delete'];

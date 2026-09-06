@@ -1,6 +1,10 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type {
   ClassGroupItem,
+  CreateSeanceAttachmentRequest,
+  DeleteSeanceAttachmentRequest,
+  ListSeanceAttachmentsRequest,
+  SeanceAttachmentItem,
   ClassGroupMemberItem,
   CreateClassGroupRequest,
   CreateSeanceRequest,
@@ -18,9 +22,16 @@ import type {
   UpdateSeanceRequest,
   UpdateSeanceRuleRequest
 } from '../utils/types';
-import { ZCreateClassGroup, ZCreateSeance, ZCreateSeanceRule, ZUpdateSeance } from '@cio/utils/validation/timetable';
+import {
+  ZCreateClassGroup,
+  ZCreateSeance,
+  ZCreateSeanceAttachment,
+  ZCreateSeanceRule,
+  ZUpdateSeance
+} from '@cio/utils/validation/timetable';
 import type {
   TCreateClassGroup,
+  TCreateSeanceAttachment,
   TCreateSeance,
   TCreateSeanceRule,
   TUpdateSeance
@@ -43,6 +54,79 @@ class TimetableApi extends BaseApiWithErrors {
   groups = $state<ClassGroupItem[]>([]);
   /** La composition du groupe ouvert, jamais celle de tous — on n'en montre qu'un à la fois. */
   groupMembers = $state<ClassGroupMemberItem[]>([]);
+  /** Ce qui est déposé sur la séance ouverte. */
+  attachments = $state<SeanceAttachmentItem[]>([]);
+
+  async listAttachments(seanceId: string) {
+    return this.execute<ListSeanceAttachmentsRequest>({
+      requestFn: () => classroomio.timetable[':seanceId'].attachments.$get({ param: { seanceId } }),
+      logContext: 'reading what is attached to a séance',
+      onSuccess: (response) => {
+        this.attachments = response.data;
+      },
+      onError: () => {
+        this.attachments = [];
+      }
+    });
+  }
+
+  /**
+   * Dépose une pièce jointe.
+   *
+   * Le serveur détache la séance au passage — ce qui la soustrait aux
+   * déplacements futurs du créneau. L'écran le dit avant, pas après.
+   */
+  async attach(seanceId: string, fields: TCreateSeanceAttachment): Promise<boolean> {
+    const parsed = ZCreateSeanceAttachment.safeParse(fields);
+    if (!parsed.success) {
+      this.errors = mapZodErrorsToTranslations(parsed.error);
+      return false;
+    }
+
+    let attached = false;
+
+    await this.execute<CreateSeanceAttachmentRequest>({
+      requestFn: () => classroomio.timetable[':seanceId'].attachments.$post({ param: { seanceId }, json: parsed.data }),
+      logContext: 'attaching to a séance',
+      onSuccess: () => {
+        attached = true;
+        snackbar.success('snackbar.timetable.attached');
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.timetable.attach_failed');
+      }
+    });
+
+    if (attached) await this.listAttachments(seanceId);
+
+    return attached;
+  }
+
+  async detach(seanceId: string, attachmentId: string): Promise<boolean> {
+    let removed = false;
+
+    await this.execute<DeleteSeanceAttachmentRequest>({
+      requestFn: () =>
+        classroomio.timetable[':seanceId'].attachments[':attachmentId'].$delete({
+          param: { seanceId, attachmentId }
+        }),
+      logContext: 'removing an attachment',
+      onSuccess: () => {
+        removed = true;
+      },
+      onError: () => {
+        snackbar.error('snackbar.timetable.attach_failed');
+      }
+    });
+
+    if (removed) await this.listAttachments(seanceId);
+
+    return removed;
+  }
 
   async listGroups(cohortId?: string) {
     return this.execute<ListClassGroupsRequest>({

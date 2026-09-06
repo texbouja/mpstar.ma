@@ -11,6 +11,7 @@
   import { untrack } from 'svelte';
 
   import { timetableApi } from '$features/timetable/api';
+  import SeanceAttachments from '../components/seance-attachments.svelte';
   import type { TSeanceType } from '@cio/utils/validation/timetable';
   import type { SeanceItem, SeanceRuleItem } from '$features/timetable/utils/types';
   import {
@@ -312,6 +313,8 @@
   }
 
   function openSeance(classId: string, date: string, startsAtLocal: string, endsAtLocal: string) {
+    // Rien n'est encore écrit : il n'y a pas de séance à laquelle attacher.
+    timetableApi.attachments = [];
     if (!canWrite) return;
 
     timetableApi.reset();
@@ -356,6 +359,12 @@
     editing = seance;
     editingRule = null;
 
+    // Ce qui est déposé sur cette séance-là. Vidé d'abord : la modale est
+    // partagée, et laisser la liste de la séance précédente le temps de la
+    // requête ferait croire un instant que le sujet est ici.
+    timetableApi.attachments = [];
+    void timetableApi.listAttachments(seance.id);
+
     const rule = seance.ruleId ? timetableApi.rules.find((row) => row.id === seance.ruleId) : undefined;
 
     draft.type = (seance.type ?? 'cours') as TSeanceType;
@@ -374,6 +383,8 @@
 
   function openExistingRule(rule: SeanceRuleItem) {
     timetableApi.reset();
+    // Un créneau ne porte pas de pièce jointe : elles tiennent à une date.
+    timetableApi.attachments = [];
     editing = null;
     editingRule = rule;
     draft.type = (rule.type ?? 'cours') as TSeanceType;
@@ -929,6 +940,15 @@
         <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.from_a_rule')}</p>
       {:else if editing && isRecurring}
         <p class="ui:text-muted-foreground text-sm">{$t('timetable.form.becomes_a_rule')}</p>
+      {/if}
+
+      <!--
+        Les pièces jointes ne s'offrent que sur une séance déjà écrite : elles
+        tiennent à une date, et il n'y a rien à quoi les attacher tant que la
+        séance n'existe pas.
+      -->
+      {#if editing}
+        <SeanceAttachments seanceId={editing.id} canAttach={canWrite} />
       {/if}
 
       <Dialog.Footer>

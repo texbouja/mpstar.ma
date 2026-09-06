@@ -4631,7 +4631,9 @@
       "group_created": "Group created",
       "group_removed": "Group deleted",
       "group_saved": "Composition saved",
-      "group_failed": "The group operation failed"
+      "group_failed": "The group operation failed",
+      "attached": "Attachment added",
+      "attach_failed": "The upload failed"
     },
     "academic_term": {
       "created": "Term created",
@@ -5616,6 +5618,16 @@
       "tp": "Lab work",
       "tipe": "TIPE",
       "preparation": "Evening prep"
+    },
+    "attachments": {
+      "heading": "Documents and links",
+      "pins_notice": "An attachment belongs to this date alone. This séance will stop following later moves of the slot.",
+      "empty": "Nothing attached to this séance.",
+      "title_placeholder": "Title",
+      "url_placeholder": "https://…",
+      "add_link": "Add the link",
+      "upload": "Upload a file",
+      "remove": "Remove"
     }
   },
   "exam_papers": {

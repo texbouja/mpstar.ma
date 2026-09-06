@@ -608,7 +608,9 @@
       "group_created": "Groupe créé",
       "group_removed": "Groupe supprimé",
       "group_saved": "Composition enregistrée",
-      "group_failed": "L'opération sur le groupe a échoué"
+      "group_failed": "L'opération sur le groupe a échoué",
+      "attached": "Document ajouté",
+      "attach_failed": "Le dépôt a échoué"
     },
     "academic_term": {
       "created": "Trimestre créé",
@@ -5616,6 +5618,16 @@
       "tp": "Travaux pratiques",
       "tipe": "TIPE",
       "preparation": "Préparation"
+    },
+    "attachments": {
+      "heading": "Documents et liens",
+      "pins_notice": "Un document déposé ne concerne que cette date. Cette séance cessera de suivre les déplacements ultérieurs du créneau.",
+      "empty": "Rien de déposé sur cette séance.",
+      "title_placeholder": "Intitulé",
+      "url_placeholder": "https://…",
+      "add_link": "Ajouter le lien",
+      "upload": "Téléverser un fichier",
+      "remove": "Retirer"
     }
   },
   "exam_papers": {
