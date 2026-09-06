@@ -246,6 +246,13 @@
       "when": 1788695441836,
       "tag": "0034_seance_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1788711086226,
+      "tag": "0035_seance_subject_optional",
+      "breakpoints": true
     }
   ]
 }

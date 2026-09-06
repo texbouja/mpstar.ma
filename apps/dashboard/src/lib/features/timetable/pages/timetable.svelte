@@ -60,7 +60,15 @@
    */
   const NO_GROUP = '';
   /** Les quatre natures d'heure, dans l'ordre où elles se présentent à l'esprit. */
-  const SEANCE_TYPES: TSeanceType[] = ['cours', 'tp', 'tipe', 'preparation'];
+  const SEANCE_TYPES: TSeanceType[] = ['cours', 'tp', 'tipe', 'preparation', 'etude', 'ds', 'atelier'];
+  /**
+   * Les natures d'heure qui ne sont la matière de personne.
+   *
+   * Une étude n'a pas de professeur, un DS porte une matière mais c'est
+   * l'évaluation qui la dit, pas l'heure. Le champ disparaît plutôt que de
+   * rester vide : un champ vide se lit comme un oubli.
+   */
+  const TYPES_WITHOUT_SUBJECT: TSeanceType[] = ['etude', 'ds', 'atelier', 'tipe'];
   /** Which grids are open. A display preference, never domain data — § 5bis.1. */
   const SHOWN_CLASSES_KEY = 'mpstar:timetable:classes';
 
@@ -133,7 +141,13 @@
       // chaque heure de la semaine volait la place de ce qui varie — la matière,
       // la salle, et le groupe quand un TP se dédouble. Il est rappelé une fois,
       // en légende au-dessus de la grille.
-      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}`,
+      // Sans matière — une étude, un DS, un atelier — le bloc porte la nature
+      // de l'heure : « Étude » dit plus que rien du tout.
+      title: `${
+        seance.subjectId
+          ? (subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName ?? '')
+          : t.get(`timetable.type.${seance.type ?? 'cours'}`)
+      }${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}`,
       editable: canWrite,
       backgroundColor: seance.isDetached ? '#7c3aed' : undefined
     }))
@@ -297,7 +311,7 @@
 
   const canSaveSeance = $derived(
     draft.cohortId !== '' &&
-      draft.subjectId !== '' &&
+      (draft.subjectId !== '' || TYPES_WITHOUT_SUBJECT.includes(draft.type)) &&
       draft.from !== '' &&
       draft.byDay.length > 0 &&
       draft.startsAtLocal < draft.endsAtLocal &&
@@ -464,7 +478,9 @@
       type: draft.type,
       cohortId: draft.cohortId,
       groupId: draft.groupId === NO_GROUP ? null : draft.groupId,
-      subjectId: draft.subjectId,
+      // Sans matière pour les natures qui n'en portent pas : envoyer celle qui
+      // restait affichée écrirait une information fausse.
+      subjectId: TYPES_WITHOUT_SUBJECT.includes(draft.type) ? null : draft.subjectId || null,
       // Les cases vides tombent ici et nulle part ailleurs : le brouillon a le
       // droit d'en porter une — c'est ce que voit quelqu'un qui vient d'ajouter
       // une ligne —, tandis que l'API n'attend que des identifiants.
@@ -858,18 +874,20 @@
           </Select.Content>
         </Select.Root>
 
-        <Select.Root type="single" value={draft.subjectId} onValueChange={pickSubject}>
-          <Select.Trigger class="w-full">
-            {subjectById.get(draft.subjectId)?.shortName ??
-              subjectById.get(draft.subjectId)?.name ??
-              $t('timetable.form.pick_subject')}
-          </Select.Trigger>
-          <Select.Content>
-            {#each subjects as subject (subject.id)}
-              <Select.Item value={subject.id}>{subject.name}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
+        {#if !TYPES_WITHOUT_SUBJECT.includes(draft.type)}
+          <Select.Root type="single" value={draft.subjectId} onValueChange={pickSubject}>
+            <Select.Trigger class="w-full">
+              {subjectById.get(draft.subjectId)?.shortName ??
+                subjectById.get(draft.subjectId)?.name ??
+                $t('timetable.form.pick_subject')}
+            </Select.Trigger>
+            <Select.Content>
+              {#each subjects as subject (subject.id)}
+                <Select.Item value={subject.id}>{subject.name}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
+        {/if}
 
         <Input bind:value={draft.room} placeholder={$t('timetable.form.room')} />
 

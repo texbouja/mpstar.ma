@@ -4358,7 +4358,15 @@ export const seanceRule = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
     organizationId: uuid('organization_id').notNull(),
     cohortId: uuid('cohort_id').notNull(),
-    subjectId: uuid('subject_id').notNull(),
+    /**
+     * La matière, **facultative**.
+     *
+     * Une étude, un devoir surveillé, un TIPE ou un atelier d'écriture ne sont
+     * la matière de personne. La colonne l'exigeait, ce qui aurait obligé à
+     * fabriquer de fausses matières — et elles se seraient retrouvées dans les
+     * bulletins et les grilles de coefficients, où elles n'ont rien à faire.
+     */
+    subjectId: uuid('subject_id'),
     /**
      * Ce que cette heure est : `cours`, `tp`, `tipe` ou `preparation`.
      *
@@ -4452,7 +4460,15 @@ export const seance = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow(),
     organizationId: uuid('organization_id').notNull(),
     cohortId: uuid('cohort_id').notNull(),
-    subjectId: uuid('subject_id').notNull(),
+    /**
+     * La matière, **facultative**.
+     *
+     * Une étude, un devoir surveillé, un TIPE ou un atelier d'écriture ne sont
+     * la matière de personne. La colonne l'exigeait, ce qui aurait obligé à
+     * fabriquer de fausses matières — et elles se seraient retrouvées dans les
+     * bulletins et les grilles de coefficients, où elles n'ont rien à faire.
+     */
+    subjectId: uuid('subject_id'),
     /**
      * Ce que cette heure est : `cours`, `tp`, `tipe` ou `preparation`.
      *

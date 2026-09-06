@@ -5618,7 +5618,10 @@
       "cours": "Lecture",
       "tp": "Lab work",
       "tipe": "TIPE",
-      "preparation": "Evening prep"
+      "preparation": "Evening prep",
+      "etude": "Study",
+      "ds": "Assessment",
+      "atelier": "Workshop"
     },
     "attachments": {
       "heading": "Documents and links",

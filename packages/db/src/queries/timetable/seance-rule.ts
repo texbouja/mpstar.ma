@@ -13,7 +13,7 @@ import { db } from '@db/drizzle';
 /** One rule with what a screen shows of it. */
 export interface SeanceRuleRow extends TSeanceRule {
   cohortName: string;
-  subjectName: string;
+  subjectName: string | null;
   /** Ceux qui assurent le créneau — une liste, le TIPE se tenant à deux. */
   teachers: { profileId: string; name: string }[];
   /** `null` quand la règle vise la classe entière. */
@@ -28,7 +28,7 @@ const ruleSelection = {
 };
 
 function toRow(
-  row: { rule: TSeanceRule; cohortName: string; subjectName: string; groupName: string | null },
+  row: { rule: TSeanceRule; cohortName: string; subjectName: string | null; groupName: string | null },
   teachers: { profileId: string; name: string }[]
 ) {
   return {
@@ -49,7 +49,9 @@ export async function listSeanceRules(organizationId: string, cohortId?: string)
       .select(ruleSelection)
       .from(schema.seanceRule)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seanceRule.cohortId))
-      .innerJoin(schema.subject, eq(schema.subject.id, schema.seanceRule.subjectId))
+      // Externe pour la même raison que sur les séances : un créneau d'étude
+      // n'a pas de matière et doit rester visible.
+      .leftJoin(schema.subject, eq(schema.subject.id, schema.seanceRule.subjectId))
       .leftJoin(schema.classGroup, eq(schema.classGroup.id, schema.seanceRule.groupId))
       .where(and(...filters))
       .orderBy(asc(schema.seanceRule.startsAtLocal));

@@ -33,9 +33,9 @@ export interface SeanceRow {
   cohortName: string;
   /** `cours`, `tp`, `tipe` ou `preparation`. */
   type: string;
-  subjectId: string;
-  subjectName: string;
-  subjectShortName: string;
+  subjectId: string | null;
+  subjectName: string | null;
+  subjectShortName: string | null;
   /**
    * Ceux qui assurent l'heure, dans l'ordre des noms.
    *
@@ -122,7 +122,10 @@ export async function listSeancesInWindow(options: {
       .select(seanceSelection)
       .from(schema.seance)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.seance.cohortId))
-      .innerJoin(schema.subject, eq(schema.subject.id, schema.seance.subjectId))
+      // **Une jointure externe, et c'est vital** : une étude, un DS ou un
+      // atelier n'ont pas de matière, et un `innerJoin` les ferait disparaître
+      // de la grille — présentes en base, invisibles à l'écran.
+      .leftJoin(schema.subject, eq(schema.subject.id, schema.seance.subjectId))
       .leftJoin(schema.classGroup, eq(schema.classGroup.id, schema.seance.groupId))
       .where(and(...filters))
       .orderBy(asc(schema.seance.startsLocal), asc(schema.cohort.name));

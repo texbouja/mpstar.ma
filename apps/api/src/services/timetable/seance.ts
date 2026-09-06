@@ -74,7 +74,15 @@ async function requireClassInOrg(cohortId: string, organizationId: string) {
   return cohort;
 }
 
-async function requireSubjectInOrg(subjectId: string, organizationId: string) {
+/**
+ * La matière, quand il y en a une.
+ *
+ * `null` passe : une étude, un DS, un TIPE ou un atelier ne sont la matière de
+ * personne, et exiger un identifiant obligerait à en fabriquer une fausse.
+ */
+async function requireSubjectInOrg(subjectId: string | null | undefined, organizationId: string) {
+  if (!subjectId) return null;
+
   const subject = await getSubjectById(subjectId);
 
   if (!subject || subject.organizationId !== organizationId) {
@@ -150,7 +158,7 @@ function sameTeam(existing: { profileId: string }[], candidate: string[]): boole
 function isReplica(
   seance: SeanceRow,
   candidate: {
-    subjectId: string;
+    subjectId: string | null;
     teacherProfileIds?: string[];
     groupId?: string | null;
     room: string | null;
@@ -159,7 +167,7 @@ function isReplica(
   }
 ): boolean {
   return (
-    seance.subjectId === candidate.subjectId &&
+    (seance.subjectId ?? null) === (candidate.subjectId ?? null) &&
     // Deux TP au même moment, même matière, même salle mais **groupes
     // différents** ne sont pas une réplique : c'est précisément la forme d'un
     // TP dédoublé. Sans cette ligne, la seconde moitié de la classe serait

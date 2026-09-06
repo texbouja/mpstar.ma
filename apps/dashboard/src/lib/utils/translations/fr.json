@@ -5618,7 +5618,10 @@
       "cours": "Cours",
       "tp": "Travaux pratiques",
       "tipe": "TIPE",
-      "preparation": "Préparation"
+      "preparation": "Préparation",
+      "etude": "Étude",
+      "ds": "Devoir surveillé",
+      "atelier": "Atelier"
     },
     "attachments": {
       "heading": "Documents et liens",

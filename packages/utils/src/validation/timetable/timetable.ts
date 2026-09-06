@@ -39,15 +39,25 @@ export const ZRrule = z
 /**
  * Ce qu'une heure est.
  *
- * Quatre valeurs et pas une liste libre : chacune commande un comportement —
- * le TP vise un groupe, le TIPE réunit deux professeurs, la préparation se
- * tient le soir. Une cinquième serait un besoin nouveau, pas une saisie.
+ * Sept valeurs et pas une liste libre : chacune commande un comportement — le
+ * TP vise un groupe, le TIPE réunit deux professeurs, la préparation se tient
+ * le soir. Une huitième serait un besoin nouveau, pas une saisie.
+ *
+ * **`etude` et `preparation` occupent le même créneau et ne sont pas la même
+ * chose** : l'étude est obligatoire et sans professeur, la préparation se tient
+ * avec lui. Les confondre ferait disparaître la seule information que la
+ * distinction porte.
+ *
+ * `ds` et `atelier` n'ont pas non plus de matière au sens du bulletin — le
+ * devoir surveillé en porte une, mais c'est l'évaluation qui la dit, pas
+ * l'heure.
  */
-export const ZSeanceType = z.enum(['cours', 'tp', 'tipe', 'preparation']);
+export const ZSeanceType = z.enum(['cours', 'tp', 'tipe', 'preparation', 'etude', 'ds', 'atelier']);
 export type TSeanceType = z.infer<typeof ZSeanceType>;
 
 const seanceShape = {
   type: ZSeanceType.default('cours'),
+  /** Facultative : une étude, un DS ou un atelier ne sont la matière de personne. */
   cohortId: z.string().uuid(),
   /**
    * Le groupe visé, ou `null` pour la classe entière — le cas courant.
@@ -57,7 +67,7 @@ const seanceShape = {
    * la classe entière.
    */
   groupId: z.string().uuid().nullable().default(null),
-  subjectId: z.string().uuid(),
+  subjectId: z.string().uuid().nullable().default(null),
   /**
    * Ceux qui assurent l'heure — vide permis, une liste par nature.
    *
