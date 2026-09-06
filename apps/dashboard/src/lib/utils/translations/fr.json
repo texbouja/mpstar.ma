@@ -1356,7 +1356,8 @@
             "scolarite": "Scolarité",
             "admins": "Administrateurs"
           },
-          "no_outside_address": "Pas d'adresse personnelle"
+          "no_outside_address": "Pas d'adresse personnelle",
+          "protected": "Compte protégé : ni suppression ni fermeture depuis l'interface"
         },
         "roles": {
           "admin": "Admin",

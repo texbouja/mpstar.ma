@@ -46,6 +46,16 @@ const envSchema = z.object({
   STALWART_API_SECRET: z.string().optional(),
   /** The domain mailboxes are opened under, e.g. `mpstar.ma`. */
   STALWART_MAIL_DOMAIN: z.string().optional(),
+  /**
+   * Les comptes que l'interface ne peut ni supprimer, ni fermer, ni rétrograder
+   * — adresses séparées par des virgules.
+   *
+   * Hors du dépôt et hors de la base, à dessein : un compte de dernier recours
+   * ne doit pas pouvoir être déprotégé par la même interface qui le supprimerait
+   * ensuite. Le lever demande d'entrer sur la machine, ce qui est exactement le
+   * niveau d'effort souhaité.
+   */
+  PROTECTED_ACCOUNT_EMAILS: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_PORT: z.string().optional(),
@@ -136,3 +146,21 @@ const envSchema = z.object({
 });
 
 export const env = envSchema.parse(process.env);
+
+/**
+ * Ce compte est-il hors d'atteinte de l'interface ?
+ *
+ * La comparaison est insensible à la casse et tolère les espaces autour des
+ * virgules : la variable est écrite à la main sur le serveur, et une protection
+ * qui saute sur une espace ne protège rien.
+ */
+export function isProtectedAccount(email: string | null | undefined): boolean {
+  if (!email) return false;
+
+  const protectedList = (env.PROTECTED_ACCOUNT_EMAILS ?? '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+
+  return protectedList.includes(email.trim().toLowerCase());
+}

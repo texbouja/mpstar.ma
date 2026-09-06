@@ -129,6 +129,11 @@ services:
       PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       PUBLIC_SERVER_URL: ${PUBLIC_SERVER_URL:-http://localhost:3081}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      # Les comptes que l'interface ne peut ni supprimer, ni fermer, ni
+      # rétrograder — adresses séparées par des virgules. Hors du dépôt et hors
+      # de la base à dessein : un compte de dernier recours ne doit pas pouvoir
+      # être déprotégé par la même interface qui le supprimerait ensuite.
+      PROTECTED_ACCOUNT_EMAILS: ${PROTECTED_ACCOUNT_EMAILS:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mpstar}
       REDIS_URL: redis://redis:6379
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

@@ -1,6 +1,7 @@
 import type { TCreateTeamMember, TSetTeacherClasses, TUpdateTeamMember } from '@cio/utils/validation/organization';
 import { requiresOutsideAddress } from '@cio/utils/validation/organization';
 import {
+  countActiveAdmins,
   countSubjectsInOrg,
   getOrganizationById,
   getOrganizationMemberIdByOrgAndProfile,
@@ -24,6 +25,9 @@ import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { setTeacherClasses } from '@cio/db/queries/cohort';
 
 import { randomInt } from 'node:crypto';
+
+import { isProtectedAccount } from '@cio/core/config/env';
+import { ROLE } from '@cio/utils/constants';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -260,6 +264,9 @@ export async function updateTeamMemberService(
   const contactEmail =
     data.contactEmail === undefined ? {} : { contactEmail: data.contactEmail || account?.email || null };
 
+  // Retirer son rôle au dernier administrateur ferme la porte de l'intérieur.
+  await requireNotLastAdmin(organizationId, profileId, { staysAdmin: data.roleId === ROLE.ADMIN });
+
   await updateProfile(profileId, { fullname: data.fullname, ...contactEmail });
   await setUserName(profileId, data.fullname);
 
@@ -294,6 +301,34 @@ export async function updateTeamMemberService(
  * loses its password. Reopening is one call, which is the whole reason to
  * deactivate rather than delete.
  */
+/**
+ * Les mêmes gardes que la suppression, pour la fermeture et la rétrogradation.
+ *
+ * Fermer le compte du dernier administrateur ou lui retirer son rôle enferme
+ * l'organisation aussi sûrement que le supprimer : plus personne pour nommer
+ * qui que ce soit. Un compte protégé, lui, ne se ferme pas d'ici du tout —
+ * c'est le compte de dernier recours, et le rendre inutilisable par
+ * l'interface reviendrait à le supprimer.
+ */
+async function requireNotLastAdmin(organizationId: string, profileId: string, options: { staysAdmin: boolean }) {
+  const account = await getUserById(profileId);
+
+  if (isProtectedAccount(account?.email)) {
+    throw new AppError('This account is protected', ErrorCodes.ORG_MEMBER_PROTECTED, 403);
+  }
+
+  if (options.staysAdmin) return;
+
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) return;
+
+  const remaining = await countActiveAdmins(organizationId, profileId);
+
+  if (remaining === 0) {
+    throw new AppError('An organization keeps at least one administrator', ErrorCodes.ORG_LAST_ADMIN, 409);
+  }
+}
+
 export async function setTeamMemberActiveService(
   organizationId: string,
   profileId: string,
@@ -307,6 +342,11 @@ export async function setTeamMemberActiveService(
   const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
   if (!membership) {
     throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  // Rouvrir un compte n'enferme personne : la garde ne porte que sur la fermeture.
+  if (!active) {
+    await requireNotLastAdmin(organizationId, profileId, { staysAdmin: false });
   }
 
   await setUserBanned(profileId, !active);

@@ -150,9 +150,11 @@
    * titre « Enseignants », répéter « Tuteur » trente-trois fois n'apprend rien.
    */
   const SECTIONS = [
-    { key: 'teachers', roleId: ROLE.TUTOR, showsTeaching: true },
+    { key: 'admins', roleId: ROLE.ADMIN, showsTeaching: false },
     { key: 'scolarite', roleId: ROLE.STAFF, showsTeaching: false },
-    { key: 'admins', roleId: ROLE.ADMIN, showsTeaching: false }
+    // Les enseignants en dernier : c'est la liste la plus longue, et la mettre
+    // en tête repousserait les deux autres sous la ligne de flottaison.
+    { key: 'teachers', roleId: ROLE.TUTOR, showsTeaching: true }
   ] as const;
 
   function membersOfRole(roleId: number) {
@@ -280,6 +282,7 @@
                     classes={classesByProfile[teamMember.profileId ?? ''] ?? []}
                     canInvite={canInvite(teamMember)}
                     canAct={teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
+                    isProtected={teamMember.isProtected === true}
                     busy={togglingProfileId === teamMember.profileId || isRemoving === teamMember.id}
                     isSelf={teamMember.profileId === $profile.id}
                     onEdit={() => openEdit(teamMember)}

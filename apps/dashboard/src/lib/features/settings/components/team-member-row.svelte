@@ -17,6 +17,7 @@
   import { IconButton } from '@cio/ui/custom/icon-button';
   import KeyRoundIcon from '@lucide/svelte/icons/key-round';
   import PencilIcon from '@lucide/svelte/icons/pencil';
+  import ShieldIcon from '@lucide/svelte/icons/shield';
   import SendIcon from '@lucide/svelte/icons/send';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import UserRoundCheckIcon from '@lucide/svelte/icons/user-round-check';
@@ -34,6 +35,12 @@
     canInvite: boolean;
     /** Faux sur sa propre ligne : on ne se désactive pas soi-même. */
     canAct: boolean;
+    /**
+     * Compte de dernier recours : ni suppression ni fermeture depuis l'écran.
+     * La protection vit dans l'environnement du serveur, pas en base — la lever
+     * demande d'entrer sur la machine.
+     */
+    isProtected: boolean;
     busy: boolean;
     isSelf: boolean;
     onEdit: () => void;
@@ -50,6 +57,7 @@
     classes,
     canInvite,
     canAct,
+    isProtected,
     busy,
     isSelf,
     onEdit,
@@ -127,23 +135,31 @@
         <KeyRoundIcon size={16} />
       </IconButton>
 
-      <IconButton
-        tooltip={member.active === false
-          ? $t('course.navItem.people.teams.status.reactivate')
-          : $t('course.navItem.people.teams.status.deactivate')}
-        onclick={onToggleActive}
-        disabled={busy}
-      >
-        {#if member.active === false}
-          <UserRoundCheckIcon size={16} />
-        {:else}
-          <UserRoundXIcon size={16} />
-        {/if}
-      </IconButton>
+      {#if !isProtected}
+        <IconButton
+          tooltip={member.active === false
+            ? $t('course.navItem.people.teams.status.reactivate')
+            : $t('course.navItem.people.teams.status.deactivate')}
+          onclick={onToggleActive}
+          disabled={busy}
+        >
+          {#if member.active === false}
+            <UserRoundCheckIcon size={16} />
+          {:else}
+            <UserRoundXIcon size={16} />
+          {/if}
+        </IconButton>
 
-      <IconButton tooltip={$t('course.navItem.people.teams.remove')} onclick={onRemove} disabled={busy}>
-        <Trash2Icon size={16} class="text-red-500" />
-      </IconButton>
+        <IconButton tooltip={$t('course.navItem.people.teams.remove')} onclick={onRemove} disabled={busy}>
+          <Trash2Icon size={16} class="text-red-500" />
+        </IconButton>
+      {:else}
+        <ShieldIcon
+          size={16}
+          class="ui:text-muted-foreground"
+          aria-label={$t('course.navItem.people.teams.protected')}
+        />
+      {/if}
     {/if}
   </div>
 </div>

@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { isProtectedAccount } from '@cio/core/config/env';
 import type { OrgAudienceMember, OrgAudiencePagination, OrgAudienceQuery } from '@api/types/org';
 import type { TGetAudienceQuery, TGetOrganizationCoursesQuery } from '@cio/utils/validation/organization';
 import type { TNewOrganizationPlan, TOrganization, TOrganizationPlan } from '@db/types';
@@ -15,6 +16,7 @@ import {
   getOrganizationAudienceMember,
   getOrganizationById,
   getOrganizationBySiteName,
+  countActiveAdmins,
   getOrganizationMemberByIdAndOrg,
   getOrganizationMemberIdByOrgAndProfile,
   getOrganizationPlanBySubscriptionId,
@@ -123,7 +125,11 @@ export async function getFirstOrgForSelfHosted(): Promise<OrganizationWithPlans 
 export async function getOrgTeam(orgId: string) {
   try {
     const team = await getOrganizationTeam(orgId);
-    return team;
+
+    // La protection est calculée ici et non en base : elle vit dans
+    // l'environnement de la machine, et l'écran doit la connaître pour ne pas
+    // offrir un bouton qui répondra 403.
+    return team.map((member) => ({ ...member, isProtected: isProtectedAccount(member.email) }));
   } catch (error) {
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch organization team',
@@ -852,8 +858,40 @@ export async function inviteTeamMembers(orgId: string, emails: string[], roleId:
  * @param memberId - The member ID to remove
  * @returns Deleted member
  */
+/**
+ * Retire un membre de l'équipe.
+ *
+ * Deux gardes avant la suppression, et elles ne protègent pas la même chose :
+ *
+ * - **le compte protégé** (`PROTECTED_ACCOUNT_EMAILS`) ne se supprime pas d'ici,
+ *   quoi qu'il arrive. Le lever demande d'entrer sur la machine — c'est
+ *   exactement le niveau d'effort voulu pour un compte de dernier recours ;
+ * - **le dernier administrateur actif** ne se supprime pas non plus. Une
+ *   organisation sans administrateur n'a plus personne pour en nommer un : la
+ *   porte se referme de l'intérieur, et il faut alors une intervention en base.
+ */
 export async function removeTeamMember(orgId: string, memberId: number, removedByProfileId?: string) {
   try {
+    const member = await getOrganizationMemberByIdAndOrg(memberId, orgId);
+
+    if (member) {
+      if (isProtectedAccount(member.email)) {
+        throw new AppError(
+          'This account is protected and cannot be removed here',
+          ErrorCodes.ORG_MEMBER_PROTECTED,
+          403
+        );
+      }
+
+      if (member.roleId === ROLE.ADMIN) {
+        const remaining = await countActiveAdmins(orgId, member.profileId ?? undefined);
+
+        if (remaining === 0) {
+          throw new AppError('An organization keeps at least one administrator', ErrorCodes.ORG_LAST_ADMIN, 409);
+        }
+      }
+    }
+
     const deleted = await deleteOrganizationMember(orgId, memberId);
     if (!deleted) {
       throw new AppError('Team member not found', ErrorCodes.ORG_TEAM_REMOVE_FAILED, 404);

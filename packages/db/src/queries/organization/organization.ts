@@ -140,12 +140,18 @@ export async function getOrganizationMemberByIdAndOrg(
   memberId: number,
   organizationId: string,
   dbClient: DbOrTxClient = db
-): Promise<{ id: number; profileId: string | null } | null> {
+): Promise<{ id: number; profileId: string | null; email: string | null; roleId: number } | null> {
   try {
     const [row] = await dbClient
       .select({
         id: schema.organizationmember.id,
-        profileId: schema.organizationmember.profileId
+        profileId: schema.organizationmember.profileId,
+        // L'adresse et le rôle voyagent avec la ligne : les gardes qui refusent
+        // de supprimer un compte protégé ou le dernier administrateur les
+        // lisent, et une seconde requête pour deux colonnes serait un aller de
+        // trop sur un chemin déjà court.
+        email: schema.organizationmember.email,
+        roleId: schema.organizationmember.roleId
       })
       .from(schema.organizationmember)
       .where(
@@ -1310,5 +1316,38 @@ export async function getOrganizationMembersByNormalizedEmails(
     throw new Error(
       `Failed to get organization members by emails: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Combien d'administrateurs **actifs** cette organisation compte-t-elle ?
+ *
+ * « Actif » compte : un administrateur banni ne peut plus entrer, donc ne peut
+ * plus rendre la main à personne. Ne compter que le rôle laisserait supprimer
+ * le dernier administrateur qui puisse encore se connecter, en laissant derrière
+ * une ligne qui donne le change.
+ */
+export async function countActiveAdmins(orgId: string, exceptProfileId?: string): Promise<number> {
+  try {
+    const filters = [
+      eq(schema.organizationmember.organizationId, orgId),
+      eq(schema.organizationmember.roleId, ROLE.ADMIN),
+      sql`coalesce(${schema.user.banned}, false) = false`
+    ];
+
+    if (exceptProfileId) {
+      filters.push(sql`${schema.organizationmember.profileId} <> ${exceptProfileId}`);
+    }
+
+    const [row] = await db
+      .select({ count: count(schema.organizationmember.id) })
+      .from(schema.organizationmember)
+      .innerJoin(schema.user, eq(schema.user.id, schema.organizationmember.profileId))
+      .where(and(...filters));
+
+    return Number(row?.count ?? 0);
+  } catch (error) {
+    console.error('countActiveAdmins error:', error);
+    throw new Error('Failed to count the administrators');
   }
 }

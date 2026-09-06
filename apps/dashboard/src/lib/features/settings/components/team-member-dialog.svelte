@@ -25,7 +25,8 @@
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
   import type { OrganizationTeamMembers } from '$features/org/utils/types';
 
-  type Subject = { id: string; name: string };
+  /** Le nom court sert d'étiquette, le nom complet d'infobulle. */
+  type Subject = { id: string; name: string; shortName?: string };
 
   interface Props {
     open: boolean;
@@ -45,6 +46,8 @@
   let { open, member, subjects, memberSubjectIds, classes, memberClasses, mailDomain, onOpenChange }: Props = $props();
 
   const isEdit = $derived(member !== null);
+  /** Le rôle choisi dans le formulaire, et non celui enregistré : la question des matières suit le choix en cours. */
+  const isTeacher = $derived(parseInt(fields.roleId) === ROLE.TUTOR);
 
   /**
    * Les champs partent des valeurs enregistrées, **à la construction**.
@@ -207,26 +210,37 @@
         </Field.Description>
       </Field.Field>
 
-      <!-- La matière, demandée ici parce que c'est le moment où on la connaît.
-           Rien d'autre dans l'application ne disait qui enseigne quoi. -->
-      <Field.Field>
-        <Field.Label>{$t('course.navItem.people.teams.create.subjects')}</Field.Label>
-        {#if subjects.length === 0}
-          <Field.Description>{$t('course.navItem.people.teams.create.no_subject')}</Field.Description>
-        {:else}
-          <div class="flex flex-wrap gap-3">
-            {#each subjects as subject (subject.id)}
-              <label class="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={selectedSubjects.includes(subject.id)}
-                  onCheckedChange={(checked) => toggleSubject(subject.id, checked === true)}
-                />
-                {subject.name}
-              </label>
-            {/each}
-          </div>
-        {/if}
-      </Field.Field>
+      <!--
+        La matière, demandée ici parce que c'est le moment où on la connaît —
+        rien d'autre dans l'application ne disait qui enseigne quoi.
+
+        **Seulement pour un enseignant** : la scolarité et l'administration n'en
+        portent pas, et leur poser la question suggérerait qu'elles le devraient.
+
+        Les noms raccourcis sur une grille : en toutes lettres et à la file,
+        « Culture arabe et traduction » à côté de « Chimie » donnait des colonnes
+        qui dansaient d'une ligne à l'autre, illisibles.
+      -->
+      {#if isTeacher}
+        <Field.Field>
+          <Field.Label>{$t('course.navItem.people.teams.create.subjects')}</Field.Label>
+          {#if subjects.length === 0}
+            <Field.Description>{$t('course.navItem.people.teams.create.no_subject')}</Field.Description>
+          {:else}
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {#each subjects as subject (subject.id)}
+                <label class="flex items-center gap-2 text-sm" title={subject.name}>
+                  <Checkbox
+                    checked={selectedSubjects.includes(subject.id)}
+                    onCheckedChange={(checked) => toggleSubject(subject.id, checked === true)}
+                  />
+                  <span class="truncate">{subject.shortName || subject.name}</span>
+                </label>
+              {/each}
+            </div>
+          {/if}
+        </Field.Field>
+      {/if}
 
       <!--
         Les classes tenues, matière par matière. **La fiche fait foi** : c'est
@@ -234,7 +248,7 @@
         séance de maths en MPSI-1. Rien ne s'affiche tant qu'aucune matière n'est
         cochée — la question « dans quelles classes ? » n'a pas de sens avant.
       -->
-      {#if isEdit && selectedSubjects.length > 0 && classes.length > 0}
+      {#if isEdit && isTeacher && selectedSubjects.length > 0 && classes.length > 0}
         <Field.Field>
           <Field.Label>{$t('course.navItem.people.teams.create.classes')}</Field.Label>
           <div class="space-y-3">

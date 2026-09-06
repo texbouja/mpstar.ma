@@ -3522,7 +3522,8 @@
             "scolarite": "Office",
             "admins": "Administrators"
           },
-          "no_outside_address": "No personal address"
+          "no_outside_address": "No personal address",
+          "protected": "Protected account: no deletion or closure from the interface"
         }
       },
       "certificates": {
