@@ -14,9 +14,24 @@ import {
 // See prd/scolarite/classes-seances-assiduite.md § Le corollaire.
 
 describe('a niveau is a year of a cursus, not the cursus', () => {
-  it('knows the seven filières and the thirteen niveaux', () => {
-    expect(PREPA_FILIERES).toEqual(['MP', 'MPI', 'PC', 'PSI', 'TSI', 'ECG', 'ECT']);
-    expect(PREPA_NIVEAUX).toHaveLength(13);
+  it('knows the nine filières and the seventeen niveaux', () => {
+    expect(PREPA_FILIERES).toEqual(['MP', 'MPI', 'PC', 'PSI', 'PT', 'TSI', 'BCPST', 'ECG', 'ECT']);
+    expect(PREPA_NIVEAUX).toHaveLength(17);
+  });
+
+  it("rend deux filières pour les niveaux qui n'ont pas encore choisi", () => {
+    // PCSI, PTSI et MP2I ouvrent chacun sur deux voies : l'embranchement se
+    // joue en seconde année, et rendre une seule valeur inventerait le choix.
+    expect(getFilieresForNiveau('PCSI')).toEqual(['PC', 'PSI']);
+    expect(getFilieresForNiveau('PTSI')).toEqual(['PT', 'PSI']);
+    expect(getFilieresForNiveau('MP2I')).toEqual(['MP', 'MPI']);
+  });
+
+  it('traite BCPST comme une voie linéaire', () => {
+    // Deux années d'une même voie, sans embranchement : la première année n'y
+    // détermine rien, elle continue.
+    expect(getFilieresForNiveau('BCPST1')).toEqual(['BCPST']);
+    expect(getFilieresForNiveau('BCPST2')).toEqual(['BCPST']);
   });
 
   it('range les voies commerciales sans indétermination', () => {
@@ -31,7 +46,7 @@ describe('a niveau is a year of a cursus, not the cursus', () => {
 
   it('maps each first-year niveau to its cursus', () => {
     expect(getFilieresForNiveau('MPSI')).toEqual(['MP']);
-    expect(getFilieresForNiveau('MPII')).toEqual(['MPI']);
+    expect(getFilieresForNiveau('MP2I')).toEqual(['MP', 'MPI']);
     expect(getFilieresForNiveau('TSI1')).toEqual(['TSI']);
   });
 

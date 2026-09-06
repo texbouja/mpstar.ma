@@ -23,7 +23,7 @@
  * service, il ne doit pas survivre dans les tables. **ECT** est la voie
  * technologique, distincte et non une option de la précédente.
  */
-export const PREPA_FILIERES = ['MP', 'MPI', 'PC', 'PSI', 'TSI', 'ECG', 'ECT'] as const;
+export const PREPA_FILIERES = ['MP', 'MPI', 'PC', 'PSI', 'PT', 'TSI', 'BCPST', 'ECG', 'ECT'] as const;
 export type PrepaFiliere = (typeof PREPA_FILIERES)[number];
 
 /**
@@ -40,14 +40,18 @@ export type PrepaFiliere = (typeof PREPA_FILIERES)[number];
  */
 export const PREPA_NIVEAUX = [
   'MPSI',
-  'MPII',
+  'MP2I',
   'PCSI',
+  'PTSI',
   'TSI1',
+  'BCPST1',
   'MP',
   'MPI',
   'PC',
   'PSI',
+  'PT',
   'TSI2',
+  'BCPST2',
   'ECG1',
   'ECG2',
   'ECT1',
@@ -56,29 +60,45 @@ export const PREPA_NIVEAUX = [
 export type PrepaNiveau = (typeof PREPA_NIVEAUX)[number];
 
 /** First-year niveaux, kept apart because a promotion moves a class between the two halves. */
-export const PREPA_FIRST_YEAR_NIVEAUX = ['MPSI', 'MPII', 'PCSI', 'TSI1', 'ECG1', 'ECT1'] as const;
+export const PREPA_FIRST_YEAR_NIVEAUX = ['MPSI', 'MP2I', 'PCSI', 'PTSI', 'TSI1', 'BCPST1', 'ECG1', 'ECT1'] as const;
 
 /**
- * Which filière(s) a niveau belongs to.
+ * Vers quelle(s) filière(s) un niveau conduit.
  *
- * **PCSI returns two, and that is not a gap to fill.** A PCSI class has no
- * filière: the split into PC or PSI happens in the second year only. Forcing
- * one would invent information, so callers that need a single filière must
- * treat two as "undetermined" rather than picking the first.
+ * **Plusieurs valeurs ne sont pas une lacune à combler.** Une classe de PCSI n'a
+ * pas de filière : l'embranchement vers PC ou PSI se joue en seconde année.
+ * Forcer une valeur inventerait une information ; qui a besoin d'une filière
+ * unique doit lire « deux » comme « indéterminé », jamais prendre la première.
+ * PTSI et MP2I sont dans le même cas.
  *
- * A table rather than a database row: the set is closed, tiny, and has been
- * stable for decades.
+ * **Ce que cette table dit, et ce qu'elle ne dit pas.** Elle décrit la structure
+ * générale des prépas, pas ce que ce centre-ci ouvre : au Maroc, PC, PT et
+ * BCPST n'existent pas, si bien que PSI ne s'atteint en pratique que par PCSI.
+ * Ce filtre-là appartient aux classes réellement créées, pas à la taxonomie —
+ * une école qui n'ouvre pas une filière ne la fait pas disparaître du paysage.
+ *
+ * Une table plutôt qu'une ligne de base : l'ensemble est clos, minuscule, et
+ * stable depuis des décennies.
  */
 const NIVEAU_FILIERES: Record<PrepaNiveau, readonly PrepaFiliere[]> = {
   MPSI: ['MP'],
-  MPII: ['MPI'],
+  // MP2I ouvre les deux : MP et MPI. Le nom est bien **MP2I** — mathématiques,
+  // physique, ingénierie et informatique — et non « MPII », faute d'écriture
+  // corrigée le 6 septembre 2026 avant qu'aucune classe ne la porte.
+  MP2I: ['MP', 'MPI'],
   PCSI: ['PC', 'PSI'],
+  PTSI: ['PT', 'PSI'],
   TSI1: ['TSI'],
+  // **BCPST est linéaire** : deux années d'une même voie, sans embranchement.
+  // La première année n'y détermine donc rien, elle continue.
+  BCPST1: ['BCPST'],
   MP: ['MP'],
   MPI: ['MPI'],
   PC: ['PC'],
   PSI: ['PSI'],
+  PT: ['PT'],
   TSI2: ['TSI'],
+  BCPST2: ['BCPST'],
   // Les voies commerciales ne connaissent pas l'indétermination de PCSI : la
   // filière est fixée dès la première année.
   ECG1: ['ECG'],
