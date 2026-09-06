@@ -8,7 +8,14 @@ import {
   updateTeamMemberRole
 } from '@cio/db/queries/organization';
 import { auth } from '@cio/db/auth';
-import { getUserByEmail, markEmailVerified, setUserBanned, setUserName, updateProfile } from '@cio/db/queries/auth';
+import {
+  getUserByEmail,
+  getUserById,
+  markEmailVerified,
+  setUserBanned,
+  setUserName,
+  updateProfile
+} from '@cio/db/queries/auth';
 import { enqueueMailDirectoryAlign } from '@cio/jobs';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 
@@ -108,9 +115,11 @@ export async function createTeamMemberService(
   // L'adresse personnelle est **conservée**, et pas seulement utilisée pour
   // prévenir. Sans cela, on la retapait à chaque fois qu'il fallait joindre
   // quelqu'un dont la boîte de la maison n'a jamais été ouverte.
-  if (data.contactEmail) {
-    await updateProfile(userId, { contactEmail: data.contactEmail });
-  }
+  //
+  // À défaut, c'est l'adresse de la maison qui fait office : personne ne reste
+  // sans adresse de contact, et le code qui cherche où écrire n'a jamais à
+  // traiter le cas « aucune ».
+  await updateProfile(userId, { contactEmail: data.contactEmail || email });
 
   await insertOrganizationMembersOnConflictDoNothing([
     { organizationId, profileId: userId, email, roleId: data.roleId, verified: true }
@@ -120,11 +129,16 @@ export async function createTeamMemberService(
 
   await enqueueMailDirectoryAlign({ userId });
 
-  const notified = Boolean(data.contactEmail);
+  // **Prévenir demande une adresse du dehors.** Envoyer le message d'ouverture
+  // vers la boîte qu'il vient d'ouvrir enfermerait le mot de passe derrière
+  // lui-même : on ne peut pas lire la boîte sans le mot de passe que le message
+  // contient.
+  const outsideAddress = data.contactEmail && data.contactEmail !== email ? data.contactEmail : null;
+  const notified = outsideAddress !== null;
 
-  if (data.contactEmail) {
+  if (outsideAddress) {
     await enqueueTransactionalEmail('teamMemberCreated', {
-      to: data.contactEmail,
+      to: outsideAddress,
       fields: {
         fullname: data.fullname,
         email,
@@ -183,9 +197,12 @@ export async function updateTeamMemberService(
     }
   }
 
-  // `undefined` laisse l'adresse telle quelle, `''` l'efface : l'écran envoie
-  // toujours le champ, donc le vider est un geste et non un oubli.
-  const contactEmail = data.contactEmail === undefined ? {} : { contactEmail: data.contactEmail || null };
+  // `undefined` laisse l'adresse telle quelle ; vidée, elle retombe sur
+  // l'adresse du compte plutôt que sur rien — la maison sert d'adresse de
+  // contact à qui n'en déclare pas d'autre.
+  const account = await getUserById(profileId);
+  const contactEmail =
+    data.contactEmail === undefined ? {} : { contactEmail: data.contactEmail || account?.email || null };
 
   await updateProfile(profileId, { fullname: data.fullname, ...contactEmail });
   await setUserName(profileId, data.fullname);

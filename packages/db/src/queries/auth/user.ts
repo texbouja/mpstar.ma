@@ -86,3 +86,15 @@ export async function setUserName(userId: string, name: string): Promise<void> {
     throw new Error('Failed to update the account name');
   }
 }
+
+/** Un compte par son identifiant — lu quand on n'a que le profil sous la main. */
+export async function getUserById(userId: string): Promise<TUser | null> {
+  try {
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.id, userId)).limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getUserById error:', error);
+    throw new Error('Failed to look up the account');
+  }
+}
