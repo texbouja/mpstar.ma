@@ -1,7 +1,12 @@
-import { createViewAsStudentToken, getAccountData, updateUser } from '@api/services/account';
+import {
+  createViewAsStudentToken,
+  getAccountData,
+  requestPasswordResetService,
+  updateUser
+} from '@api/services/account';
 
 import { Hono } from '@api/utils/hono';
-import { ZUpdateProfile } from '@cio/utils/validation/account';
+import { ZRequestPasswordReset, ZUpdateProfile } from '@cio/utils/validation/account';
 import { accountWorkspacesRouter } from '@api/routes/account/workspaces';
 import { authMiddleware } from '@api/middlewares/auth';
 import { getProfileById } from '@cio/db/queries/auth';
@@ -10,6 +15,29 @@ import { zValidator } from '@hono/zod-validator';
 
 export const accountRouter = new Hono()
   .route('/', accountWorkspacesRouter)
+  /**
+   * POST /account/password/forgot
+   *
+   * Publique par nécessité — on la demande précisément quand on ne peut plus se
+   * connecter. **Répond toujours 200 et toujours la même chose** : dire si le
+   * compte existe ou si les adresses s'accordent renseignerait un inconnu.
+   */
+  .post('/password/forgot', zValidator('json', ZRequestPasswordReset), async (c) => {
+    try {
+      const { email, contactEmail } = c.req.valid('json');
+      const origin = c.req.header('origin') ?? '';
+
+      await requestPasswordResetService({ email, contactEmail, redirectTo: `${origin}/reset` });
+
+      return c.json({ success: true, data: { received: true } }, 200);
+    } catch (error) {
+      // Même une panne d'envoi ne se raconte pas ici : la réponse est un accusé
+      // de réception, pas un compte rendu.
+      console.error('password/forgot error:', error);
+
+      return c.json({ success: true, data: { received: true } }, 200);
+    }
+  })
   .get('/', authMiddleware, async (c) => {
     const user = c.get('user')!;
 

@@ -1149,6 +1149,18 @@
         "tokens": "Credits",
         "empty": "Nobody on your team has used the AI assistant this month."
       }
+    },
+    "password": {
+      "heading": "Password",
+      "description": "Change the password that opens your account and your mailbox.",
+      "current": "Current password",
+      "next": "New password",
+      "confirm": "Confirm the new password",
+      "length": "At least {count} characters.",
+      "mismatch": "The two entries differ.",
+      "submit": "Change password",
+      "changed": "Password changed. Your other sessions have been closed.",
+      "failed": "The password change failed."
     }
   },
   "hls_upload": {
@@ -3496,6 +3508,12 @@
             "deactivated": "Deactivated",
             "deactivate": "Deactivate",
             "reactivate": "Reactivate"
+          },
+          "password": {
+            "regenerate": "Reset password",
+            "issued_heading": "New password",
+            "issued_once": "Write it down now: it is readable only once. The database keeps a hash of it and this screen will not show it again. That person's open sessions have been closed.",
+            "hide": "Hide"
           }
         }
       },
@@ -4439,7 +4457,8 @@
       "deactivated": "Account closed",
       "status_failed": "Failed to change the account status, please try again",
       "updated": "Member updated",
-      "update_failed": "Failed to update the member, please try again"
+      "update_failed": "Failed to update the member, please try again",
+      "password_failed": "Failed to reset the password"
     },
     "link_invite": {
       "generated": "Link invite generated",
@@ -5696,6 +5715,18 @@
     "resource_kinds": {
       "enonce": "Statement",
       "corrige": "Solution"
+    }
+  },
+  "auth": {
+    "forgot": {
+      "heading": "Forgot password",
+      "description": "We send the link to your personal address, never to your house one — you could not read it there.",
+      "login": "Your login address",
+      "contact": "Your personal address",
+      "no_contact": "If you never gave one, ask the office: they will hand you a new password.",
+      "sent": "If that account exists and this is its address, a link has just been sent there.",
+      "submit": "Send the link",
+      "cancel": "Cancel"
     }
   }
 }

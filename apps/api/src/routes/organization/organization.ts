@@ -77,6 +77,7 @@ import { orgMemberOrAutomationKeyMiddleware } from '@api/middlewares/org-member-
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import {
   createTeamMemberService,
+  regenerateTeamMemberPasswordService,
   setTeamMemberActiveService,
   updateTeamMemberService
 } from '@api/services/organization/team-member';
@@ -280,6 +281,31 @@ export const organizationRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to change the account status');
+      }
+    }
+  )
+  /**
+   * POST /organization/team/:profileId/password
+   *
+   * Régénère un mot de passe et le rend **une seule fois** : la base n'en garde
+   * qu'une empreinte. C'est la voie de retour de qui n'a pas d'adresse du
+   * dehors — l'administrateur le lit à l'écran et le remet en main propre.
+   */
+  .post(
+    '/team/:profileId/password',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTeamMemberParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const user = c.get('user')!;
+        const { profileId } = c.req.valid('param');
+        const result = await regenerateTeamMemberPasswordService(orgId, profileId, user.id);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to regenerate the password');
       }
     }
   )

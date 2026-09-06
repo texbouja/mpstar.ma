@@ -23,3 +23,17 @@ export const ZChangeEmail = z.object({
 });
 
 export type TChangeEmail = z.infer<typeof ZChangeEmail>;
+
+/**
+ * Une demande de réinitialisation, avec l'adresse du dehors en second.
+ *
+ * Deux adresses et non une : celle de la maison dit **qui**, celle du dehors dit
+ * **où** — et le fait de la connaître est ce qui distingue l'intéressé d'un
+ * passant. Voir `requestPasswordResetService` pour ce que cette garde protège,
+ * et ce qu'elle ne protège pas.
+ */
+export const ZRequestPasswordReset = z.object({
+  email: z.string().email(),
+  contactEmail: z.string().email()
+});
+export type TRequestPasswordReset = z.infer<typeof ZRequestPasswordReset>;

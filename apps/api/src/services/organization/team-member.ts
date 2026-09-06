@@ -11,6 +11,7 @@ import { auth } from '@cio/db/auth';
 import {
   getUserByEmail,
   getUserById,
+  setUserPassword,
   markEmailVerified,
   setUserBanned,
   setUserName,
@@ -18,6 +19,8 @@ import {
 } from '@cio/db/queries/auth';
 import { enqueueMailDirectoryAlign } from '@cio/jobs';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
+
+import { randomInt } from 'node:crypto';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -36,22 +39,49 @@ import { enqueueTransactionalEmail } from '@api/services/jobs';
  */
 
 /**
- * The password every account is opened with.
+ * L'alphabet du mot de passe initial.
  *
- * Deliberately weak, deliberately known, and deliberately said out loud in the
- * message that carries it: an account created by somebody else has a first
- * password that somebody else knows. It protects nothing until the person
- * changes it, which the screen and the email both insist upon. The alternative —
- * a strong random password nobody can transmit safely — would be typed into a
- * chat window and be no better.
+ * Ni `O` ni `0`, ni `l` ni `1` ni `I` : ce mot de passe est fait pour être **lu
+ * à voix haute ou recopié d'un papier**, et une ambiguïté de glyphe s'y paie
+ * d'un appel au secrétariat.
  */
-const INITIAL_PASSWORD = '12345678';
+const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+
+/**
+ * Un mot de passe initial tiré au hasard.
+ *
+ * Il l'était auparavant constant — `12345678` — parce qu'il devait pouvoir se
+ * transmettre de vive voix. Cette raison tombe : l'administrateur le lit à
+ * l'écran au moment où il le remet, et n'a donc pas besoin de le connaître
+ * d'avance. Un secret partagé par toute la maison n'en était pas un.
+ *
+ * `randomInt` et non `Math.random` : la seconde est prévisible, et prévoir le
+ * mot de passe d'un collègue créé ce matin suffirait à entrer.
+ */
+function generatePassword(length = 12): string {
+  let password = '';
+
+  for (let index = 0; index < length; index += 1) {
+    password += PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)];
+  }
+
+  return password;
+}
 
 interface CreatedTeamMember {
   userId: string;
   email: string;
   fullname: string;
   roleId: number;
+  /**
+   * Le mot de passe initial, **rendu une seule fois**.
+   *
+   * C'est la seule occasion de le lire : la base n'en garde qu'une empreinte
+   * bcrypt. L'écran le montre pour que l'administrateur le remette en main
+   * propre — ce qui est la voie normale quand aucune adresse du dehors n'a été
+   * fournie.
+   */
+  password: string;
   /** True when a personal address was given and the notification went out. */
   notified: boolean;
 }
@@ -102,8 +132,10 @@ export async function createTeamMemberService(
   // better-auth writes the user, its bcrypt credential and — through the user
   // create hook — the profile. Going around it would produce an account that
   // cannot sign in, which is worse than no account.
+  const password = generatePassword();
+
   const created = await auth.api.signUpEmail({
-    body: { name: data.fullname, email, password: INITIAL_PASSWORD }
+    body: { name: data.fullname, email, password }
   });
 
   const userId = created.user.id;
@@ -142,7 +174,7 @@ export async function createTeamMemberService(
       fields: {
         fullname: data.fullname,
         email,
-        temporaryPassword: INITIAL_PASSWORD,
+        temporaryPassword: password,
         orgName: organization.name,
         loginLink: `${getAppBaseUrl()}/login`
       },
@@ -152,7 +184,7 @@ export async function createTeamMemberService(
     });
   }
 
-  return { userId, email, fullname: data.fullname, roleId: data.roleId, notified };
+  return { userId, email, fullname: data.fullname, roleId: data.roleId, password, notified };
 }
 
 /**
@@ -258,4 +290,43 @@ export async function setTeamMemberActiveService(
   await enqueueMailDirectoryAlign({ userId: profileId });
 
   return { profileId, active };
+}
+
+/**
+ * Régénère le mot de passe d'un membre, et le rend une seule fois.
+ *
+ * C'est la voie de retour de celui qui n'a pas d'adresse du dehors : il ne peut
+ * pas recevoir de lien de réinitialisation — il ne pourrait pas le lire, sa
+ * boîte s'ouvrant avec le mot de passe qu'il a justement oublié —, alors
+ * l'administrateur lui en fabrique un et le lui remet en main propre.
+ *
+ * La table ne garde jamais que l'empreinte : cet appel est la seule occasion de
+ * lire le mot de passe, et l'écran la seule à le montrer.
+ */
+export async function regenerateTeamMemberPasswordService(
+  organizationId: string,
+  profileId: string,
+  actorId: string
+): Promise<{ profileId: string; password: string }> {
+  if (profileId === actorId) {
+    throw new AppError('Change your own password from your account settings', ErrorCodes.ORG_MEMBER_SELF_ACTION, 400);
+  }
+
+  const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
+  if (!membership) {
+    throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  const password = generatePassword();
+
+  const written = await setUserPassword(profileId, password);
+  if (!written) {
+    throw new AppError('This account has no password to change', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
+  }
+
+  // La boîte aux lettres suit : le serveur de courrier lit la même empreinte, et
+  // la laisser en arrière donnerait deux mots de passe à une seule personne.
+  await enqueueMailDirectoryAlign({ userId: profileId });
+
+  return { profileId, password };
 }

@@ -43,6 +43,7 @@ import type {
   GetTeamRequest,
   ListTeamSubjectsRequest,
   SetTeamMemberStatusRequest,
+  RegenerateTeamPasswordRequest,
   UpdateTeamMemberRequest,
   TeamSubject
 } from '../utils/types';
@@ -506,20 +507,26 @@ class OrgApi extends BaseApiWithErrors {
    * Answers with the address the platform chose, because the caller typed only
    * the left-hand side and the screen has to show what was actually created.
    */
-  async createTeamMember(fields: TCreateTeamMember): Promise<{ email: string; notified: boolean } | null> {
+  async createTeamMember(
+    fields: TCreateTeamMember
+  ): Promise<{ email: string; password: string; notified: boolean } | null> {
     const parsed = ZCreateTeamMember.safeParse(fields);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
       return null;
     }
 
-    let created: { email: string; notified: boolean } | null = null;
+    let created: { email: string; password: string; notified: boolean } | null = null;
 
     await this.execute<CreateTeamMemberRequest>({
       requestFn: () => classroomio.organization.team.$post({ json: parsed.data }),
       logContext: 'creating a team member',
       onSuccess: (response) => {
-        created = { email: response.data.email, notified: response.data.notified };
+        created = {
+          email: response.data.email,
+          password: response.data.password,
+          notified: response.data.notified
+        };
         snackbar.success('snackbar.team_members.created');
       },
       onError: (result) => {
@@ -541,6 +548,34 @@ class OrgApi extends BaseApiWithErrors {
     }
 
     return created;
+  }
+
+  /**
+   * Régénère le mot de passe d'un membre et le rend une seule fois.
+   *
+   * L'appelant est seul à le voir : rien ne le garde, ni ici ni en base. C'est
+   * volontaire — l'administrateur le lit, le remet, et il disparaît de l'écran
+   * au premier rechargement.
+   */
+  async regenerateTeamMemberPassword(profileId: string): Promise<string | null> {
+    let password: string | null = null;
+
+    await this.execute<RegenerateTeamPasswordRequest>({
+      requestFn: () => classroomio.organization.team[':profileId'].password.$post({ param: { profileId } }),
+      logContext: 'regenerating a member password',
+      onSuccess: (response) => {
+        password = response.data.password;
+      },
+      onError: (result) => {
+        if (typeof result === 'string') {
+          snackbar.error(result);
+          return;
+        }
+        snackbar.error('snackbar.team_members.password_failed');
+      }
+    });
+
+    return password;
   }
 
   /**

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChangePassword from '../components/change-password.svelte';
   import { page } from '$app/state';
   import type { TLocale } from '@cio/db/types';
   import { profile } from '$lib/utils/store/user';
@@ -198,4 +199,10 @@
       </Field.Field>
     </Field.Group>
   </Field.Set>
+
+  <Field.Separator />
+
+  <!-- Le mot de passe vit avec le reste des données personnelles : c'est là
+       qu'on va le chercher, pas dans un écran de sécurité séparé. -->
+  <ChangePassword />
 </Field.Group>

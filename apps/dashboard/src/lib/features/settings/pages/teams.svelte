@@ -78,6 +78,26 @@
   /** Which row is waiting on the server — the button of that row alone spins. */
   let togglingProfileId = $state<string | null>(null);
 
+  /**
+   * Le mot de passe qu'on vient de régénérer, montré **une fois**.
+   *
+   * Il ne survit ni à un rechargement ni à la fermeture : la base n'en garde
+   * qu'une empreinte, et c'est le seul instant où il est lisible. L'écran le dit
+   * en toutes lettres, sans quoi l'administrateur fermerait la ligne en croyant
+   * pouvoir y revenir.
+   */
+  let issued = $state<{ email: string; password: string } | null>(null);
+
+  async function onRegeneratePassword(member: OrganizationTeamMembers[number]) {
+    if (!member.profileId) return;
+
+    togglingProfileId = member.profileId;
+    const password = await orgApi.regenerateTeamMemberPassword(member.profileId);
+    togglingProfileId = null;
+
+    if (password) issued = { email: member.email, password };
+  }
+
   async function onToggleActive(profileId: string, active: boolean) {
     togglingProfileId = profileId;
     await orgApi.setTeamMemberActive(profileId, active);
@@ -301,6 +321,14 @@
                     -->
                     <Button
                       variant="ghost"
+                      onclick={() => onRegeneratePassword(teamMember)}
+                      loading={togglingProfileId === teamMember.profileId}
+                      disabled={togglingProfileId === teamMember.profileId}
+                    >
+                      {$t('course.navItem.people.teams.password.regenerate')}
+                    </Button>
+                    <Button
+                      variant="ghost"
                       onclick={() => onToggleActive(teamMember.profileId!, teamMember.active === false)}
                       loading={togglingProfileId === teamMember.profileId}
                       disabled={togglingProfileId === teamMember.profileId}
@@ -328,6 +356,25 @@
     </Field.Group>
   </Field.Set>
 </Field.Group>
+
+{#if issued}
+  <!--
+    Hors de la liste, et non dans la ligne : on lit ces deux valeurs pour les
+    recopier, souvent sur un papier, et une ligne de tableau est le plus mauvais
+    endroit pour cela.
+  -->
+  <Field.Set class="mt-6 rounded-md border p-4">
+    <Field.Legend>{$t('course.navItem.people.teams.password.issued_heading')}</Field.Legend>
+    <Field.Description>{$t('course.navItem.people.teams.password.issued_once')}</Field.Description>
+    <p class="mt-3 font-mono text-sm">{issued.email}</p>
+    <p class="font-mono text-lg font-semibold">{issued.password}</p>
+    <div class="mt-3">
+      <Button variant="secondary" size="sm" onclick={() => (issued = null)}>
+        {$t('course.navItem.people.teams.password.hide')}
+      </Button>
+    </div>
+  </Field.Set>
+{/if}
 
 <!--
   Montée seulement pendant qu'elle est ouverte : chaque ouverture construit un

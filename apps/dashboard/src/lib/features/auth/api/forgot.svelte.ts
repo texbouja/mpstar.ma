@@ -1,6 +1,6 @@
 import { BaseApiWithErrors } from '$lib/utils/services/api';
 import type { TForgotPasswordForm } from '../utils/types';
-import { authClient } from '$lib/utils/services/auth/client';
+import { classroomio } from '$lib/utils/services/api';
 import { forgotPasswordValidation } from '../utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
 
@@ -17,12 +17,13 @@ export class ForgotApi extends BaseApiWithErrors {
       this.errors = {};
       this.success = false;
 
-      const { error } = await authClient.requestPasswordReset({
-        email: fields.email,
-        redirectTo: window.location.origin + '/reset'
+      // Notre route et non `authClient.requestPasswordReset` : celle de Better
+      // Auth ne prend qu'une adresse, et c'est la seconde qui porte la garde.
+      // Elle répond toujours la même chose — dire si le compte existe
+      // renseignerait un inconnu — donc il n'y a rien à interpréter ici.
+      await classroomio.account.password.forgot.$post({
+        json: { email: fields.email, contactEmail: fields.contactEmail }
       });
-
-      if (error) throw error;
 
       this.success = true;
     } catch (error) {

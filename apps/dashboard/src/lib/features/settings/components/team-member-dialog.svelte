@@ -59,8 +59,14 @@
     contactEmail: member?.contactEmail ?? ''
   });
   let selectedSubjects = $state<string[]>([...memberSubjectIds]);
-  /** L'adresse que la plateforme a réellement ouverte, montrée une fois. */
-  let createdAddress = $state('');
+  /**
+   * L'adresse ouverte et son mot de passe, montrés **une fois**.
+   *
+   * Le mot de passe est tiré au hasard et la base n'en garde qu'une empreinte :
+   * cet instant est le seul où il est lisible. C'est ce qui rend la remise en
+   * main propre possible pour qui n'a pas d'adresse du dehors.
+   */
+  let created = $state<{ email: string; password: string } | null>(null);
 
   const canSubmit = $derived(fields.fullname.trim().length > 1 && (isEdit || fields.localPart.trim().length > 1));
 
@@ -84,7 +90,7 @@
       return;
     }
 
-    const created = await orgApi.createTeamMember({
+    const opened = await orgApi.createTeamMember({
       fullname: fields.fullname.trim(),
       localPart: fields.localPart.trim().toLowerCase(),
       roleId,
@@ -92,8 +98,8 @@
       subjectIds: selectedSubjects
     });
 
-    if (created) {
-      createdAddress = created.email;
+    if (opened) {
+      created = { email: opened.email, password: opened.password };
       fields.fullname = '';
       fields.localPart = '';
       fields.contactEmail = '';
@@ -192,10 +198,16 @@
         <Field.Description>{$t('course.navItem.people.teams.create.password_notice')}</Field.Description>
       {/if}
 
-      {#if createdAddress}
-        <Field.Description class="ui:text-primary">
-          {$t('course.navItem.people.teams.create.done', { email: createdAddress })}
-        </Field.Description>
+      {#if created}
+        <div class="rounded-md border p-3">
+          <p class="ui:text-primary text-sm font-medium">
+            {$t('course.navItem.people.teams.create.done', { email: created.email })}
+          </p>
+          <p class="mt-2 font-mono text-lg font-semibold">{created.password}</p>
+          <p class="ui:text-muted-foreground mt-1 text-sm">
+            {$t('course.navItem.people.teams.password.issued_once')}
+          </p>
+        </div>
       {/if}
     </Field.Group>
 

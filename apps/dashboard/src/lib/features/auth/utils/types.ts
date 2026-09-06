@@ -1,7 +1,10 @@
 import * as z from 'zod';
 
 export const ZForgotPasswordForm = z.object({
-  email: z.email()
+  /** L'adresse de connexion — celle de la maison. */
+  email: z.email(),
+  /** L'adresse du dehors, celle qui recevra le lien. */
+  contactEmail: z.email()
 });
 export type TForgotPasswordForm = z.infer<typeof ZForgotPasswordForm>;
 

@@ -388,7 +388,8 @@
       "deactivated": "Compte fermé",
       "status_failed": "Échec du changement de statut du compte, veuillez réessayer",
       "updated": "Membre mis à jour",
-      "update_failed": "Échec de la mise à jour du membre, veuillez réessayer"
+      "update_failed": "Échec de la mise à jour du membre, veuillez réessayer",
+      "password_failed": "La régénération du mot de passe a échoué"
     },
     "lms": {
       "error": {
@@ -1338,6 +1339,12 @@
             "deactivated": "Désactivé",
             "deactivate": "Désactiver",
             "reactivate": "Réactiver"
+          },
+          "password": {
+            "regenerate": "Régénérer le mot de passe",
+            "issued_heading": "Nouveau mot de passe",
+            "issued_once": "Notez-le maintenant : il n'est lisible qu'une fois. La base n'en garde qu'une empreinte, et cet écran ne le retrouvera pas. Les sessions ouvertes de cette personne ont été fermées.",
+            "hide": "Masquer"
           }
         },
         "roles": {
@@ -3975,6 +3982,18 @@
         }
       },
       "personal_page_subtitle": "Choisissez les notifications par e-mail que vous recevez de MPStar."
+    },
+    "password": {
+      "heading": "Mot de passe",
+      "description": "Changez le mot de passe qui ouvre votre compte et votre boîte aux lettres.",
+      "current": "Mot de passe actuel",
+      "next": "Nouveau mot de passe",
+      "confirm": "Confirmer le nouveau mot de passe",
+      "length": "Au moins {count} caractères.",
+      "mismatch": "Les deux saisies diffèrent.",
+      "submit": "Changer le mot de passe",
+      "changed": "Mot de passe changé. Vos autres sessions ont été fermées.",
+      "failed": "Le changement de mot de passe a échoué."
     }
   },
   "profileMenu": {
@@ -5696,6 +5715,18 @@
     "resource_kinds": {
       "enonce": "Énoncé",
       "corrige": "Corrigé"
+    }
+  },
+  "auth": {
+    "forgot": {
+      "heading": "Mot de passe oublié",
+      "description": "Nous envoyons le lien à votre adresse personnelle, jamais à celle de la maison — vous ne pourriez pas l'y lire.",
+      "login": "Votre adresse de connexion",
+      "contact": "Votre adresse personnelle",
+      "no_contact": "Si vous n'en avez pas déclaré, adressez-vous à l'administration : elle vous remettra un nouveau mot de passe.",
+      "sent": "Si ce compte existe et que cette adresse est bien la sienne, un lien vient d'y être envoyé.",
+      "submit": "Envoyer le lien",
+      "cancel": "Annuler"
     }
   }
 }

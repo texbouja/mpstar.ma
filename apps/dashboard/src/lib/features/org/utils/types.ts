@@ -147,3 +147,4 @@ export type ListTeamSubjectsSuccess = Extract<InferResponseType<ListTeamSubjects
 export type TeamSubject = ListTeamSubjectsSuccess['data'][number];
 export type UpdateTeamMemberRequest = (typeof classroomio.organization.team)[':profileId']['$put'];
 export type SetTeamMemberStatusRequest = (typeof classroomio.organization.team)[':profileId']['status']['$put'];
+export type RegenerateTeamPasswordRequest = (typeof classroomio.organization.team)[':profileId']['password']['$post'];

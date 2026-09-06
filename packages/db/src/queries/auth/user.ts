@@ -1,5 +1,6 @@
 import type { TUser } from '@db/types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import bcrypt from 'bcrypt';
 
 import * as schema from '@db/schema';
 import { db } from '@db/drizzle';
@@ -96,5 +97,48 @@ export async function getUserById(userId: string): Promise<TUser | null> {
   } catch (error) {
     console.error('getUserById error:', error);
     throw new Error('Failed to look up the account');
+  }
+}
+
+/**
+ * Réécrit le secret d'un compte, et coupe ses sessions.
+ *
+ * Prend le mot de passe **en clair** et le hache ici : le format d'empreinte
+ * appartient à ce paquet, qui porte la configuration de better-auth et la vue
+ * lue par le serveur de courrier. Le faire ailleurs mettrait deux endroits
+ * d'accord sur un coût bcrypt, jusqu'au jour où ils ne le seraient plus.
+ *
+ * Le mot de passe vit sur la ligne `account` du fournisseur `credential`, pas
+ * sur `user` : c'est cette table que better-auth interroge à la connexion, et
+ * c'est elle que la vue `mail_directory` donne au serveur de courrier — un
+ * mot de passe régénéré ici ouvre donc aussi la boîte aux lettres.
+ *
+ * Les sessions tombent dans la même transaction. Régénérer un mot de passe sans
+ * cela laisserait entrer qui était déjà entré, ce qui vide le geste de son
+ * sens : on le fait précisément quand on ne sait plus qui détient l'ancien.
+ */
+export async function setUserPassword(userId: string, password: string): Promise<boolean> {
+  try {
+    // Le coût 10, comme dans `auth/email-password.ts` : c'est la même empreinte
+    // que better-auth vérifie à la connexion et que Stalwart lit pour l'IMAP.
+    // Un coût différent produirait un hachage que l'un des deux refuserait.
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    return await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(schema.account)
+        .set({ password: passwordHash })
+        .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, 'credential')))
+        .returning({ id: schema.account.id });
+
+      if (updated.length === 0) return false;
+
+      await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+
+      return true;
+    });
+  } catch (error) {
+    console.error('setUserPasswordHash error:', error);
+    throw new Error('Failed to change the password');
   }
 }
