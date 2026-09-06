@@ -168,7 +168,13 @@ export const ZCreateTeamMember = z.object({
    * would produce a member the team listing does not show and cannot undo.
    */
   roleId: z.number().int().positive().refine(isOrgTeamInviteRole, 'This is not a role of the team'),
-  /** Optional personal address, notified once. Never becomes the login. */
+  /**
+   * L'adresse personnelle, conservée et notifiée une fois.
+   *
+   * Elle ne devient jamais l'identifiant de connexion : c'est l'adresse de la
+   * maison qui l'est. Elle sert à joindre la personne avant qu'elle ne sache
+   * qu'elle a une boîte chez nous, et après, quand cette boîte reste fermée.
+   */
   contactEmail: z.string().email().optional().or(z.literal('')),
   /** What this person teaches. Empty for someone who does not teach. */
   subjectIds: z.array(z.string().uuid()).max(30).default([])
@@ -199,6 +205,8 @@ export type TSetTeamMemberActive = z.infer<typeof ZSetTeamMemberActive>;
  */
 export const ZUpdateTeamMember = z.object({
   fullname: z.string().trim().min(2).max(120),
+  /** Vide efface l'adresse personnelle ; absent la laisse telle quelle. */
+  contactEmail: z.string().email().optional().or(z.literal('')),
   roleId: z.number().int().positive().refine(isOrgTeamInviteRole, 'This is not a role of the team'),
   subjectIds: z.array(z.string().uuid()).max(30).default([])
 });

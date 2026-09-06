@@ -594,7 +594,8 @@ export const getOrganizationTeam = async (orgId: string) => {
       profile: {
         id: schema.profile.id,
         fullname: schema.profile.fullname,
-        email: schema.profile.email
+        email: schema.profile.email,
+        contactEmail: schema.profile.contactEmail
       },
       // A deactivated colleague stays in the listing — the screen must be able to
       // say « closed » and offer to reopen, which a row removed from the answer
@@ -619,6 +620,7 @@ export const getOrganizationTeam = async (orgId: string) => {
     roleId: member.roleId,
     profileId: member.profile?.id,
     fullname: member.profile?.fullname || '',
+    contactEmail: member.profile?.contactEmail ?? null,
     active: member.banned !== true
   }));
 };

@@ -105,6 +105,13 @@ export async function createTeamMemberService(
   // without a mailbox they cannot yet read. Created here means verified here.
   await markEmailVerified(userId);
 
+  // L'adresse personnelle est **conservée**, et pas seulement utilisée pour
+  // prévenir. Sans cela, on la retapait à chaque fois qu'il fallait joindre
+  // quelqu'un dont la boîte de la maison n'a jamais été ouverte.
+  if (data.contactEmail) {
+    await updateProfile(userId, { contactEmail: data.contactEmail });
+  }
+
   await insertOrganizationMembersOnConflictDoNothing([
     { organizationId, profileId: userId, email, roleId: data.roleId, verified: true }
   ]);
@@ -151,7 +158,13 @@ export async function updateTeamMemberService(
   organizationId: string,
   profileId: string,
   data: TUpdateTeamMember
-): Promise<{ profileId: string; fullname: string; roleId: number; subjectIds: string[] }> {
+): Promise<{
+  profileId: string;
+  fullname: string;
+  roleId: number;
+  subjectIds: string[];
+  contactEmail: string | null;
+}> {
   const membership = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
   if (!membership) {
     throw new AppError('This person is not a member of this organization', ErrorCodes.ORG_MEMBER_NOT_FOUND, 404);
@@ -170,7 +183,11 @@ export async function updateTeamMemberService(
     }
   }
 
-  await updateProfile(profileId, { fullname: data.fullname });
+  // `undefined` laisse l'adresse telle quelle, `''` l'efface : l'écran envoie
+  // toujours le champ, donc le vider est un geste et non un oubli.
+  const contactEmail = data.contactEmail === undefined ? {} : { contactEmail: data.contactEmail || null };
+
+  await updateProfile(profileId, { fullname: data.fullname, ...contactEmail });
   await setUserName(profileId, data.fullname);
 
   const roleUpdated = await updateTeamMemberRole(organizationId, profileId, data.roleId);
@@ -182,7 +199,13 @@ export async function updateTeamMemberService(
 
   await enqueueMailDirectoryAlign({ userId: profileId });
 
-  return { profileId, fullname: data.fullname, roleId: data.roleId, subjectIds: data.subjectIds };
+  return {
+    profileId,
+    fullname: data.fullname,
+    roleId: data.roleId,
+    subjectIds: data.subjectIds,
+    contactEmail: data.contactEmail || null
+  };
 }
 
 /**

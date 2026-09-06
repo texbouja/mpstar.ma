@@ -1331,7 +1331,8 @@
             "edit_description": "Corrigez le nom, le rôle ou les matières. L'adresse de la maison ne se change pas — elle est l'identifiant de connexion et la boîte aux lettres.",
             "address_final": "Cette adresse est définitive. Pour la changer, fermez ce compte et ouvrez-en un autre.",
             "save": "Enregistrer",
-            "close": "Fermer"
+            "close": "Fermer",
+            "contact_help_edit": "L'adresse externe que la personne relève d'habitude. Elle n'est jamais l'identifiant de connexion."
           },
           "status": {
             "deactivated": "Désactivé",

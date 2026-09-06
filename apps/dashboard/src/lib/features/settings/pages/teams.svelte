@@ -266,7 +266,9 @@
                     {teamMember.fullname || teamMember.email}
                   </p>
                   {#if teamMember.fullname}
-                    <p class="ui:text-muted-foreground truncate text-xs">{teamMember.email}</p>
+                    <p class="ui:text-muted-foreground truncate text-xs">
+                      {teamMember.email}{teamMember.contactEmail ? ` · ${teamMember.contactEmail}` : ''}
+                    </p>
                   {/if}
                 </div>
                 <Badge variant="secondary" class="mr-3 text-xs">{$t(teamMember.role)}</Badge>
@@ -327,7 +329,13 @@
   </Field.Set>
 </Field.Group>
 
-{#if $isOrgAdmin}
+<!--
+  Montée seulement pendant qu'elle est ouverte : chaque ouverture construit un
+  formulaire neuf, rempli des valeurs enregistrées. Laisser le composant en
+  place obligerait à le resynchroniser à l'ouverture — ce que `onOpenChange` ne
+  permet pas, puisqu'il ne se déclenche pas quand le parent pose `open`.
+-->
+{#if $isOrgAdmin && dialogOpen}
   <TeamMemberDialog
     open={dialogOpen}
     member={editing}

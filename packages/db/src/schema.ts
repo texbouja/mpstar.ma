@@ -431,6 +431,16 @@ export const profile = pgTable(
     verifiedAt: timestamp('verified_at', { withTimezone: true, mode: 'string' }),
     locale: locale().default(DEFAULT_LOCALE),
     isRestricted: boolean('is_restricted').default(false).notNull(),
+    /**
+     * L'adresse personnelle, celle que la personne relève d'habitude.
+     *
+     * Ce n'est pas un identifiant : `email` reste l'adresse de connexion, et
+     * deux personnes pourraient déclarer la même boîte familiale sans que rien
+     * ne s'y oppose. C'est là qu'on la joint quand on ne peut pas compter sur
+     * l'adresse de la maison — au premier courriel, précisément, qui annonce
+     * qu'un compte existe.
+     */
+    contactEmail: varchar('contact_email', { length: 255 }),
     settings: jsonb().default({}).$type<Record<string, unknown>>()
   },
   (table) => [

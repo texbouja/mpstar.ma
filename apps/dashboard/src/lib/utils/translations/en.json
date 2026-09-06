@@ -3489,7 +3489,8 @@
             "edit_description": "Correct the name, the role or the subjects. The house address cannot be changed — it is the login and the mailbox.",
             "address_final": "This address is definitive. To change it, close this account and open another.",
             "save": "Save",
-            "close": "Close"
+            "close": "Close",
+            "contact_help_edit": "The outside address this person usually reads. It is never the login."
           },
           "status": {
             "deactivated": "Deactivated",

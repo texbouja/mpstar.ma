@@ -42,32 +42,27 @@
 
   const isEdit = $derived(member !== null);
 
-  const fields = $state({ fullname: '', localPart: '', roleId: ROLE.TUTOR.toString(), contactEmail: '' });
-  let selectedSubjects = $state<string[]>([]);
+  /**
+   * Les champs partent des valeurs enregistrées, **à la construction**.
+   *
+   * Ils étaient auparavant remplis dans `onOpenChange` — que le dialogue
+   * n'appelle que lorsqu'il s'ouvre de lui-même, jamais quand le parent pose
+   * `open`. La modale d'édition s'ouvrait donc vide, et corriger une faute dans
+   * un nom obligeait à ressaisir le rôle et les matières. Le parent ne monte ce
+   * composant que pendant qu'il est ouvert : chaque ouverture est une
+   * construction, et il n'y a rien à synchroniser.
+   */
+  const fields = $state({
+    fullname: member?.fullname ?? '',
+    localPart: '',
+    roleId: (member?.roleId ?? ROLE.TUTOR).toString(),
+    contactEmail: member?.contactEmail ?? ''
+  });
+  let selectedSubjects = $state<string[]>([...memberSubjectIds]);
   /** L'adresse que la plateforme a réellement ouverte, montrée une fois. */
   let createdAddress = $state('');
 
   const canSubmit = $derived(fields.fullname.trim().length > 1 && (isEdit || fields.localPart.trim().length > 1));
-
-  /**
-   * Le formulaire se remplit à l'ouverture, jamais en continu : un `$effect`
-   * accroché à `open` réécrirait les champs à chaque frappe.
-   */
-  function fill() {
-    fields.fullname = member?.fullname ?? '';
-    fields.localPart = '';
-    fields.roleId = (member?.roleId ?? ROLE.TUTOR).toString();
-    fields.contactEmail = '';
-    selectedSubjects = [...memberSubjectIds];
-    createdAddress = '';
-    orgApi.errors = {};
-  }
-
-  function handleOpenChange(next: boolean) {
-    if (next) fill();
-
-    onOpenChange(next);
-  }
 
   function toggleSubject(subjectId: string, checked: boolean) {
     selectedSubjects = checked ? [...selectedSubjects, subjectId] : selectedSubjects.filter((id) => id !== subjectId);
@@ -79,6 +74,7 @@
     if (member) {
       const saved = await orgApi.updateTeamMember(member.profileId ?? '', {
         fullname: fields.fullname.trim(),
+        contactEmail: fields.contactEmail.trim(),
         roleId,
         subjectIds: selectedSubjects
       });
@@ -106,7 +102,7 @@
   }
 </script>
 
-<Dialog.Root {open} onOpenChange={handleOpenChange}>
+<Dialog.Root {open} {onOpenChange}>
   <Dialog.Content class="ui:max-w-2xl">
     <Dialog.Header>
       <Dialog.Title>
@@ -161,13 +157,15 @@
         </Select.Root>
       </Field.Field>
 
-      {#if !isEdit}
-        <Field.Field>
-          <Field.Label for="member-contact">{$t('course.navItem.people.teams.create.contact_email')}</Field.Label>
-          <Input id="member-contact" type="email" bind:value={fields.contactEmail} />
-          <Field.Description>{$t('course.navItem.people.teams.create.contact_help')}</Field.Description>
-        </Field.Field>
-      {/if}
+      <Field.Field>
+        <Field.Label for="member-contact">{$t('course.navItem.people.teams.create.contact_email')}</Field.Label>
+        <Input id="member-contact" type="email" bind:value={fields.contactEmail} />
+        <Field.Description>
+          {isEdit
+            ? $t('course.navItem.people.teams.create.contact_help_edit')
+            : $t('course.navItem.people.teams.create.contact_help')}
+        </Field.Description>
+      </Field.Field>
 
       <!-- La matière, demandée ici parce que c'est le moment où on la connaît.
            Rien d'autre dans l'application ne disait qui enseigne quoi. -->
