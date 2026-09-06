@@ -4,6 +4,7 @@
 
 - Plan d'exécution. **Lot 4 livré le 4 septembre 2026**, et pas encore éprouvé dans l'application : le point d'arrêt 4 reste entier.
 - **Révision du 5 septembre 2026 au soir, après le point d'arrêt 5bis** : **la colle n'est pas une séance**, et le colloscope devient une section à elle seule (§ La septième décision de fond, et lot 9). La séance reçoit un **type** — `cours`, `tp`, `tipe`, `preparation` —, la grille s'ouvre jusqu'à 22 h 30, et l'emploi du temps ne propose plus que les groupes de TP.
+- **Deux lots ajoutés le 6 septembre 2026, et ils passent devant** : le **lot 10 — Les pièces jointes d'une séance** puis le **lot 11 — Le journal de bord**. L'ordre d'exécution est donc **10, 11, puis 6, 7, 8, 9**. Les numéros ne sont pas redistribués : trois jours de renvois croisés (« voir lot 9 », « le lot 6 ne couvre plus que… ») deviendraient faux d'un coup, pour ne gagner qu'une suite de nombres consécutifs.
 - **Lot 5bis livré le 5 septembre 2026**, non déployé. 5bis.1 (une grille par classe) l'avait été avec le lot 5 ; 5bis.2 (les groupes) et 5bis.3 (la co-animation) le sont maintenant. Lots 6 à 8 non commencés.
 - Fait suite à `prd/scolarite/README.md`, dont les lots 1 à 3 sont livrés et déployés. **Son § « Le cadrage » se lit d'abord** : il donne le motif de tout ce qui suit, et notamment de la prééminence de la scolarité sur le numérique.
 - Deux décisions prises le 2 septembre 2026, qui débloquent ce plan :
@@ -746,6 +747,89 @@ Questions ouvertes, à trancher avec la spécification et non seules : la maille
 ### Point d'arrêt 9
 
 À définir en écrivant le lot.
+
+---
+
+## Lot 10 — Les pièces jointes d'une séance
+
+Un professeur dépose un sujet, un corrigé, un lien ; les élèves de la séance y accèdent ensuite. Ouvert le 6 septembre 2026.
+
+### 10.1 Ce qui existe déjà, et qu'on ne réécrit pas
+
+Rien de neuf n'est nécessaire côté stockage : la table `assets` porte les fichiers du produit (clé de stockage, type MIME, taille, somme de contrôle), le téléversement se fait **par URL présignée** (`routes/course/presign.ts`) — le navigateur envoie directement au stockage objet, l'API ne sert que d'huissier —, les plafonds sont réglés par type (`UPLOAD_MAX_DOCUMENT_MB` et ses voisins), et `AttachmentList` sait déjà afficher, réordonner, télécharger et supprimer.
+
+### 10.2 La contrainte qui décide de la forme : une séance générée est jetable
+
+**À lire avant d'écrire une ligne.** Éditer une règle appelle `deleteRuleSeancesFrom` : toutes les occurrences futures **non détachées** sont supprimées puis réécrites avec de nouveaux identifiants. Un fichier attaché à l'identifiant d'une séance disparaîtrait donc le jour où quelqu'un corrige la salle du créneau — silencieusement, et sans que personne fasse le lien entre les deux gestes.
+
+La réponse est déjà dans le modèle : **attacher un document détache la séance**. C'est exactement ce que `is_detached` veut dire — « quelqu'un a décidé quelque chose pour ce jour-là, la régénération ne doit pas le défaire ». Déposer un sujet de TP sur le lundi 14 est une décision de ce genre, au même titre que changer la salle.
+
+### 10.3 La table
+
+`seance_attachment(id, seance_id, kind, asset_id, url, title, position, created_by_profile_id, created_at)`.
+
+Une table et non un tableau `jsonb` comme `lesson.documents` : la clé étrangère vers `assets` fait qu'un fichier supprimé ne laisse pas une ligne qui pointe dans le vide. `kind` distingue `file` de `link` — un lien vers une vidéo ou un sujet en ligne est le cas le plus fréquent et ne coûte aucun stockage.
+
+### 10.4 La portée : qui voit
+
+La séance porte déjà `group_id`. Un document déposé sur un TP du groupe A ne s'ouvre qu'au groupe A ; sur une séance de classe entière, à toute la classe. La portée existe donc, il suffit de la lire — et c'est une raison de plus d'attacher à **la séance** et non au créneau.
+
+### 10.5 Qui dépose
+
+Le professeur de la séance, et la scolarité. Le plan dit que le professeur est en lecture seule sur les **notes** ; déposer un sujet est son geste, pas celui du service, et le lui refuser viderait la fonctionnalité de son sens.
+
+### 10.6 Ce que ce lot ne fait pas
+
+**Pas de date de visibilité.** Un corrigé qui s'ouvrirait « à 18 h » demanderait un automate, et le cadrage dit l'inverse : la livraison se fait **par intention du professeur**, jamais à l'heure dite. Un corrigé se dépose quand il doit être lu.
+
+### Point d'arrêt 10
+
+Déposer un fichier et un lien sur une séance, vérifier qu'un élève de la classe les voit, qu'un élève d'une autre classe ne les voit pas, et — le point qui compte — **modifier la règle du créneau et vérifier que la pièce jointe est toujours là**.
+
+---
+
+## Lot 11 — Le journal de bord
+
+Un cahier de suivi des activités en classe, tenu par chaque professeur, lu par l'administration. Ouvert le 6 septembre 2026.
+
+### 11.1 L'ancre : la séance
+
+Une entrée se rattache à une séance, et non à un couple date + classe. La séance donne le jour, la classe, la matière, le groupe et le professeur sans qu'on ait à les redemander — et c'est déjà ce que le professeur a sous les yeux quand il écrit.
+
+**Même contrainte qu'au lot 10, même réponse** : écrire dans le journal détache la séance. Un cahier de textes que la correction d'une salle efface ne serait pas un cahier de textes.
+
+### 11.2 L'éditeur : TipTap, et pourquoi malgré le rapport
+
+`prd/rendu-markdown-azprose/` propose de retirer TipTap et KaTeX du produit. **Ce lot s'écrit tout de même en TipTap**, décision du 6 septembre 2026, pour deux raisons :
+
+- le motif du rapport est le **coût pour l'élève** — ~1,2 Mo de KaTeX chargés dans le navigateur d'un lycéen. Le journal n'est lu que par son auteur et par l'administration ; l'argument ne porte pas sur cette surface ;
+- le patron existe déjà et fonctionne : les **remarques de leçon** (`features/course/components/lesson/note/note.svelte`) — `TextEditor` en écriture, `SafeHtmlContent` en lecture. Reconstruire ce chemin sur un moteur qui n'est pas encore choisi coûterait plus que la migration elle-même.
+
+La migration se fera quand le rapport sera devenu un plan et la nouvelle architecture construite ; le journal suivra alors le même chemin que les leçons.
+
+### 11.3 La table
+
+`seance_journal(id, seance_id, author_profile_id, content, created_at, updated_at)`, une entrée par séance et par auteur — la co-animation existe, et deux professeurs sur un TIPE peuvent chacun tenir la leur.
+
+`content` porte ce que l'auteur a écrit et rien d'autre : ni classe recopiée, ni nom d'auteur, ni date en toutes lettres. Ce sont des jointures, pas du contenu.
+
+### 11.4 L'écran de l'administration
+
+Une **timeline par jour**, filtrable par date, par professeur et par classe. Lecture seule : l'administration lit le cahier, elle ne l'écrit pas, et rien dans l'écran ne doit laisser croire le contraire.
+
+Trois choix à faire à l'exécution, notés ici pour ne pas être pris à la légère :
+
+- **La maille du défilement.** Un jour par section, les entrées dedans, ordonnées par heure de séance — pas par heure de rédaction : c'est le déroulé de la classe qu'on lit, pas celui du clavier.
+- **Ce qu'une ligne montre repliée.** L'heure, la classe, la matière, le professeur, et les premiers mots. Le contenu complet se déplie.
+- **L'absence se voit.** Une séance passée sans entrée est une information — c'est même la principale que l'administration cherche. La timeline doit pouvoir montrer les trous, pas seulement ce qui a été écrit.
+
+### 11.5 Capacités
+
+Écrire : le professeur, sur ses propres séances. Lire tout : `ADMIN`. La scolarité — à trancher : elle voit les notes et l'assiduité, mais le cahier de textes est un autre registre.
+
+### Point d'arrêt 11
+
+Écrire une entrée depuis deux comptes professeurs différents, sur deux classes, vérifier que chacun ne voit que les siennes, que l'administrateur voit les deux dans sa timeline, et que le filtre par classe et par professeur donne bien ce qu'il annonce.
 
 ---
 
