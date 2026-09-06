@@ -764,6 +764,10 @@ Rien de neuf n'est nécessaire côté stockage : la table `assets` porte les fic
 
 La réponse est déjà dans le modèle : **attacher un document détache la séance**. C'est exactement ce que `is_detached` veut dire — « quelqu'un a décidé quelque chose pour ce jour-là, la régénération ne doit pas le défaire ». Déposer un sujet de TP sur le lundi 14 est une décision de ce genre, au même titre que changer la salle.
 
+**Une pièce jointe ne concerne qu'une date, et rien d'autre.** Le sujet déposé sur le lundi 14 n'apparaît pas le lundi 21 ; les occurrences suivantes du créneau ne le voient pas, ne l'héritent pas, et ne sont pas modifiées. Il n'y a pas de « pièce jointe du créneau » — l'objet attaché est une séance, c'est-à-dire une heure d'un jour donné.
+
+**Et il faut en dire la contrepartie**, parce qu'elle est réelle : détacher une séance la soustrait aux régénérations *à venir*. Si la scolarité déplace ensuite le créneau de 8 h à 9 h, le lundi 14 — celui qui porte le document — **reste à 8 h** pendant que ses voisins bougent. Ce n'est pas un contournement mais une conséquence inévitable : toute solution qui conserve la pièce jointe conserve aussi la ligne qui la porte. Le geste doit donc se voir à l'écran, et non se produire en douce.
+
 ### 10.3 La table
 
 `seance_attachment(id, seance_id, kind, asset_id, url, title, position, created_by_profile_id, created_at)`.

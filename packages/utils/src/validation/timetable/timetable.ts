@@ -107,6 +107,35 @@ export type TUpdateSeance = z.infer<typeof ZUpdateSeance>;
  * **colle**, un trinôme le plus souvent. Une troisième nature serait un besoin
  * nouveau, pas une valeur libre à saisir.
  */
+/**
+ * Ce qu'on dépose sur une séance.
+ *
+ * Deux natures : un fichier téléversé chez nous, ou un lien — qui est le cas le
+ * plus fréquent et ne coûte aucun stockage. Le lien exige une URL, le fichier
+ * exige l'identifiant de l'objet déjà téléversé ; le refuser ici évite une ligne
+ * qui ne mène nulle part.
+ */
+export const ZCreateSeanceAttachment = z
+  .object({
+    kind: z.enum(['file', 'link']),
+    title: z.string().trim().min(1).max(240),
+    url: z.string().url().optional(),
+    assetId: z.string().uuid().optional(),
+    byteSize: z.number().int().positive().optional(),
+    mimeType: z.string().max(200).optional()
+  })
+  .refine((value) => (value.kind === 'link' ? Boolean(value.url) : Boolean(value.assetId || value.url)), {
+    message: 'A link needs a URL, a file needs the object that was uploaded',
+    path: ['url']
+  });
+export type TCreateSeanceAttachment = z.infer<typeof ZCreateSeanceAttachment>;
+
+export const ZSeanceAttachmentParam = z.object({
+  seanceId: z.string().uuid(),
+  attachmentId: z.string().uuid()
+});
+export type TSeanceAttachmentParam = z.infer<typeof ZSeanceAttachmentParam>;
+
 export const ZClassGroupKind = z.enum(['TP', 'COLLE']);
 export type TClassGroupKind = z.infer<typeof ZClassGroupKind>;
 

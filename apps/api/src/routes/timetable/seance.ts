@@ -1,6 +1,8 @@
 import {
   ZCreateSeance,
   ZCreateSeanceRule,
+  ZCreateSeanceAttachment,
+  ZSeanceAttachmentParam,
   ZSeanceParam,
   ZSeanceRuleParam,
   ZSeanceScope,
@@ -10,10 +12,13 @@ import {
 } from '@cio/utils/validation/timetable';
 import {
   type TimetableViewer,
+  createSeanceAttachmentService,
   createSeanceRuleService,
   createSeanceService,
+  deleteSeanceAttachmentService,
   deleteSeanceRuleService,
   deleteSeanceService,
+  listSeanceAttachmentsService,
   listSeanceRulesService,
   listTimetableService,
   updateSeanceRuleService,
@@ -181,6 +186,73 @@ export const seanceRouter = new Hono()
         return c.json({ success: true, data: seance }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to update the séance');
+      }
+    }
+  )
+
+  /**
+   * GET /timetable/:seanceId/attachments
+   *
+   * Lire ne demande pas la capacité d'écrire l'emploi du temps : l'élève de la
+   * classe lit ce qui lui est destiné, et si la séance vise un groupe, seuls
+   * ses membres. La portée se joue dans le service.
+   */
+  .get('/:seanceId/attachments', authMiddleware, orgMemberMiddleware, zValidator('param', ZSeanceParam), async (c) => {
+    try {
+      const orgId = c.req.header('cio-org-id')!;
+      const { seanceId } = c.req.valid('param');
+      const viewer = toViewer(c);
+      const rows = await listSeanceAttachmentsService(seanceId, orgId, viewer);
+
+      return c.json({ success: true, data: rows }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list what is attached');
+    }
+  })
+
+  /**
+   * POST /timetable/:seanceId/attachments
+   *
+   * Déposer est le geste du professeur de l'heure, et de la scolarité — d'où
+   * `orgMemberMiddleware` et non la capacité d'écriture : c'est le service qui
+   * vérifie que la séance est bien la sienne.
+   */
+  .post(
+    '/:seanceId/attachments',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZSeanceParam),
+    zValidator('json', ZCreateSeanceAttachment),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { seanceId } = c.req.valid('param');
+        const data = c.req.valid('json');
+        const viewer = toViewer(c);
+        const created = await createSeanceAttachmentService(seanceId, orgId, viewer, data);
+
+        return c.json({ success: true, data: created }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to attach this to the séance');
+      }
+    }
+  )
+
+  .delete(
+    '/:seanceId/attachments/:attachmentId',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZSeanceAttachmentParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { seanceId, attachmentId } = c.req.valid('param');
+        const viewer = toViewer(c);
+        const result = await deleteSeanceAttachmentService(seanceId, attachmentId, orgId, viewer);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to remove this attachment');
       }
     }
   )

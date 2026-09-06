@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAPABILITY, ROLE, hasCapability } from '@cio/utils/constants';
 import { ZCreateSeance, ZCreateSeanceRule } from '@cio/utils/validation/timetable';
 import {
+  createSeanceAttachment,
+  listSeanceAttachments,
   createSeance,
   createSeanceRule,
   createSeances,
@@ -24,6 +26,7 @@ import {
 import { getClassGroup, listRuleTeacherIds } from '@cio/db/queries/timetable';
 import { getSubjectById } from '@cio/db/queries/assessment';
 import {
+  createSeanceAttachmentService,
   createSeanceRuleService,
   createSeanceService,
   deleteSeanceService,
@@ -70,7 +73,13 @@ vi.mock('@cio/db/queries/timetable', () => ({
   addSeanceTeachers: vi.fn(),
   listTeachersOfRules: vi.fn(),
   setSeanceRuleTeachers: vi.fn(),
-  listRuleTeacherIds: vi.fn()
+  listRuleTeacherIds: vi.fn(),
+  // Les pièces jointes vivent dans le même domaine.
+  listSeanceAttachments: vi.fn(),
+  createSeanceAttachment: vi.fn(),
+  getSeanceAttachment: vi.fn(),
+  deleteSeanceAttachment: vi.fn(),
+  listClassGroupMemberIds: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/cohort', () => ({
@@ -630,5 +639,43 @@ describe('deux créneaux sur la même heure ne se détruisent pas', () => {
 
     // Quatre : le 7 septembre est déjà tenu par la séance posée à la main.
     expect(result.created).toBe(4);
+  });
+});
+
+describe('une piece jointe tient a une date, pas a un creneau', () => {
+  it("detache la seance en attachant, sinon la regeneration l'emporterait", async () => {
+    // Editer une regle supprime ses occurrences futures non detachees et les
+    // reecrit avec de nouveaux identifiants ; le `cascade` de la cle etrangere
+    // emporterait la piece jointe. Corriger la salle d'un creneau ferait donc
+    // disparaitre le sujet du lundi suivant, sans un mot.
+    mockedGetSeance.mockResolvedValue(buildSeance({ isDetached: false }));
+    vi.mocked(listSeanceAttachments).mockResolvedValue([]);
+    vi.mocked(createSeanceAttachment).mockResolvedValue({ id: 'piece' } as never);
+    mockedUpdateSeance.mockResolvedValue(buildSeance({ isDetached: true }));
+
+    await createSeanceAttachmentService('77777777-7777-4777-8777-777777777777', ORG, SCOLARITE, {
+      kind: 'link',
+      title: 'Sujet',
+      url: 'https://exemple.test/sujet.pdf'
+    });
+
+    expect(mockedUpdateSeance).toHaveBeenCalledWith(
+      '77777777-7777-4777-8777-777777777777',
+      expect.objectContaining({ isDetached: true })
+    );
+  });
+
+  it("ne detache pas deux fois une seance qui l'est deja", async () => {
+    mockedGetSeance.mockResolvedValue(buildSeance({ isDetached: true }));
+    vi.mocked(listSeanceAttachments).mockResolvedValue([]);
+    vi.mocked(createSeanceAttachment).mockResolvedValue({ id: 'piece' } as never);
+
+    await createSeanceAttachmentService('77777777-7777-4777-8777-777777777777', ORG, SCOLARITE, {
+      kind: 'link',
+      title: 'Corrige',
+      url: 'https://exemple.test/corrige.pdf'
+    });
+
+    expect(mockedUpdateSeance).not.toHaveBeenCalled();
   });
 });

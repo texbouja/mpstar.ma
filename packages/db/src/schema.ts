@@ -4596,6 +4596,60 @@ export const assessmentMessage = pgTable(
  * classe, il disparaît avec elle, et aucune ligne `groupmember` n'est écrite.
  * `cohort_member` reste la seule table qui dise qui est élève de la maison.
  */
+/**
+ * Ce qu'un professeur dépose sur une séance : un sujet, un corrigé, un lien.
+ *
+ * Une table et non un tableau `jsonb` comme `lesson.documents` : la clé
+ * étrangère vers `assets` fait qu'un fichier supprimé ne laisse pas une ligne
+ * qui pointe dans le vide.
+ *
+ * **Attacher détache la séance** (§ 10.2). Éditer une règle supprime ses
+ * occurrences futures et les réécrit avec de nouveaux identifiants ; sans ce
+ * geste, corriger la salle d'un créneau ferait disparaître le sujet du lundi
+ * suivant, en silence. Le service s'en charge, pas cette table.
+ */
+export const seanceAttachment = pgTable(
+  'seance_attachment',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    seanceId: uuid('seance_id').notNull(),
+    /** `file` — téléversé chez nous — ou `link`, qui ne coûte aucun stockage. */
+    kind: varchar({ length: 10 }).notNull(),
+    /** Renseigné pour un `file` : l'entrée de `assets` qui porte le document. */
+    assetId: uuid('asset_id'),
+    /** Renseigné pour un `link`, et pour un `file` l'URL de téléchargement. */
+    url: text(),
+    title: varchar({ length: 240 }).notNull(),
+    position: integer().default(0).notNull(),
+    createdByProfileId: uuid('created_by_profile_id'),
+    /** Taille et type, recopiés pour afficher la liste sans relire `assets`. */
+    byteSize: bigint('byte_size', { mode: 'number' }),
+    mimeType: text('mime_type')
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.seanceId],
+      foreignColumns: [seance.id],
+      name: 'seance_attachment_seance_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'seance_attachment_asset_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.createdByProfileId],
+      foreignColumns: [profile.id],
+      name: 'seance_attachment_created_by_profile_id_fkey'
+    }).onDelete('set null'),
+    index('idx_seance_attachment_seance_id').using('btree', table.seanceId.asc().nullsLast().op('uuid_ops'))
+  ]
+);
+
 export const classGroup = pgTable(
   'class_group',
   {
