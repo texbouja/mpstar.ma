@@ -1,4 +1,4 @@
-import { getFilieresForNiveau, isPrepaNiveau } from '@cio/utils/constants';
+import { getFiliereOfNiveau, isPrepaNiveau } from '@cio/utils/constants';
 
 /** One class the assessment form can aim at. */
 export interface TargetableCohort {
@@ -44,14 +44,17 @@ export function onlyClasses(cohorts: TargetableCohort[]): TargetableCohort[] {
 }
 
 /**
- * The label under a class: its niveau, plus the cursus when there is exactly
- * one. A PCSI class shows its two, because it belongs to neither yet.
+ * Le libellé sous une classe : son niveau, et la filière quand la seconde année
+ * la nomme.
+ *
+ * Une première année n'en affiche aucune, et ce n'est pas un champ vide : elle
+ * n'a pas encore de filière. L'écrire « MPSI · MP » laisserait croire que le
+ * choix est fait.
  */
 export function cohortNiveauLabel(niveau: string | null): string {
   if (!isPrepaNiveau(niveau)) return '';
 
-  const filieres = getFilieresForNiveau(niveau);
-  if (filieres.length === 1) return `${niveau} · ${filieres[0]}`;
+  const filiere = getFiliereOfNiveau(niveau);
 
-  return `${niveau} · ${filieres.join(' / ')}`;
+  return filiere && filiere !== niveau ? `${niveau} · ${filiere}` : niveau;
 }

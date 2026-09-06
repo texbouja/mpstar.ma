@@ -12,7 +12,7 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import { untrack } from 'svelte';
 
-  import { getFiliereForNiveau } from '@cio/utils/constants';
+  import { getFiliereOfNiveau } from '@cio/utils/constants';
   import { classApi } from '$features/cohort/api';
   import type { ClassItem } from '$features/cohort/utils/types';
   import type { SubjectItem } from '$features/assessment/utils/types';
@@ -64,7 +64,8 @@
 
   /** A PCSI class has no filière, and the screen shows that as a normal state. */
   function filiereLabel(niveau: string): string {
-    return getFiliereForNiveau(niveau) ?? '—';
+    // Un tiret pour une première année : elle n'a pas encore de filière.
+    return getFiliereOfNiveau(niveau) ?? '—';
   }
 
   async function openClass(cohortId: string) {

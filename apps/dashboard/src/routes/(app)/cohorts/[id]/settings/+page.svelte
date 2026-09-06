@@ -12,7 +12,7 @@
   import { resolve } from '$app/paths';
   import { currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import { PREPA_NIVEAUX, ROLE, getFilieresForNiveau } from '@cio/utils/constants';
+  import { PREPA_NIVEAUX, ROLE, getFiliereOfNiveau } from '@cio/utils/constants';
   import GoalsSection from '$features/cohort/components/goals/goals-section.svelte';
 
   /** Select needs a string for "no niveau"; the API stores null. */
@@ -51,7 +51,7 @@
    * to fill: the split into PC or PSI only happens in the second year, so the
    * screen shows it as a normal indetermination.
    */
-  const filieres = $derived(getFilieresForNiveau(niveau === NO_NIVEAU ? null : niveau));
+  const filiere = $derived(getFiliereOfNiveau(niveau === NO_NIVEAU ? null : niveau));
 
   const niveauOptions = [
     { value: NO_NIVEAU, label: $t('cohorts.settings.niveau_none') },
@@ -165,11 +165,14 @@
                     {/each}
                   </Select.Content>
                 </Select.Root>
+                <!--
+                  La filière n'est dite que par une seconde année. Une première
+                  année n'affiche rien de tel : elle n'a pas encore de filière,
+                  et l'annoncer laisserait croire que le choix est fait.
+                -->
                 <p class="ui:text-muted-foreground text-sm">
-                  {#if filieres.length === 1}
-                    {$t('cohorts.settings.niveau_filiere', { filiere: filieres[0] })}
-                  {:else if filieres.length > 1}
-                    {$t('cohorts.settings.niveau_filiere_undetermined', { filieres: filieres.join(' / ') })}
+                  {#if filiere && filiere !== niveau}
+                    {$t('cohorts.settings.niveau_filiere', { filiere })}
                   {:else}
                     {$t('cohorts.settings.niveau_help')}
                   {/if}

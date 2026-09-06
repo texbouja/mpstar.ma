@@ -1,95 +1,56 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  PREPA_FILIERES,
+  PREPA_FIRST_YEAR_NIVEAUX,
   PREPA_NIVEAUX,
-  getFiliereForNiveau,
-  getFilieresForNiveau,
+  getFiliereOfNiveau,
   isFirstYearNiveau,
   isPrepaNiveau
 } from '@cio/utils/constants';
 
-// A class carries a niveau; the filière is derived from it — when it can be.
-// The one case that must never be "fixed" is PCSI, which belongs to two.
-// See prd/scolarite/classes-seances-assiduite.md § Le corollaire.
+// Un niveau est une annee d'un cursus, jamais le cursus. Depuis le 6 septembre
+// 2026 la filiere n'est plus une donnee : elle se lit dans le nom du niveau de
+// seconde annee, ce qui supprime la table qui devait trancher « MPSI conduit-il
+// a PSI ? » — vrai en France, faux au Maroc, et une constante ne peut pas etre
+// vraie des deux cotes.
 
-describe('a niveau is a year of a cursus, not the cursus', () => {
-  it('knows the nine filières and the seventeen niveaux', () => {
-    expect(PREPA_FILIERES).toEqual(['MP', 'MPI', 'PC', 'PSI', 'PT', 'TSI', 'BCPST', 'ECG', 'ECT']);
+describe('les niveaux, sans table de filieres', () => {
+  it('en compte dix-sept, dont huit premieres annees', () => {
     expect(PREPA_NIVEAUX).toHaveLength(17);
+    expect(PREPA_FIRST_YEAR_NIVEAUX).toHaveLength(8);
   });
 
-  it("rend deux filières pour les niveaux qui n'ont pas encore choisi", () => {
-    // PCSI, PTSI et MP2I ouvrent chacun sur deux voies : l'embranchement se
-    // joue en seconde année, et rendre une seule valeur inventerait le choix.
-    expect(getFilieresForNiveau('PCSI')).toEqual(['PC', 'PSI']);
-    expect(getFilieresForNiveau('PTSI')).toEqual(['PT', 'PSI']);
-    expect(getFilieresForNiveau('MP2I')).toEqual(['MP', 'MPI']);
-  });
-
-  it('traite BCPST comme une voie linéaire', () => {
-    // Deux années d'une même voie, sans embranchement : la première année n'y
-    // détermine rien, elle continue.
-    expect(getFilieresForNiveau('BCPST1')).toEqual(['BCPST']);
-    expect(getFilieresForNiveau('BCPST2')).toEqual(['BCPST']);
-  });
-
-  it('range les voies commerciales sans indétermination', () => {
-    // PCSI rend deux filières parce que la sienne n'est pas encore décidée ;
-    // ECG et ECT le sont dès la première année, et rendre deux valeurs ici
-    // dirait le contraire.
-    expect(getFilieresForNiveau('ECG1')).toEqual(['ECG']);
-    expect(getFilieresForNiveau('ECG2')).toEqual(['ECG']);
-    expect(getFilieresForNiveau('ECT1')).toEqual(['ECT']);
-    expect(getFilieresForNiveau('ECT2')).toEqual(['ECT']);
-  });
-
-  it('maps each first-year niveau to its cursus', () => {
-    expect(getFilieresForNiveau('MPSI')).toEqual(['MP']);
-    expect(getFilieresForNiveau('MP2I')).toEqual(['MP', 'MPI']);
-    expect(getFilieresForNiveau('TSI1')).toEqual(['TSI']);
-  });
-
-  it('maps a second-year niveau to itself where the names collide', () => {
-    expect(getFilieresForNiveau('MP')).toEqual(['MP']);
-    expect(getFilieresForNiveau('PSI')).toEqual(['PSI']);
-    expect(getFilieresForNiveau('TSI2')).toEqual(['TSI']);
-  });
-
-  it('gives every niveau at least one filière', () => {
-    for (const niveau of PREPA_NIVEAUX) {
-      expect(getFilieresForNiveau(niveau).length).toBeGreaterThan(0);
+  it('ne donne aucune filiere a une premiere annee', () => {
+    // Ce n'est pas un trou a combler : l'eleve n'a pas encore choisi.
+    for (const niveau of PREPA_FIRST_YEAR_NIVEAUX) {
+      expect(getFiliereOfNiveau(niveau)).toBeNull();
     }
   });
 
-  it('tells a first year from a second one', () => {
-    expect(isFirstYearNiveau('PCSI')).toBe(true);
-    expect(isFirstYearNiveau('PC')).toBe(false);
+  it('lit la filiere dans le nom de la seconde annee', () => {
+    expect(getFiliereOfNiveau('MP')).toBe('MP');
+    expect(getFiliereOfNiveau('MPI')).toBe('MPI');
+    expect(getFiliereOfNiveau('PC')).toBe('PC');
+    expect(getFiliereOfNiveau('PSI')).toBe('PSI');
+    expect(getFiliereOfNiveau('PT')).toBe('PT');
+    // Le chiffre final distingue l'annee de la filiere.
+    expect(getFiliereOfNiveau('TSI2')).toBe('TSI');
+    expect(getFiliereOfNiveau('BCPST2')).toBe('BCPST');
+    expect(getFiliereOfNiveau('ECG2')).toBe('ECG');
+    expect(getFiliereOfNiveau('ECT2')).toBe('ECT');
   });
-});
 
-describe('PCSI belongs to two filières, and that is not a gap', () => {
-  it('returns both, in the order the taxonomy states', () => {
-    expect(getFilieresForNiveau('PCSI')).toEqual(['PC', 'PSI']);
-  });
-
-  it('refuses to elect one — a single filière is null, never the first of two', () => {
-    expect(getFiliereForNiveau('PCSI')).toBeNull();
-    expect(getFiliereForNiveau('MPSI')).toBe('MP');
-  });
-});
-
-describe('an unknown or absent niveau is answered, never thrown', () => {
-  it('treats null, undefined and a stray string alike', () => {
-    for (const value of [null, undefined, '', 'MPSI-1', 'BCPST']) {
+  it("refuse ce qui n'est pas un niveau", () => {
+    for (const value of ['', 'MPSI2', 'Terminale', 'mp', null, undefined]) {
       expect(isPrepaNiveau(value)).toBe(false);
-      expect(getFilieresForNiveau(value)).toEqual([]);
-      expect(getFiliereForNiveau(value)).toBeNull();
+      expect(getFiliereOfNiveau(value)).toBeNull();
     }
   });
 
-  it('rejects a class name — cohort.name is free text and never a source of niveau', () => {
-    expect(isPrepaNiveau('MPSI 1')).toBe(false);
-    expect(isPrepaNiveau('TSI 1')).toBe(false);
+  it('distingue les deux annees', () => {
+    expect(isFirstYearNiveau('MPSI')).toBe(true);
+    expect(isFirstYearNiveau('MP2I')).toBe(true);
+    expect(isFirstYearNiveau('MP')).toBe(false);
+    expect(isFirstYearNiveau('ECG2')).toBe(false);
   });
 });

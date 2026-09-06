@@ -5182,7 +5182,6 @@
       "niveau_none": "Not a class",
       "niveau_help": "Give this cohort a level to make it a class of the scolarité.",
       "niveau_filiere": "Cursus: {filiere}",
-      "niveau_filiere_undetermined": "Cursus not determined yet — {filieres}. The split happens in the second year.",
       "save": "Save Changes",
       "danger_zone": "Danger Zone",
       "delete": "Delete Cohort",

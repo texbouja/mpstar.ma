@@ -5069,7 +5069,6 @@
       "niveau_none": "Pas une classe",
       "niveau_help": "Donnez un niveau à cette cohorte pour en faire une classe de la scolarité.",
       "niveau_filiere": "Filière : {filiere}",
-      "niveau_filiere_undetermined": "Filière encore indéterminée — {filieres}. La spécialisation intervient en deuxième année.",
       "save": "Enregistrer les modifications",
       "danger_zone": "Zone dangereuse",
       "delete": "Supprimer le cohorte",
