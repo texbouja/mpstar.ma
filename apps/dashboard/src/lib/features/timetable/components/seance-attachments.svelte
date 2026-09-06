@@ -15,6 +15,7 @@
   import { Input } from '@cio/ui/base/input';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import PaperclipIcon from '@lucide/svelte/icons/paperclip';
+  import PlusIcon from '@lucide/svelte/icons/plus';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
 
   import { presignApi } from '$features/course/api/presign.svelte';
@@ -145,9 +146,14 @@
     <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
       <Input bind:value={linkTitle} placeholder={$t('timetable.attachments.title_placeholder')} />
       <Input bind:value={linkUrl} placeholder={$t('timetable.attachments.url_placeholder')} />
-      <Button variant="secondary" size="sm" onclick={addLink} disabled={!canAddLink}>
-        {$t('timetable.attachments.add_link')}
-      </Button>
+      <IconButton
+        tooltip={$t('timetable.attachments.add_link')}
+        size="icon-sm"
+        onclick={addLink}
+        disabled={!canAddLink}
+      >
+        <PlusIcon size={14} />
+      </IconButton>
     </div>
 
     <div class="flex items-center gap-2">

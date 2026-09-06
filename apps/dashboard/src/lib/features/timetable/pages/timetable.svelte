@@ -5,10 +5,14 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import * as Page from '@cio/ui/base/page';
   import * as Select from '@cio/ui/base/select';
-  import { InputField } from '@cio/ui/custom/input-field';
+  import { IconButton } from '@cio/ui/custom/icon-button';
+  import { Input } from '@cio/ui/base/input';
+  import PlusIcon from '@lucide/svelte/icons/plus';
+  import XIcon from '@lucide/svelte/icons/x';
 
   import { browser } from '$app/environment';
   import { untrack } from 'svelte';
+  import { currentOrg } from '$lib/utils/store/org';
 
   import { timetableApi } from '$features/timetable/api';
   import SeanceAttachments from '../components/seance-attachments.svelte';
@@ -324,8 +328,10 @@
     draft.type = 'cours';
     draft.cohortId = classId;
     draft.groupId = NO_GROUP;
+    // La matière d'abord, puis le professeur qui la tient : l'ordre compte, la
+    // seconde se déduit de la première.
     draft.subjectId = subjects[0]?.id ?? '';
-    draft.teacherProfileIds = [];
+    draft.teacherProfileIds = [...holdersOfDraftSlot];
     draft.room = '';
     draft.byDay = [dayCodeOf(date)];
     draft.startsAtLocal = startsAtLocal;
@@ -417,6 +423,22 @@
    * tant que personne n'est nommé n'offrirait nulle part où nommer quelqu'un.
    */
   const teacherSlots = $derived(draft.teacherProfileIds.length === 0 ? [NO_TEACHER] : draft.teacherProfileIds);
+
+  /**
+   * Choisir la matière pose le professeur qui la tient dans cette classe.
+   *
+   * C'est le cas de toutes les heures sauf le remplacement, et la fiche du
+   * membre le sait déjà : le redemander à chaque séance ferait ressaisir une
+   * information qu'on possède. Le champ **reste modifiable** — le remplacement
+   * est précisément ce qu'on ne peut pas déduire.
+   *
+   * Posé sur le changement, jamais dans un effet : un effet réécrirait le choix
+   * du remplaçant à chaque frappe ailleurs dans le formulaire.
+   */
+  function pickSubject(subjectId: string | undefined) {
+    draft.subjectId = subjectId ?? '';
+    draft.teacherProfileIds = [...holdersOfDraftSlot];
+  }
 
   function setTeacherAt(index: number, profileId: string) {
     const next = [...teacherSlots];
@@ -622,7 +644,18 @@
     }
   }
 
-  untrack(() => {
+  /**
+   * Les lectures qui demandent l'organisation attendent de la connaître.
+   *
+   * Elles partaient d'un `untrack` à la construction, donc **avant** que le
+   * magasin `currentOrg` ne soit rempli : le client RPC n'ajoutait pas
+   * l'en-tête `cio-org-id` et l'API répondait « Organization ID is required ».
+   * Un effet gardé sur `$currentOrg` les tient jusqu'à ce que la question ait
+   * un sens — c'est déjà ce que fait l'écran d'équipe.
+   */
+  $effect(() => {
+    if (!$currentOrg) return;
+
     if (canWrite) void timetableApi.listRules();
     // Les groupes de toutes les classes, une fois : la modale y puise selon la
     // grille sur laquelle on trace, et un chargement par ouverture ferait
@@ -807,12 +840,15 @@
 
     <div class="space-y-4">
       <!--
-        Le type d'abord : c'est lui qui décide de la lecture des trois champs
-        suivants — un TP vise un groupe, un TIPE réunit deux professeurs, une
-        préparation se tient le soir.
+        **Une ligne pour ce qu'est la séance** : le type, la matière, la salle,
+        et le groupe quand c'est un TP.
+
+        Les libellés sont partis : un sélecteur montre déjà sa valeur, et
+        empiler « Type de séance » au-dessus de « Cours » disait deux fois la
+        même chose sur deux fois la hauteur. La modale tenait sur un écran et
+        demi pour cinq informations.
       -->
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.type')}</p>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Select.Root type="single" bind:value={draft.type}>
           <Select.Trigger class="w-full">{$t(`timetable.type.${draft.type}`)}</Select.Trigger>
           <Select.Content>
@@ -821,13 +857,12 @@
             {/each}
           </Select.Content>
         </Select.Root>
-      </div>
 
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.subject')}</p>
-        <Select.Root type="single" bind:value={draft.subjectId}>
+        <Select.Root type="single" value={draft.subjectId} onValueChange={pickSubject}>
           <Select.Trigger class="w-full">
-            {subjectById.get(draft.subjectId)?.name ?? $t('timetable.form.pick_subject')}
+            {subjectById.get(draft.subjectId)?.shortName ??
+              subjectById.get(draft.subjectId)?.name ??
+              $t('timetable.form.pick_subject')}
           </Select.Trigger>
           <Select.Content>
             {#each subjects as subject (subject.id)}
@@ -835,18 +870,38 @@
             {/each}
           </Select.Content>
         </Select.Root>
+
+        <Input bind:value={draft.room} placeholder={$t('timetable.form.room')} />
+
+        <!--
+          Le groupe **n'appartient qu'au TP**. Il tenait à la seule existence de
+          groupes dans la classe, ce qui le proposait sur un cours magistral ;
+          la nature de la séance est le bon critère, et elle est juste à gauche.
+        -->
+        {#if draft.type === 'tp' && groupsOfDraftClass.length > 0}
+          <Select.Root type="single" bind:value={draft.groupId}>
+            <Select.Trigger class="w-full">
+              {groupsOfDraftClass.find((group) => group.id === draft.groupId)?.name ?? $t('timetable.form.whole_class')}
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value={NO_GROUP}>{$t('timetable.form.whole_class')}</Select.Item>
+              {#each groupsOfDraftClass as group (group.id)}
+                <Select.Item value={group.id}>{group.name}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
+        {/if}
       </div>
 
       <!--
-        Le cas simple reste lisible : un sélecteur, et un bouton pour en ajouter
-        un second. Le TIPE se tient à deux professeurs dans une seule salle,
-        mais c'est l'exception — la montrer d'emblée alourdirait les cent autres
-        heures de la semaine.
+        **Les professeurs sur une seule ligne.** Celui que la fiche déclare tenir
+        cette matière dans cette classe est posé d'office — c'est le cas de
+        toutes les heures sauf le remplacement —, et il reste modifiable :
+        justement pour le remplacement.
       -->
-      <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.teacher')}</p>
+      <div class="flex flex-wrap items-center gap-2">
         {#each teacherSlots as slot, index (index)}
-          <div class="flex items-center gap-2">
+          <div class="flex min-w-0 flex-1 items-center gap-1">
             <Select.Root type="single" value={slot} onValueChange={(value) => setTeacherAt(index, value ?? NO_TEACHER)}>
               <Select.Trigger class="w-full">
                 {teachingTeam.find((member) => member.profileId === slot)?.name ?? $t('timetable.form.no_teacher')}
@@ -859,46 +914,25 @@
               </Select.Content>
             </Select.Root>
             {#if index > 0}
-              <Button variant="secondary" size="sm" onclick={() => removeTeacherAt(index)}>
-                {$t('timetable.form.remove_teacher')}
-              </Button>
+              <IconButton
+                tooltip={$t('timetable.form.remove_teacher')}
+                size="icon-sm"
+                onclick={() => removeTeacherAt(index)}
+              >
+                <XIcon size={14} />
+              </IconButton>
             {/if}
           </div>
         {/each}
         {#if teacherSlots.length < 2}
-          <Button variant="secondary" size="sm" onclick={addTeacherSlot}>
-            {$t('timetable.form.add_teacher')}
-          </Button>
+          <IconButton tooltip={$t('timetable.form.add_teacher')} size="icon-sm" onclick={addTeacherSlot}>
+            <PlusIcon size={14} />
+          </IconButton>
         {/if}
       </div>
 
-      <!--
-        Le groupe, seulement si la classe en a un. Un champ toujours présent
-        mais vide dirait qu'on a oublié de le remplir, alors que la classe
-        entière est le cas courant.
-      -->
-      {#if groupsOfDraftClass.length > 0}
-        <div class="space-y-2">
-          <p class="text-sm font-medium">{$t('timetable.form.group')}</p>
-          <Select.Root type="single" bind:value={draft.groupId}>
-            <Select.Trigger class="w-full">
-              {groupsOfDraftClass.find((group) => group.id === draft.groupId)?.name ?? $t('timetable.form.whole_class')}
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value={NO_GROUP}>{$t('timetable.form.whole_class')}</Select.Item>
-              {#each groupsOfDraftClass as group (group.id)}
-                <Select.Item value={group.id}>{group.name}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
-        </div>
-      {/if}
-
-      <InputField label={$t('timetable.form.room')} bind:value={draft.room} />
-
       <!-- The slot: which days, between which hours. -->
       <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.slot')}</p>
         <div class="flex flex-wrap items-center gap-3">
           {#each WEEK_DAYS as day (day)}
             <label class="flex items-center gap-2 text-sm">
@@ -910,19 +944,18 @@
             </label>
           {/each}
         </div>
-        <div class="grid grid-cols-2 gap-4">
-          <InputField label={$t('timetable.form.starts_at')} type="time" bind:value={draft.startsAtLocal} />
-          <InputField label={$t('timetable.form.ends_at')} type="time" bind:value={draft.endsAtLocal} />
+        <div class="grid grid-cols-2 gap-2">
+          <Input type="time" bind:value={draft.startsAtLocal} aria-label={$t('timetable.form.starts_at')} />
+          <Input type="time" bind:value={draft.endsAtLocal} aria-label={$t('timetable.form.ends_at')} />
         </div>
       </div>
 
       <!-- The period: from when to when. The end date is what decides whether
            this is one séance or a slot — no checkbox asks it a second time. -->
       <div class="space-y-2">
-        <p class="text-sm font-medium">{$t('timetable.form.period')}</p>
-        <div class="grid grid-cols-2 gap-4">
-          <InputField label={$t('timetable.form.from')} type="date" bind:value={draft.from} />
-          <InputField label={$t('timetable.form.until')} type="date" bind:value={draft.until} />
+        <div class="grid grid-cols-2 gap-2">
+          <Input type="date" bind:value={draft.from} aria-label={$t('timetable.form.from')} />
+          <Input type="date" bind:value={draft.until} aria-label={$t('timetable.form.until')} />
         </div>
         <p class="ui:text-muted-foreground text-sm">
           {#if isRecurring}
