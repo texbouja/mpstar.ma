@@ -123,7 +123,12 @@
       // Le groupe s'affiche juste après la matière : sur une grille où deux TP
       // se tiennent à la même heure, c'est lui qui les distingue au premier coup
       // d'oeil, avant la salle et avant le nom du professeur.
-      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}${seance.teachers.length > 0 ? `\n${seance.teachers.map((member) => member.name).join(' + ')}` : ''}`,
+      // **Le professeur ne figure plus dans le bloc.** Il est fixé par la fiche
+      // du membre, donc constant pour une classe et une matière : le répéter sur
+      // chaque heure de la semaine volait la place de ce qui varie — la matière,
+      // la salle, et le groupe quand un TP se dédouble. Il est rappelé une fois,
+      // en légende au-dessus de la grille.
+      title: `${subjectById.get(seance.subjectId)?.shortName ?? seance.subjectShortName}${seance.groupName ? ` (${seance.groupName})` : ''}${seance.room ? ` · ${seance.room}` : ''}`,
       editable: canWrite,
       backgroundColor: seance.isDetached ? '#7c3aed' : undefined
     }))
@@ -139,6 +144,33 @@
       ...windowAround(weekOf),
       ...(onlyMine ? { teacherProfileId: viewerProfileId } : {})
     });
+  }
+
+  /**
+   * Qui tient cette classe, matière par matière.
+   *
+   * Lue depuis les affectations — la fiche du membre fait foi — et non depuis
+   * les séances affichées : la légende doit dire qui tient la classe, pas qui
+   * se trouve avoir cours cette semaine-là.
+   */
+  function teachersOfClass(classId: string) {
+    // Un enregistrement simple plutôt qu'une `Map` : il est reconstruit à chaque
+    // appel, donc il n'a jamais besoin d'être réactif.
+    const bySubject: Record<string, { subject: string; names: string[] }> = {};
+
+    for (const row of teacherClasses.filter((entry) => entry.cohortId === classId)) {
+      const known = bySubject[row.subjectId] ?? {
+        subject: subjectById.get(row.subjectId)?.shortName ?? '—',
+        names: []
+      };
+      const name = teachingTeam.find((member) => member.profileId === row.profileId)?.name;
+
+      if (name) known.names.push(name);
+
+      bySubject[row.subjectId] = known;
+    }
+
+    return Object.values(bySubject).filter((entry) => entry.names.length > 0);
   }
 
   /** The séances of one grid. */
@@ -642,6 +674,24 @@
               {#each shownClasses as klass (klass.id)}
                 <section class="space-y-2">
                   <h2 class="text-sm font-semibold">{klass.name}</h2>
+
+                  <!--
+                    L'équipe de la classe, une fois, au-dessus de sa grille.
+                    Elle est fixée par la fiche des membres et ne change pas
+                    d'une heure à l'autre : sa place est ici, pas répétée dans
+                    chacun des blocs de la semaine.
+                  -->
+                  {#if teachersOfClass(klass.id).length > 0}
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3 lg:grid-cols-4">
+                      {#each teachersOfClass(klass.id) as entry (entry.subject)}
+                        <p class="truncate">
+                          <span class="ui:text-muted-foreground">{entry.subject}</span>
+                          <span class="font-medium">{entry.names.join(' + ')}</span>
+                        </p>
+                      {/each}
+                    </div>
+                  {/if}
+
                   <div class="rounded-md border p-2">
                     <EventCalendar.Calendar
                       plugins={[EventCalendar.TimeGrid, EventCalendar.Interaction]}

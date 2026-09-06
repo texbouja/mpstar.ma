@@ -6,15 +6,15 @@
   import { orgApi } from '$features/org/api/org.svelte';
   import { subjectApi } from '$features/assessment/api';
   import { classApi } from '$features/cohort/api';
+  import { ROLE } from '@cio/utils/constants';
+  import TeamMemberRow from '../components/team-member-row.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { OrgTeamMember } from '$lib/utils/types/org';
   import type { OrganizationTeamMembers } from '$features/org/utils/types';
 
-  import { Badge } from '@cio/ui/base/badge';
   import { Input } from '@cio/ui/base/input';
   import { Button } from '@cio/ui/base/button';
-  import { ComingSoon } from '$features/ui';
   import TeamMemberDialog from '../components/team-member-dialog.svelte';
   import * as Field from '@cio/ui/base/field';
 
@@ -142,6 +142,24 @@
   });
 
   /**
+   * Les trois sections de la liste.
+   *
+   * Un enseignant, un membre de la scolarité et un administrateur ne se
+   * regardent pas avec les mêmes questions : du premier on veut savoir ce qu'il
+   * enseigne et où, des deux autres seulement comment les joindre. Et sous le
+   * titre « Enseignants », répéter « Tuteur » trente-trois fois n'apprend rien.
+   */
+  const SECTIONS = [
+    { key: 'teachers', roleId: ROLE.TUTOR, showsTeaching: true },
+    { key: 'scolarite', roleId: ROLE.STAFF, showsTeaching: false },
+    { key: 'admins', roleId: ROLE.ADMIN, showsTeaching: false }
+  ] as const;
+
+  function membersOfRole(roleId: number) {
+    return visibleMembers.filter((member) => member.roleId === roleId);
+  }
+
+  /**
    * Peut-on inviter ce membre ?
    *
    * Il faut une adresse **du dehors** : le message porte le mot de passe, et
@@ -243,101 +261,37 @@
       {#if orgApi.isLoading && orgApi.teamMembers.length === 0}
         <Spinner class="size-10! text-blue-700!" />
       {:else if orgApi.teamMembers.length > 0}
-        {#each visibleMembers as teamMember (teamMember.id)}
-          <Field.Field>
-            <div class="flex items-center justify-between">
-              <div class="flex min-w-0 flex-wrap items-center gap-y-1">
-                <!--
-                  Le nom d'abord : c'est ainsi qu'on parle d'un collègue.
-                  L'adresse suit, en second, parce qu'elle sert à le joindre et
-                  non à le reconnaître.
-                -->
-                <div class="mr-3 min-w-0">
-                  <p class="truncate text-sm font-medium">
-                    {teamMember.fullname || teamMember.email}
-                  </p>
-                  {#if teamMember.fullname}
-                    <p class="ui:text-muted-foreground truncate text-xs">
-                      {teamMember.email}{teamMember.contactEmail && teamMember.contactEmail !== teamMember.email
-                        ? ` · ${teamMember.contactEmail}`
-                        : ''}
-                    </p>
-                  {/if}
-                </div>
-                <Badge variant="secondary" class="mr-3 text-xs">{$t(teamMember.role)}</Badge>
-                {#each subjectsByProfile[teamMember.profileId ?? ''] ?? [] as taught (taught.id)}
-                  <Badge variant="outline" class="mr-2 text-xs">{taught.shortName}</Badge>
+        <!--
+          Trois sections, pas une liste : le rôle devient un titre au lieu d'une
+          étiquette répétée sur chaque ligne.
+        -->
+        {#each SECTIONS as section (section.key)}
+          {#if membersOfRole(section.roleId).length > 0}
+            <div class="mt-4">
+              <h3 class="ui:text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase">
+                {$t(`course.navItem.people.teams.section.${section.key}`)}
+              </h3>
+              <div class="rounded-md border px-3">
+                {#each membersOfRole(section.roleId) as teamMember (teamMember.id)}
+                  <TeamMemberRow
+                    member={teamMember}
+                    showsTeaching={section.showsTeaching}
+                    subjects={(subjectsByProfile[teamMember.profileId ?? ''] ?? []).map((subject) => subject.shortName)}
+                    classes={classesByProfile[teamMember.profileId ?? ''] ?? []}
+                    canInvite={canInvite(teamMember)}
+                    canAct={teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
+                    busy={togglingProfileId === teamMember.profileId || isRemoving === teamMember.id}
+                    isSelf={teamMember.profileId === $profile.id}
+                    onEdit={() => openEdit(teamMember)}
+                    onInvite={() => onInvite(teamMember)}
+                    onRegenerate={() => onRegeneratePassword(teamMember)}
+                    onToggleActive={() => onToggleActive(teamMember.profileId!, teamMember.active === false)}
+                    onRemove={() => onRemove(teamMember.id)}
+                  />
                 {/each}
-                <!-- Les classes tenues : la fiche fait foi, l'emploi du temps suit. -->
-                {#each classesByProfile[teamMember.profileId ?? ''] ?? [] as held (held)}
-                  <Badge variant="secondary" class="mr-2 text-xs">{held}</Badge>
-                {/each}
-                {#if teamMember.active === false}
-                  <Badge variant="outline" class="bg-red-100 text-xs text-red-700 dark:bg-red-900 dark:text-red-100">
-                    {$t('course.navItem.people.teams.status.deactivated')}
-                  </Badge>
-                {/if}
-                {#if !teamMember.verified}
-                  <Badge variant="outline" class="bg-yellow-200 text-xs text-yellow-700 dark:bg-yellow-700">
-                    {$t('course.navItem.people.teams.invite_sent')}
-                  </Badge>
-                {:else if teamMember.profileId === $profile.id}
-                  <ComingSoon label={$t('course.navItem.people.teams.you')} />
-                {/if}
               </div>
-              {#if teamMember.profileId !== $profile.id && isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
-                <div class="flex shrink-0 items-center gap-1">
-                  {#if teamMember.profileId}
-                    <Button variant="ghost" onclick={() => openEdit(teamMember)}>
-                      {$t('course.navItem.people.teams.create.edit')}
-                    </Button>
-                    <!--
-                      Closing an account rather than removing it: the person keeps
-                      their history and their mailbox keeps its messages, and one
-                      press puts them back.
-                    -->
-                    {#if canInvite(teamMember)}
-                      <Button
-                        variant="ghost"
-                        onclick={() => onInvite(teamMember)}
-                        loading={togglingProfileId === teamMember.profileId}
-                        disabled={togglingProfileId === teamMember.profileId}
-                      >
-                        {$t('course.navItem.people.teams.invite')}
-                      </Button>
-                    {/if}
-                    <Button
-                      variant="ghost"
-                      onclick={() => onRegeneratePassword(teamMember)}
-                      loading={togglingProfileId === teamMember.profileId}
-                      disabled={togglingProfileId === teamMember.profileId}
-                    >
-                      {$t('course.navItem.people.teams.password.regenerate')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onclick={() => onToggleActive(teamMember.profileId!, teamMember.active === false)}
-                      loading={togglingProfileId === teamMember.profileId}
-                      disabled={togglingProfileId === teamMember.profileId}
-                    >
-                      {teamMember.active === false
-                        ? $t('course.navItem.people.teams.status.reactivate')
-                        : $t('course.navItem.people.teams.status.deactivate')}
-                    </Button>
-                  {/if}
-                  <Button
-                    variant="ghost"
-                    onclick={() => onRemove(teamMember.id)}
-                    loading={isRemoving === teamMember.id}
-                    disabled={isRemoving === teamMember.id}
-                    class="text-red-500 hover:text-red-700"
-                  >
-                    {$t('course.navItem.people.teams.remove')}
-                  </Button>
-                </div>
-              {/if}
             </div>
-          </Field.Field>
+          {/if}
         {/each}
       {/if}
     </Field.Group>

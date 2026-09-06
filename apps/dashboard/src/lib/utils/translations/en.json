@@ -3516,7 +3516,13 @@
             "issued_once": "Write it down now: it is readable only once. The database keeps a hash of it and this screen will not show it again. That person's open sessions have been closed.",
             "hide": "Hide"
           },
-          "filter": "Filter by name, address, subject or class"
+          "filter": "Filter by name, address, subject or class",
+          "section": {
+            "teachers": "Teachers",
+            "scolarite": "Office",
+            "admins": "Administrators"
+          },
+          "no_outside_address": "No personal address"
         }
       },
       "certificates": {

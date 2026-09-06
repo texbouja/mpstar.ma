@@ -1348,7 +1348,13 @@
             "issued_once": "Notez-le maintenant : il n'est lisible qu'une fois. La base n'en garde qu'une empreinte, et cet écran ne le retrouvera pas. Les sessions ouvertes de cette personne ont été fermées.",
             "hide": "Masquer"
           },
-          "filter": "Filtrer par nom, adresse, matière ou classe"
+          "filter": "Filtrer par nom, adresse, matière ou classe",
+          "section": {
+            "teachers": "Enseignants",
+            "scolarite": "Scolarité",
+            "admins": "Administrateurs"
+          },
+          "no_outside_address": "Pas d'adresse personnelle"
         },
         "roles": {
           "admin": "Admin",
